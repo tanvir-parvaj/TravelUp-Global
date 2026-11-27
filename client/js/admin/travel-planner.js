@@ -41,10 +41,36 @@
                         <p class="adm-page-sub">Manage transport operators, buses, trains, domestic/intl flights, launches, stage fares, seat maps &amp; BD terminals.</p>
                     </div>
                     <div class="adm-head-actions">
+                        <button type="button" class="tug-btn tug-btn-sm" id="tp-open-xl-cta">
+                            <i class="material-icons" style="font-size:16px;">upload_file</i> Bulk Import
+                        </button>
                         <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="tp-primary-cta">
                             <i class="material-icons" style="font-size:16px;">add</i> Add Vehicle / Route
                         </button>
                     </div>
+                </div>
+
+                <!-- Transit Operations KPI Summary Strip -->
+                <div class="adm-kpi-grid" id="tp-kpis" style="margin-bottom:14px;"></div>
+
+                <!-- 4-Stage Multimodal Transit Architecture Selector -->
+                <div class="adm-domain-grid" id="tp-stage-strip" style="margin-bottom:16px;">
+                    <button type="button" class="adm-domain-card" data-stage-filter="microbus">
+                        <div class="adm-domain-icon"><i class="material-icons">hail</i></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">1. First-Mile Pickup</div><div class="adm-domain-stats">CNG &bull; Sedan &bull; Microbus</div></div>
+                    </button>
+                    <button type="button" class="adm-domain-card" data-stage-filter="bus">
+                        <div class="adm-domain-icon"><i class="material-icons">directions_bus</i></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">2. Long-Haul Trunk</div><div class="adm-domain-stats">Coach &bull; Train &bull; Flight &bull; Launch</div></div>
+                    </button>
+                    <button type="button" class="adm-domain-card" data-stage-filter="transfers">
+                        <div class="adm-domain-icon"><i class="material-icons">transfer_within_a_station</i></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">3. Terminal Shuttle</div><div class="adm-domain-stats">Airport &amp; Inter-Hub Transfers</div></div>
+                    </button>
+                    <button type="button" class="adm-domain-card" data-stage-filter="jeep">
+                        <div class="adm-domain-icon"><i class="material-icons">terrain</i></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">4. Last-Mile &amp; Cargo</div><div class="adm-domain-stats">Chander Gari 4WD &bull; Cargo Truck</div></div>
+                    </button>
                 </div>
 
                 <div class="adm-tabs" id="tp-tabs">
@@ -59,6 +85,22 @@
 
                 <div id="tp-body"></div>
             `;
+
+            const xlQuick = document.getElementById('tp-open-xl-cta');
+            if (xlQuick) xlQuick.addEventListener('click', () => { state.activeTab = 'excel'; this.render(container); });
+
+            container.querySelectorAll('[data-stage-filter]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.dataset.stageFilter;
+                    if (target === 'transfers') {
+                        state.activeTab = 'transfers';
+                    } else {
+                        state.activeTab = 'fleet';
+                        state.modeFilter = target;
+                    }
+                    this.render(container);
+                });
+            });
 
             container.querySelectorAll('[data-tp-tab]').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -103,6 +145,19 @@
                 setTxt('tp-cnt-flights', state.flights.length);
                 setTxt('tp-cnt-transfers', state.transfers.length);
                 setTxt('tp-cnt-slots', state.transitSlots.length);
+
+                const kpiWrap = document.getElementById('tp-kpis');
+                if (kpiWrap) {
+                    const activeFleet = state.fleet.filter(v => v.isActive).length;
+                    const activeOps = state.operators.filter(o => o.status === 'active').length;
+                    const activeFlights = state.flights.filter(f => f.status !== 'inactive').length;
+                    kpiWrap.innerHTML = `
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Fleet Schedules</div><div class="adm-kpi-val">${activeFleet} / ${state.fleet.length}</div></div><div class="tug-kpi-icon"><i class="material-icons">directions_bus</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Live Fleet</span><span class="adm-kpi-sub-line">${state.transitSlots.length} planner mode slots</span></div></div>
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Transit Operators</div><div class="adm-kpi-val">${activeOps} Active</div></div><div class="tug-kpi-icon"><i class="material-icons">verified_user</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-primary">Partners</span><span class="adm-kpi-sub-line">${state.operators.length - activeOps} pending / paused</span></div></div>
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Air &amp; Local Transfers</div><div class="adm-kpi-val">${activeFlights + state.transfers.length}</div></div><div class="tug-kpi-icon"><i class="material-icons">flight</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-info">Synced</span><span class="adm-kpi-sub-line">${activeFlights} flights &bull; ${state.transfers.length} transfers</span></div></div>
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Bangladesh Hubs</div><div class="adm-kpi-val">8 / 64 / 495</div></div><div class="tug-kpi-icon"><i class="material-icons">place</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Coverage</span><span class="adm-kpi-sub-line">Divisions &bull; Dist &bull; Upazilas</span></div></div>
+                    `;
+                }
 
                 this.paintTab();
             } catch (err) {

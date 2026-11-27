@@ -206,7 +206,9 @@
                 const res = await API.login(email, pass, 'staff');
                 Auth.setUser(res.user, res.token);
                 showGateAlert('Staff session verified. Opening Control Center...', 'success');
-                setTimeout(() => window.location.href = 'admin.html', 400);
+                const nextHash = sessionStorage.getItem('tug_redirect_hash') || '';
+                sessionStorage.removeItem('tug_redirect_hash');
+                setTimeout(() => window.location.href = 'admin.html' + nextHash, 400);
             } catch (err) {
                 showGateAlert(err.message || 'Staff authentication denied.');
             }

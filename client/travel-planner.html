@@ -302,12 +302,88 @@
             display: block;
         }
 
-        /* PCB Builder Card */
+        /* Two-Column Travel Planner Workspace with Sticky Left Rail */
+        .tp-workspace-layout {
+            display: grid;
+            grid-template-columns: 290px minmax(0, 1fr);
+            gap: 1.35rem;
+            align-items: start;
+        }
+
+        .tp-left-sidebar {
+            position: sticky;
+            top: 86px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.15rem;
+            box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tp-sb-head {
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .tp-sb-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .tp-sb-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 11px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #334155;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .tp-sb-step:hover {
+            background: #f1f5f9;
+            color: #40189D;
+            border-color: rgba(64, 24, 157, 0.16);
+        }
+
+        .tp-sb-step i {
+            font-size: 18px;
+            color: #0284c7;
+        }
+
+        .tp-sb-fare-box {
+            background: linear-gradient(135deg, #3D1698 0%, #290D6C 100%);
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        @media (max-width: 1024px) {
+            .tp-workspace-layout {
+                grid-template-columns: 1fr;
+            }
+            .tp-left-sidebar {
+                position: static;
+            }
+        }
+
+        /* Modern Multi-Modal Builder Container & Stage Cards */
         .pcb-container {
             background: #ffffff;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-            border: 1px solid var(--st-border);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+            border: 1px solid #e2e8f0;
             overflow: hidden;
             margin-bottom: 3rem;
         }
@@ -330,9 +406,9 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 1.25rem 1.75rem;
-            border-bottom: 1px solid var(--st-border);
-            background: #ffffff;
+            padding: 1.15rem 1.75rem;
+            border-bottom: 1px solid #e2e8f0;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
             flex-wrap: wrap;
             gap: 1rem;
         }
@@ -477,19 +553,23 @@
         /* Component Rows (c-item) */
         .pcb-content {
             padding: 1.5rem 1.75rem;
+            background: #f8fafc;
         }
 
         .content-label {
-            background: #f1f5f9;
-            color: #334155;
-            font-size: 0.825rem;
-            font-weight: 900;
+            background: linear-gradient(90deg, rgba(64, 24, 157, 0.08), rgba(2, 132, 199, 0.04));
+            color: #1e293b;
+            font-size: 0.8rem;
+            font-weight: 800;
             padding: 0.65rem 1.15rem;
-            border-radius: 6px;
-            margin: 1.75rem 0 0.75rem;
-            letter-spacing: 0.04em;
+            border-radius: 10px;
+            margin: 1.5rem 0 0.75rem;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
-            border-left: 4px solid var(--st-primary);
+            border-left: 4px solid #40189D;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .content-label:first-child {
@@ -499,18 +579,21 @@
         .c-item {
             display: flex;
             align-items: center;
-            padding: 1rem 1.25rem;
-            border-bottom: 1px solid #e2e8f0;
-            gap: 1.25rem;
-            transition: background 0.15s ease;
+            padding: 0.9rem 1.15rem;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            margin-bottom: 0.65rem;
+            gap: 1.15rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
         }
 
         .c-item:hover {
-            background: #f8fafc;
-        }
-
-        .c-item:last-child {
-            border-bottom: none;
+            background: #ffffff;
+            border-color: var(--st-primary);
+            box-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.18);
+            transform: translateY(-1px);
         }
 
         .c-item .img {
@@ -2245,31 +2328,32 @@
 
     <div class="container">
 
-        <!-- Admin Quick Demo Combos Strip -->
+        <!-- Popular Bangladesh Express Corridors Strip -->
         <div class="demo-preset-strip">
             <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 800; color: #475569;">
-                <span class="demo-badge">ADMIN</span>
-                <span>Quick Route Demos:</span>
+                <i class="material-icons" style="font-size:17px;color:#0284c7;">alt_route</i>
+                <span>Popular Corridors:</span>
             </div>
             <div class="demo-buttons">
                 <button type="button" class="btn-demo-pill active" onclick="autoFillDemo('Dhaka - Mirpur 10', 'Rangpur - Pirganj Bazar', 4)">
-                    Dhaka ➔ Rangpur
+                    Dhaka &rarr; Rangpur
                 </button>
                 <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Savar', 'Cox\'s Bazar - Kolatoli', 2)">
-                    Savar ➔ Cox's Bazar
+                    Savar &rarr; Cox's Bazar
                 </button>
                 <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Rangpur - Pirganj Bazar', 'Cox\'s Bazar - Teknaf', 4)">
-                    Pirganj ➔ Teknaf
+                    Pirganj &rarr; Teknaf
                 </button>
                 <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Uttara', 'Rangamati - Sajek Valley', 10)">
-                    Dhaka ➔ Sajek Valley
+                    Dhaka &rarr; Sajek Valley
                 </button>
                 <button type="button" class="btn-demo-reset" onclick="resetSearchFields()">
                     <i class="material-icons" style="font-size: 14px;">restart_alt</i> Reset
                 </button>
             </div>
-            <div style="font-size: 0.8rem; font-weight: 700; color: #64748b; margin-left: auto;">
-                DIU CSE Lab Project • Roll 39, 34, 36
+            <div style="font-size: 0.75rem; font-weight: 700; color: #10b981; margin-left: auto; display:flex; align-items:center; gap:5px;">
+                <span style="width:7px;height:7px;border-radius:99px;background:#10b981;display:inline-block;"></span>
+                Live Fleet MySQL Synced
             </div>
         </div>
 
@@ -2316,8 +2400,46 @@
             </div>
         </div>
 
-        <!-- PCB Builder Container -->
-        <div class="pcb-container is-locked">
+        <!-- Workspace: Sticky Left Stage & Summary Sidebar + Multi-Modal Journey Builder -->
+        <div class="tp-workspace-layout">
+            <aside class="tp-left-sidebar" aria-label="Journey Stages & Summary">
+                <div class="tp-sb-head">
+                    <div>
+                        <div style="font-size:0.7rem;font-weight:800;color:#40189D;text-transform:uppercase;letter-spacing:0.06em;">Journey Stages</div>
+                        <div id="sb-route-path" style="font-size:0.82rem;font-weight:700;color:#0f172a;margin-top:2px;">Dhaka &rarr; Rangpur</div>
+                    </div>
+                    <span class="tug-badge" style="background:#e0f2fe;color:#0369a1;padding:3px 8px;border-radius:99px;font-size:0.68rem;font-weight:700;">Live DB</span>
+                </div>
+
+                <nav class="tp-sb-nav">
+                    <a href="#sec-stage-1" class="tp-sb-step"><i class="material-icons">hail</i><span>1. First-Mile Pickup</span></a>
+                    <a href="#sec-stage-2" class="tp-sb-step"><i class="material-icons">directions_bus</i><span>2. Long-Haul Trunk</span></a>
+                    <a href="#sec-stage-3" class="tp-sb-step"><i class="material-icons">transfer_within_a_station</i><span>3. Terminal Shuttle</span></a>
+                    <a href="#sec-stage-4" class="tp-sb-step"><i class="material-icons">terrain</i><span>4. Last-Mile &amp; 4WD</span></a>
+                    <a href="#sec-stage-5" class="tp-sb-step"><i class="material-icons">local_shipping</i><span>5. Baggage &amp; Cargo</span></a>
+                </nav>
+
+                <div class="tp-sb-fare-box">
+                    <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.8;">Estimated Trip Total</div>
+                    <div id="sb-grand-total" style="font-size:1.45rem;font-weight:800;margin:2px 0 8px;">—</div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.75rem;opacity:0.9;border-top:1px solid rgba(255,255,255,0.18);padding-top:8px;">
+                        <span>Per Traveler: <strong id="sb-per-person">—</strong></span>
+                        <span id="sb-legs-count">0 legs</span>
+                    </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <button type="button" class="action-btn btn-checkout" style="justify-content:center;padding:0.65rem;" onclick="confirmTransitBooking()">
+                        <i class="material-icons">check_circle</i> Confirm Transit Booking
+                    </button>
+                    <button type="button" class="action-btn" style="justify-content:center;" onclick="openSmartRouteModal()">
+                        <i class="material-icons" style="color:#0284c7;">auto_awesome</i> Smart Route Tiers
+                    </button>
+                </div>
+            </aside>
+
+            <!-- PCB Builder Container -->
+            <div class="pcb-container is-locked">
 
             <!-- PCB Head (Logo on Left, Price Stats on Right) -->
             <div class="pcb-head">
@@ -2331,7 +2453,7 @@
                 <div class="price-stats-wrap">
                     <div class="stat-box person-box">
                         <div class="amount" id="per-person-amount">—</div>
-                        <div class="label">Per Person (Scenario 5)</div>
+                        <div class="label">Per Traveler</div>
                     </div>
                     <div class="stat-box">
                         <div class="amount" id="total-amount">—</div>
@@ -2344,12 +2466,12 @@
             <div class="pcb-content">
 
                 <!-- Section 1: First-Mile Local Doorstep Pickup -->
-                <div class="content-label">First-Mile Local Doorstep Pickup</div>
+                <div class="content-label" id="sec-stage-1">Stage 1 &bull; First-Mile Local Doorstep Pickup</div>
 
                 <!-- 1. Auto-Rickshaw / CNG -->
                 <div class="c-item" id="slot-cng">
                     <div class="img">
-                        <img src="https://images.unsplash.com/photo-1582234372722-50d7ccc30ebd?auto=format&fit=crop&w=300&q=80" alt="Auto-Rickshaw / CNG" loading="lazy">
+                        <img src="images/subcategories/sub_transit_taxi.png" alt="Auto-Rickshaw / CNG" loading="lazy">
                     </div>
                     <div class="details">
                         <div class="component-name">
@@ -2401,7 +2523,7 @@
                 </div>
 
                 <!-- Section 2: Long-Haul Intercity Transit -->
-                <div class="content-label">Long-Haul Intercity Transit (Bus / Flight / Train / Cruise)</div>
+                <div class="content-label" id="sec-stage-2">Stage 2 &bull; Long-Haul Intercity Transit (Bus / Flight / Train / Cruise)</div>
 
                 <!-- 4. AC Luxury Coach -->
                 <div class="c-item" id="slot-coach">
@@ -2494,7 +2616,7 @@
                 </div>
 
                 <!-- Section 3: Inter-Terminal Transfer Shuttle -->
-                <div class="content-label">Inter-Terminal Transfer Shuttle</div>
+                <div class="content-label" id="sec-stage-3">Stage 3 &bull; Inter-Terminal Transfer Shuttle</div>
 
                 <!-- 9. Inter-Terminal Shuttle Van -->
                 <div class="c-item" id="slot-shuttle">
@@ -2515,7 +2637,7 @@
                 </div>
 
                 <!-- Section 4: Last-Mile Destination Drop & Off-Road Transit -->
-                <div class="content-label">Last-Mile Destination Drop & Off-Road Transit</div>
+                <div class="content-label" id="sec-stage-4">Stage 4 &bull; Last-Mile Destination Drop &amp; Off-Road Transit</div>
 
                 <!-- 10. Chander Gari / 4WD Hill Jeep -->
                 <div class="c-item" id="slot-jeep">
@@ -2538,7 +2660,7 @@
                 <!-- 11. Destination Local CNG / Auto -->
                 <div class="c-item" id="slot-dest_cng">
                     <div class="img">
-                        <img src="https://images.unsplash.com/photo-1582234372722-50d7ccc30ebd?auto=format&fit=crop&w=300&q=80" alt="Destination Local CNG / Auto" loading="lazy">
+                        <img src="images/subcategories/sub_transit_taxi.png" alt="Destination Local CNG / Auto" loading="lazy">
                     </div>
                     <div class="details">
                         <div class="component-name">
@@ -2572,7 +2694,7 @@
                 </div>
 
                 <!-- Section 5: Cargo & Heavy Luggage Logistics -->
-                <div class="content-label">Cargo & Heavy Luggage Logistics</div>
+                <div class="content-label" id="sec-stage-5">Stage 5 &bull; Cargo &amp; Heavy Luggage Logistics</div>
 
                 <!-- 13. Covered Cargo Truck / Pickup -->
                 <div class="c-item" id="slot-truck">
@@ -2608,24 +2730,23 @@
                     </button>
                 </div>
 
-                <!-- Applied Scenarios Banner -->
+                <!-- Transit Guarantees Banner -->
                 <div class="applied-scenarios-bar">
                     <h4>
-                        <i class="material-icons" style="font-size: 18px;">auto_awesome</i>
-                        Active Architecture & Real-World Scenarios
+                        <i class="material-icons" style="font-size: 18px;">verified_user</i>
+                        Guaranteed Multi-Modal Route Protection
                     </h4>
                     <div class="scenario-tag-list" id="applied-scenarios-list">
-                        <span class="scen-tag">✓ Scenario 1: Multi-Leg Route Synthesis</span>
-                        <span class="scen-tag">✓ Scenario 3: Female Priority Front Seats</span>
-                        <span class="scen-tag">✓ Scenario 5: Multi-Passenger Cost Decomposition</span>
-                        <span class="scen-tag">✓ Scenario 11: Corporate B2B Quotations</span>
-                        <span class="scen-tag">✓ Scenario 12: Split-Bill Link</span>
-                        <span class="scen-tag">✓ Scenario 14: Mountain Convoy Navigation</span>
-                        <span class="scen-tag">✓ Upazila Multimodal Transit Fleet</span>
+                        <span class="scen-tag">&check; Hub-to-Hub Sequential Connections</span>
+                        <span class="scen-tag">&check; Female Priority Front Seating</span>
+                        <span class="scen-tag">&check; Live Per-Person Fare Breakdown</span>
+                        <span class="scen-tag">&check; Corporate Tax &amp; Split-Bill Ready</span>
+                        <span class="scen-tag">&check; All 495 Upazilas Connected</span>
                     </div>
                 </div>
 
             </div>
+        </div>
         </div>
 
     </div>
@@ -4576,18 +4697,33 @@
             }
 
             if (travelers > 1 && configuredCount > 0) {
-                activeScenarios.add("Scenario 5: Multi-Passenger Cost Decomposition");
+                activeScenarios.add("Per-Person Group Fare Split");
             }
+
+            const origTxt = document.getElementById('origin-select')?.value || 'Origin';
+            const destTxt = document.getElementById('destination-select')?.value || 'Destination';
+            const sbPath = document.getElementById('sb-route-path');
+            if (sbPath) sbPath.textContent = `${origTxt.split('-')[0].trim()} -> ${destTxt.split('-')[0].trim()}`;
+
+            const sbGrand = document.getElementById('sb-grand-total');
+            const sbPer = document.getElementById('sb-per-person');
+            const sbCnt = document.getElementById('sb-legs-count');
 
             if (configuredCount === 0) {
                 document.getElementById('total-amount').textContent = '—';
                 document.getElementById('per-person-amount').textContent = '—';
                 document.getElementById('items-count-label').textContent = '0 Components Selected';
+                if (sbGrand) sbGrand.textContent = '—';
+                if (sbPer) sbPer.textContent = '—';
+                if (sbCnt) sbCnt.textContent = '0 legs';
             } else {
                 const perPerson = travelers > 0 ? Math.round(grandTotal / travelers) : 0;
                 document.getElementById('total-amount').textContent = `BDT ${grandTotal.toLocaleString()}`;
                 document.getElementById('per-person-amount').textContent = `BDT ${perPerson.toLocaleString()}`;
                 document.getElementById('items-count-label').textContent = `${configuredCount} Components Selected`;
+                if (sbGrand) sbGrand.textContent = `BDT ${grandTotal.toLocaleString()}`;
+                if (sbPer) sbPer.textContent = `BDT ${perPerson.toLocaleString()}`;
+                if (sbCnt) sbCnt.textContent = `${configuredCount} leg${configuredCount > 1 ? 's' : ''}`;
             }
 
             const scenList = document.getElementById('applied-scenarios-list');

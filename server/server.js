@@ -61,8 +61,14 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-// Serve Client Static Files (HTML, CSS, JS, Images)
-app.use(express.static(path.join(__dirname, '../client')));
+// Serve Client Static Files (HTML, CSS, JS, Images) with no-store on HTML so UI updates apply immediately
+app.use(express.static(path.join(__dirname, '../client'), {
+    setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+    }
+}));
 
 // Fix nested accidental URLs like /index.html/trip-planner.html or /client/login.html
 app.use((req, res, next) => {

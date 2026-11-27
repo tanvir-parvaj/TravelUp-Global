@@ -234,6 +234,13 @@
                 window.location.href = 'staff-login.html?expired=1';
             });
 
+            window.addEventListener('hashchange', () => {
+                const h = (window.location.hash || '').replace('#', '').trim();
+                if (h && this.canAccess(h) && h !== this.activeView) {
+                    this.navigate(h);
+                }
+            });
+
             document.addEventListener('keydown', e => {
                 if (e.key === 'Escape') this.closeDrawer();
             });

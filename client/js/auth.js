@@ -181,6 +181,9 @@
             }
             const token = this.getToken();
             if (!token) {
+                if (requiredPortal === 'admin' && window.location.hash) {
+                    sessionStorage.setItem('tug_redirect_hash', window.location.hash);
+                }
                 window.location.href = requiredPortal === 'admin' ? 'staff-login.html' : `login.html?portal=${requiredPortal}`;
                 return null;
             }

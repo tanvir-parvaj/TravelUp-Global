@@ -193,7 +193,7 @@
                                     </a>
                                 ` : `
                                     <button type="button" class="tug-nav-item ${item.id === config.defaultView ? 'active' : ''}" data-view="${esc(item.id)}" data-label="${esc(item.label)}" title="${esc(item.label)}">
-                                        <i class="material-icons">${esc(item.icon || 'dashboard')}</i>
+                                        <span class="tug-nav-icon"><i class="material-icons">${esc(item.icon || 'dashboard')}</i></span>
                                         <span class="tug-nav-label">${esc(item.label)}</span>
                                         ${item.badge ? `<span class="tug-nav-badge" id="nav-badge-${esc(item.id)}">${esc(item.badge)}</span>` : ''}
                                     </button>
@@ -202,12 +202,33 @@
                         `).join('')}
                     </nav>
                     <div class="tug-sidebar-footer">
+                        <div class="tug-sidebar-theme-row" title="Switch Dark / Light Workspace Theme">
+                            <button type="button" class="tug-sb-theme-btn ${this.getTheme() === 'light' ? 'active' : ''}" data-sb-theme="light">
+                                <i class="material-icons" style="font-size:14px;">light_mode</i> Light
+                            </button>
+                            <button type="button" class="tug-sb-theme-btn ${this.getTheme() !== 'light' ? 'active' : ''}" data-sb-theme="dark">
+                                <i class="material-icons" style="font-size:14px;">dark_mode</i> Dark
+                            </button>
+                        </div>
                         <div class="tug-sidebar-footer-card">
-                            <div style="font-weight:700;color:inherit;margin-bottom:2px;">${esc(user.organization || 'TravelUp Network')}</div>
-                            <div style="font-size:0.7rem;opacity:0.8;">Secured Session &bull; ${esc(roleBadge)}</div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
+                                <span style="font-weight:700;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(user.organization || 'TravelUp HQ')}</span>
+                                <span class="tug-sb-live-dot" title="Connected to MySQL"></span>
+                            </div>
+                            <div style="font-size:0.68rem;opacity:0.82;display:flex;align-items:center;gap:5px;">
+                                <i class="material-icons" style="font-size:13px;">verified_user</i>
+                                <span>${esc(roleBadge)}</span>
+                            </div>
                         </div>
                     </div>
                 `;
+
+                sidebarEl.querySelectorAll('[data-sb-theme]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.applyTheme(btn.dataset.sbTheme);
+                        sidebarEl.querySelectorAll('[data-sb-theme]').forEach(b => b.classList.toggle('active', b.dataset.sbTheme === this.getTheme()));
+                    });
+                });
 
                 sidebarEl.querySelectorAll('button.tug-nav-item[data-view]').forEach(btn => {
                     btn.addEventListener('click', () => {
