@@ -352,6 +352,84 @@
   font-size: 0.78rem;
 }
 
+/* Unified Search-Software Command Toolbar */
+.adm-search-shell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--tug-subtle);
+  border: 1px solid var(--tug-border-strong);
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+.adm-search-shell:focus-within {
+  border-color: var(--tug-primary);
+  box-shadow: 0 0 0 3px var(--tug-primary-soft);
+}
+
+.adm-search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 190px;
+  padding: 0 4px;
+}
+
+.adm-search-input-wrap i {
+  font-size: 18px;
+  color: var(--tug-primary);
+  flex-shrink: 0;
+}
+
+.adm-search-input-wrap input {
+  width: 100%;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--tug-heading);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  outline: none;
+}
+
+.adm-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.adm-filter-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tug-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.adm-filter-pill:hover {
+  color: var(--tug-heading);
+  background: var(--tug-card);
+}
+
+.adm-filter-pill.active {
+  background: var(--tug-primary);
+  color: var(--tug-primary-ink);
+}
+
 /* Compact Toolbar & Inline Filters */
 .adm-toolbar {
   display: flex;

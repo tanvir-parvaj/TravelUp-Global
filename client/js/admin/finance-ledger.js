@@ -6,6 +6,7 @@
 
     const state = {
         channelFilter: 'all',
+        search: '',
         transactions: [],
         summary: {}
     };
@@ -16,32 +17,39 @@
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
-                            <span>Payments &amp; Finance Ledger</span>
-                            <span class="tug-badge tug-badge-success">NBR VAT / AIT</span>
+                            <span>Finance</span>
+                            <span class="tug-badge tug-badge-success">NBR Tax</span>
                         </h1>
-                        <p class="adm-page-sub">Reconcile confirmed collections, pending gateways, and tax liabilities across packages, custom trips &amp; corporate B2B.</p>
                     </div>
                     <div class="adm-head-actions">
-                        <button type="button" class="tug-btn tug-btn-sm" id="fin-csv-btn"><i class="material-icons" style="font-size:16px;">download</i> Export CSV</button>
+                        <button type="button" class="tug-btn tug-btn-sm" id="fin-csv-btn"><i class="material-icons" style="font-size:16px;">download</i> CSV</button>
                         <button type="button" class="tug-btn tug-btn-sm" onclick="window.print()"><i class="material-icons" style="font-size:16px;">print</i> Print</button>
                     </div>
                 </div>
                 <div id="fin-kpis" class="adm-kpi-grid"></div>
-                <div class="tug-card">
-                    <div class="adm-toolbar">
-                        <div class="adm-seg" id="fin-filter-seg">
-                            ${['all', 'package', 'custom_trip', 'corporate'].map(c => `
-                                <button type="button" class="adm-seg-btn ${c === state.channelFilter ? 'active' : ''}" data-fin-src="${c}">
-                                    ${c === 'all' ? 'All Channels' : c === 'custom_trip' ? 'Custom Trips' : c.charAt(0).toUpperCase() + c.slice(1)}
-                                </button>
-                            `).join('')}
-                        </div>
-                        <span class="tug-badge" id="fin-cnt">0 Records</span>
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap">
+                        <i class="material-icons">search</i>
+                        <input type="text" id="fin-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search">
                     </div>
+                    <div class="adm-filter-pills" id="fin-filter-pills">
+                        ${['all', 'package', 'custom_trip', 'corporate'].map(c => `
+                            <button type="button" class="adm-filter-pill ${c === state.channelFilter ? 'active' : ''}" data-fin-src="${c}">
+                                ${c === 'all' ? 'All' : c === 'custom_trip' ? 'Custom Trip' : c.charAt(0).toUpperCase() + c.slice(1)}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <span class="tug-badge" id="fin-cnt">0 Records</span>
+                </div>
+                <div class="tug-card">
                     <div id="fin-table-wrap"></div>
                 </div>
             `;
 
+            document.getElementById('fin-search-inp').addEventListener('input', e => {
+                state.search = e.target.value.trim().toLowerCase();
+                this.paint();
+            });
             container.querySelectorAll('[data-fin-src]').forEach(btn => btn.addEventListener('click', () => {
                 state.channelFilter = btn.dataset.finSrc;
                 this.render(container);
@@ -63,15 +71,18 @@
         paint() {
             const s = state.summary;
             document.getElementById('fin-kpis').innerHTML = `
-                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Total Collected</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.total_collected)}</div></div><div class="tug-kpi-icon"><i class="material-icons">account_balance</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Verified</span><span class="adm-kpi-sub-line">${s.total_transactions || 0} total entries</span></div></div>
-                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Pending Receivables</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.pending_collection)}</div></div><div class="tug-kpi-icon"><i class="material-icons">hourglass_top</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-warn">Awaiting</span><span class="adm-kpi-sub-line">Gateway settlement</span></div></div>
-                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Est. 15% NBR VAT</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.estimated_vat_15)}</div></div><div class="tug-kpi-icon"><i class="material-icons">receipt_long</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-info">Mushak-6.3</span><span class="adm-kpi-sub-line">Statutory reserve</span></div></div>
-                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Refunded / Cancelled</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.refunded_volume)}</div></div><div class="tug-kpi-icon"><i class="material-icons">assignment_return</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-danger">Reversal</span><span class="adm-kpi-sub-line">Disputes &amp; weather</span></div></div>
+                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Collected</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.total_collected)}</div></div><div class="tug-kpi-icon"><i class="material-icons">account_balance</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Verified</span><span class="adm-kpi-sub-line">${s.total_transactions || 0}</span></div></div>
+                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Pending</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.pending_collection)}</div></div><div class="tug-kpi-icon"><i class="material-icons">hourglass_top</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-warn">Awaiting</span></div></div>
+                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">15% VAT</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.estimated_vat_15)}</div></div><div class="tug-kpi-icon"><i class="material-icons">receipt_long</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-info">Mushak-6.3</span></div></div>
+                <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Refunded</div><div class="adm-kpi-val">${AdminApp.fmtTaka(s.refunded_volume)}</div></div><div class="tug-kpi-icon"><i class="material-icons">assignment_return</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-danger">Reversal</span></div></div>
             `;
 
-            const list = state.channelFilter === 'all'
-                ? state.transactions
-                : state.transactions.filter(t => t.source === state.channelFilter);
+            const q = state.search;
+            const list = state.transactions.filter(t => {
+                if (state.channelFilter !== 'all' && t.source !== state.channelFilter) return false;
+                if (!q) return true;
+                return `${t.ref_code || ''} ${t.customer_name || ''} ${t.customer_email || ''} ${t.method || ''}`.toLowerCase().includes(q);
+            });
 
             document.getElementById('fin-cnt').textContent = `${list.length} Entries`;
             const wrap = document.getElementById('fin-table-wrap');

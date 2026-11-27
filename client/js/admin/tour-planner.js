@@ -19,6 +19,8 @@
     const state = {
         activeDomain: 'accommodation',
         search: '',
+        slotFilter: 'all',
+        destFilter: 'all',
         slotRows: [],
         masterRows: [],
         destinations: []
@@ -38,14 +40,13 @@
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
-                            <span>Tour Planner Admin</span>
-                            <span class="tug-badge tug-badge-info">Curated 360° Engine</span>
+                            <span>Tour Planner</span>
+                            <span class="tug-badge tug-badge-info">Catalog</span>
                         </h1>
-                        <p class="adm-page-sub">Curate destinations, stays, early fresh-up rooms, meals, cruises, permits &amp; guides served live on Trip Planner.</p>
                     </div>
                     <div class="adm-head-actions">
                         <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="tp-tour-add-btn">
-                            <i class="material-icons" style="font-size:16px;">add</i> Add ${AdminApp.esc(tabCfg.label)}
+                            <i class="material-icons" style="font-size:16px;">add</i> Add
                         </button>
                     </div>
                 </div>
@@ -64,6 +65,8 @@
             container.querySelectorAll('[data-tour-tab]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     state.activeDomain = btn.dataset.tourTab;
+                    state.slotFilter = 'all';
+                    state.destFilter = 'all';
                     this.render(container);
                 });
             });
@@ -120,37 +123,43 @@
                 return this.renderDestinationsTable(body);
             }
 
+            const visibleSlots = state.slotFilter === 'all'
+                ? state.slotRows
+                : state.slotRows.filter(s => s.slot_key === state.slotFilter);
+
             body.innerHTML = `
-                <div class="adm-toolbar">
-                    <div class="adm-toolbar-left">
-                        <div class="adm-search-box">
-                            <i class="material-icons">search</i>
-                            <input type="text" id="tour-search-inp" class="tug-input" value="${AdminApp.esc(state.search)}" placeholder="Search ${AdminApp.esc(tabCfg.label)}...">
-                        </div>
-                        <span class="tug-badge tug-badge-success">${state.slotRows.length} Planner Selectable</span>
-                        <span class="tug-badge tug-badge-info">${state.masterRows.length} Master DB (${AdminApp.esc(tabCfg.resource)})</span>
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap">
+                        <i class="material-icons">search</i>
+                        <input type="text" id="tour-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search">
+                    </div>
+                    <div class="adm-filter-pills" id="tour-slot-pills">
+                        <button type="button" class="adm-filter-pill ${state.slotFilter === 'all' ? 'active' : ''}" data-tour-slot="all">All</button>
+                        ${tabCfg.slots.map(sk => `
+                            <button type="button" class="adm-filter-pill ${state.slotFilter === sk ? 'active' : ''}" data-tour-slot="${sk}">${sk.toUpperCase()}</button>
+                        `).join('')}
                     </div>
                     <div class="adm-toolbar-right">
+                        <span class="tug-badge tug-badge-success">${visibleSlots.length} Slots</span>
+                        <span class="tug-badge tug-badge-info">${state.masterRows.length} Master</span>
                         <button type="button" class="tug-btn tug-btn-sm" id="tour-add-master-btn">
-                            <i class="material-icons" style="font-size:15px;">add_business</i> Add Master ${AdminApp.esc(tabCfg.resource)}
+                            <i class="material-icons" style="font-size:15px;">add</i> Master
                         </button>
                     </div>
                 </div>
 
-                <!-- Card 1: Live Selectable Components in trip-planner.html -->
                 <div class="tug-card">
                     <div class="tug-card-head">
                         <div>
-                            <h2 class="tug-card-title">Live Planner Inventory (Served in Trip Builder)</h2>
-                            <p class="tug-card-sub">Travelers select these directly inside trip-planner.html for ${AdminApp.esc(tabCfg.label)}</p>
+                            <h2 class="tug-card-title">Planner Inventory</h2>
                         </div>
                     </div>
-                    ${state.slotRows.length === 0 ? AdminApp.emptyState('inventory_2', 'No planner slots in this domain yet.') : `
+                    ${visibleSlots.length === 0 ? AdminApp.emptyState('inventory_2', 'No slots found.') : `
                         <div class="tug-table-wrap">
                             <table class="tug-table adm-table">
                                 <thead><tr><th>Component</th><th>Slot Type</th><th>Destination</th><th>Unit Rate (BDT)</th><th>Live</th><th style="text-align:right;">Actions</th></tr></thead>
                                 <tbody>
-                                    ${state.slotRows.map(s => `
+                                    ${visibleSlots.map(s => `
                                         <tr>
                                             <td>
                                                 <div style="display:flex;align-items:center;gap:10px;">
@@ -184,12 +193,10 @@
                     `}
                 </div>
 
-                <!-- Card 2: Dedicated Master DB Records with 1-Click Sync to Planner -->
                 <div class="tug-card">
                     <div class="tug-card-head">
                         <div>
                             <h2 class="tug-card-title">Master Directory (${AdminApp.esc(tabCfg.resource)})</h2>
-                            <p class="tug-card-sub">Full database records. Click "Push to Planner" on any item to expose it inside the 360° Trip Builder.</p>
                         </div>
                     </div>
                     ${this.renderMasterTableHtml(tabCfg.resource, state.masterRows)}
@@ -201,6 +208,10 @@
                 clearTimeout(this._deb);
                 this._deb = setTimeout(() => this.loadDomainData(), 260);
             });
+            body.querySelectorAll('[data-tour-slot]').forEach(btn => btn.addEventListener('click', () => {
+                state.slotFilter = btn.dataset.tourSlot;
+                this.paintBody();
+            }));
             document.getElementById('tour-add-master-btn').addEventListener('click', () => this.openMasterResourceDrawer(tabCfg.resource));
 
             body.querySelectorAll('[data-toggle-inv]').forEach(chk => chk.addEventListener('change', async () => {
@@ -309,22 +320,30 @@
         },
 
         renderDestinationsTable(body) {
+            const destRows = state.destFilter === 'featured'
+                ? state.masterRows.filter(d => d.is_featured)
+                : state.destFilter === 'active'
+                    ? state.masterRows.filter(d => (d.status || 'active') === 'active')
+                    : state.masterRows;
             body.innerHTML = `
-                <div class="tug-card">
-                    <div class="adm-toolbar">
-                        <div class="adm-toolbar-left">
-                            <div class="adm-search-box">
-                                <i class="material-icons">search</i>
-                                <input type="text" id="dest-search-inp" class="tug-input" value="${AdminApp.esc(state.search)}" placeholder="Search destinations...">
-                            </div>
-                        </div>
-                        <span class="tug-badge tug-badge-primary">${state.masterRows.length} Curated Destinations</span>
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap">
+                        <i class="material-icons">search</i>
+                        <input type="text" id="dest-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search">
                     </div>
+                    <div class="adm-filter-pills">
+                        <button type="button" class="adm-filter-pill ${state.destFilter === 'all' ? 'active' : ''}" data-dest-filter="all">All</button>
+                        <button type="button" class="adm-filter-pill ${state.destFilter === 'featured' ? 'active' : ''}" data-dest-filter="featured">Featured</button>
+                        <button type="button" class="adm-filter-pill ${state.destFilter === 'active' ? 'active' : ''}" data-dest-filter="active">Active</button>
+                    </div>
+                    <span class="tug-badge tug-badge-primary">${destRows.length} Destinations</span>
+                </div>
+                <div class="tug-card">
                     <div class="tug-table-wrap">
                         <table class="tug-table adm-table">
                             <thead><tr><th>Destination</th><th>Slug &amp; Region</th><th>Est. Base (BDT)</th><th>Duration</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
                             <tbody>
-                                ${state.masterRows.map(d => `
+                                ${destRows.map(d => `
                                     <tr>
                                         <td>
                                             <div style="display:flex;align-items:center;gap:10px;">
@@ -357,6 +376,10 @@
                 clearTimeout(this._deb);
                 this._deb = setTimeout(() => this.loadDomainData(), 260);
             });
+            body.querySelectorAll('[data-dest-filter]').forEach(btn => btn.addEventListener('click', () => {
+                state.destFilter = btn.dataset.destFilter;
+                this.renderDestinationsTable(body);
+            }));
             body.querySelectorAll('[data-edit-dest]').forEach(btn => btn.addEventListener('click', () => {
                 const row = state.masterRows.find(d => String(d.id) === btn.dataset.editDest);
                 if (row) this.openDestinationDrawer(row);
@@ -380,24 +403,24 @@
                 bodyHtml: `
                     <div class="adm-form-2">
                         <div class="adm-field">
-                            <label class="adm-label">Slot Category</label>
+                            <label class="adm-label">Slot</label>
                             <select id="sc-slot" class="tug-select">
                                 ${slots.map(s => `<option value="${s}" ${(row && row.slot_key) === s ? 'selected' : ''}>${s.toUpperCase()}</option>`).join('')}
                             </select>
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Destination Scope</label>
+                            <label class="adm-label">Scope</label>
                             <select id="sc-dest" class="tug-select">
-                                <option value="all">All Destinations</option>
+                                <option value="all">All</option>
                                 ${state.destinations.map(d => `<option value="${AdminApp.esc(d.slug)}" ${(row && row.destination_slug) === d.slug ? 'selected' : ''}>${AdminApp.esc(d.name_en)}</option>`).join('')}
                             </select>
                         </div>
                         <div class="adm-field adm-span-2">
-                            <label class="adm-label">Component Title</label>
+                            <label class="adm-label">Title</label>
                             <input type="text" id="sc-name" class="tug-input" value="${AdminApp.esc((row && row.name) || '')}">
                         </div>
                         <div class="adm-field adm-span-2">
-                            <label class="adm-label">Concise Description / Inclusions</label>
+                            <label class="adm-label">Subtitle</label>
                             <input type="text" id="sc-sub" class="tug-input" value="${AdminApp.esc((row && row.sub) || '')}">
                         </div>
                         <div class="adm-field">
@@ -408,14 +431,14 @@
                             </div>
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Inventory Type</label>
+                            <label class="adm-label">Type</label>
                             <select id="sc-rooms" class="tug-select">
-                                <option value="0" ${!(row && row.has_rooms) ? 'selected' : ''}>Standard Unit / Ticket</option>
-                                <option value="1" ${(row && row.has_rooms) ? 'selected' : ''}>Room Allocation</option>
+                                <option value="0" ${!(row && row.has_rooms) ? 'selected' : ''}>Unit</option>
+                                <option value="1" ${(row && row.has_rooms) ? 'selected' : ''}>Room</option>
                             </select>
                         </div>
                         <div class="adm-field adm-span-2">
-                            <label class="adm-label">Image URL</label>
+                            <label class="adm-label">Image</label>
                             <input type="text" id="sc-img" class="tug-input" value="${AdminApp.esc((row && row.img) || '')}">
                         </div>
                     </div>
@@ -455,7 +478,7 @@
                 bodyHtml: `
                     <div class="adm-form-2">
                         <div class="adm-field adm-span-2">
-                            <label class="adm-label">Name (English)</label>
+                            <label class="adm-label">Name</label>
                             <input type="text" id="mr-name" class="tug-input" value="${AdminApp.esc(nameVal)}">
                         </div>
                         <div class="adm-field">
@@ -465,11 +488,11 @@
                             </select>
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">${resource === 'hotels' ? 'Selling Price (USD/Night)' : 'Rate / Fee'}</label>
+                            <label class="adm-label">${resource === 'hotels' ? 'Price USD' : 'Rate'}</label>
                             <input type="number" id="mr-price" class="tug-input" value="${priceVal}">
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Category / Type / Cuisine</label>
+                            <label class="adm-label">Category</label>
                             <input type="text" id="mr-cat" class="tug-input" value="${AdminApp.esc((row && (row.hotel_type || row.cuisine_type || row.category || row.specialization)) || '')}">
                         </div>
                         <div class="adm-field">
@@ -480,7 +503,7 @@
                             </select>
                         </div>
                         <div class="adm-field adm-span-2">
-                            <label class="adm-label">Image URL</label>
+                            <label class="adm-label">Image</label>
                             <input type="text" id="mr-img" class="tug-input" value="${AdminApp.esc((row && (row.cover_image || row.image_url || row.profile_photo)) || '')}">
                         </div>
                     </div>
@@ -526,16 +549,16 @@
                 width: 500,
                 bodyHtml: `
                     <div class="adm-form-2">
-                        <div class="adm-field"><label class="adm-label">Name (English)</label><input type="text" id="dd-name" class="tug-input" value="${AdminApp.esc((row && row.name_en) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Name</label><input type="text" id="dd-name" class="tug-input" value="${AdminApp.esc((row && row.name_en) || '')}"></div>
                         <div class="adm-field"><label class="adm-label">Slug</label><input type="text" id="dd-slug" class="tug-input" value="${AdminApp.esc((row && row.slug) || '')}"></div>
                         <div class="adm-field"><label class="adm-label">City</label><input type="text" id="dd-city" class="tug-input" value="${AdminApp.esc((row && row.city) || '')}"></div>
                         <div class="adm-field"><label class="adm-label">Country</label><input type="text" id="dd-country" class="tug-input" value="${AdminApp.esc((row && row.country) || 'Bangladesh')}"></div>
-                        <div class="adm-field"><label class="adm-label">Travel Type</label><select id="dd-tt" class="tug-select"><option value="domestic" ${(row && row.travel_type) === 'domestic' ? 'selected' : ''}>Domestic</option><option value="international" ${(row && row.travel_type) === 'international' ? 'selected' : ''}>International</option></select></div>
-                        <div class="adm-field"><label class="adm-label">Est. Base (BDT)</label><input type="number" id="dd-bdt" class="tug-input" value="${(row && row.price_bdt) || 6500}"></div>
-                        <div class="adm-field"><label class="adm-label">Avg Duration</label><input type="text" id="dd-dur" class="tug-input" value="${AdminApp.esc((row && row.average_duration) || '3 Days 2 Nights')}"></div>
+                        <div class="adm-field"><label class="adm-label">Type</label><select id="dd-tt" class="tug-select"><option value="domestic" ${(row && row.travel_type) === 'domestic' ? 'selected' : ''}>Domestic</option><option value="international" ${(row && row.travel_type) === 'international' ? 'selected' : ''}>International</option></select></div>
+                        <div class="adm-field"><label class="adm-label">Price BDT</label><input type="number" id="dd-bdt" class="tug-input" value="${(row && row.price_bdt) || 6500}"></div>
+                        <div class="adm-field"><label class="adm-label">Duration</label><input type="text" id="dd-dur" class="tug-input" value="${AdminApp.esc((row && row.average_duration) || '3 Days 2 Nights')}"></div>
                         <div class="adm-field"><label class="adm-label">Featured</label><select id="dd-feat" class="tug-select"><option value="1" ${(row && row.is_featured) ? 'selected' : ''}>Featured</option><option value="0" ${!(row && row.is_featured) ? 'selected' : ''}>Standard</option></select></div>
-                        <div class="adm-field adm-span-2"><label class="adm-label">Cover Image URL</label><input type="text" id="dd-img" class="tug-input" value="${AdminApp.esc((row && row.image_url) || '')}"></div>
-                        <div class="adm-field adm-span-2"><label class="adm-label">Short Overview</label><textarea id="dd-desc" class="tug-textarea">${AdminApp.esc((row && row.short_desc_en) || '')}</textarea></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Image</label><input type="text" id="dd-img" class="tug-input" value="${AdminApp.esc((row && row.image_url) || '')}"></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Summary</label><textarea id="dd-desc" class="tug-textarea">${AdminApp.esc((row && row.short_desc_en) || '')}</textarea></div>
                     </div>
                 `,
                 footHtml: `<button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.closeDrawer()">Cancel</button><button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="dd-save-btn">Save Destination</button>`

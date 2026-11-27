@@ -95,64 +95,63 @@
             <!-- 1. Staff Password Login -->
             <form id="form-pw" onsubmit="submitPasswordLogin(event)">
                 <div class="tug-field" style="margin-bottom:13px;">
-                    <label class="tug-label">Internal Staff Email</label>
-                    <input type="email" id="pw-email" class="tug-input" required placeholder="staff@travelupglobal.com" autocomplete="username">
+                    <label class="tug-label">Email</label>
+                    <input type="email" id="pw-email" class="tug-input" required autocomplete="username">
                 </div>
                 <div class="tug-field" style="margin-bottom:16px;">
                     <label class="tug-label">Password</label>
-                    <input type="password" id="pw-pass" class="tug-input" required placeholder="Enter staff password" autocomplete="current-password">
+                    <input type="password" id="pw-pass" class="tug-input" required autocomplete="current-password">
                 </div>
                 <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
-                    <i class="material-icons" style="font-size:18px;">verified_user</i> Authorize Staff Session
+                    <i class="material-icons" style="font-size:18px;">verified_user</i> Sign In
                 </button>
             </form>
 
             <!-- 2. Staff 6-Digit PIN Login -->
             <form id="form-pin" style="display:none;" onsubmit="submitPinLogin(event)">
                 <div class="tug-field" style="margin-bottom:13px;">
-                    <label class="tug-label">Staff Email</label>
-                    <input type="email" id="pin-email" class="tug-input" required placeholder="staff@travelupglobal.com">
+                    <label class="tug-label">Email</label>
+                    <input type="email" id="pin-email" class="tug-input" required>
                 </div>
                 <div class="tug-field" style="margin-bottom:16px;">
-                    <label class="tug-label">6-Digit Security PIN</label>
-                    <input type="password" id="pin-code" class="tug-input tug-mono pin-input" required pattern="\d{6}" maxlength="6" placeholder="••••••">
-                    <small style="font-size:0.7rem;color:var(--tug-muted);">Configure your PIN inside Admin Settings after password sign-in.</small>
+                    <label class="tug-label">PIN</label>
+                    <input type="password" id="pin-code" class="tug-input tug-mono pin-input" required pattern="\d{6}" maxlength="6">
                 </div>
                 <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
-                    Unlock with Security PIN
+                    Unlock
                 </button>
             </form>
 
             <!-- 3. Invite Onboarding (Single-Use Cryptographic Code Required) -->
             <form id="form-reg" style="display:none;" onsubmit="submitStaffOnboarding(event)">
                 <div class="tug-field" style="margin-bottom:11px;">
-                    <label class="tug-label">Single-Use Invite Reference Code</label>
-                    <input type="text" id="reg-code" class="tug-input tug-mono" required placeholder="STF-XXXXXXXX or ADM-XXXXXXXX" style="text-transform:uppercase;">
+                    <label class="tug-label">Invite Code</label>
+                    <input type="text" id="reg-code" class="tug-input tug-mono" required style="text-transform:uppercase;">
                 </div>
                 <div class="tug-field" style="margin-bottom:11px;">
-                    <label class="tug-label">Full Name</label>
-                    <input type="text" id="reg-name" class="tug-input" required placeholder="Staff Full Name">
+                    <label class="tug-label">Name</label>
+                    <input type="text" id="reg-name" class="tug-input" required>
                 </div>
                 <div class="tug-field" style="margin-bottom:11px;">
-                    <label class="tug-label">Official Email</label>
-                    <input type="email" id="reg-email" class="tug-input" required placeholder="member@travelupglobal.com">
+                    <label class="tug-label">Email</label>
+                    <input type="email" id="reg-email" class="tug-input" required>
                 </div>
                 <div class="tug-field" style="margin-bottom:11px;">
-                    <label class="tug-label">Role Requested</label>
+                    <label class="tug-label">Role</label>
                     <select id="reg-role" class="tug-select">
-                        <option value="ops_manager">Operations Manager</option>
-                        <option value="catalog_editor">Catalog &amp; Route Editor</option>
-                        <option value="finance_officer">Finance Officer</option>
-                        <option value="support_agent">Customer Support Agent</option>
-                        <option value="super_admin">Super Administrator (ADM Code)</option>
+                        <option value="ops_manager">Ops Manager</option>
+                        <option value="catalog_editor">Catalog Editor</option>
+                        <option value="finance_officer">Finance</option>
+                        <option value="support_agent">Support</option>
+                        <option value="super_admin">Super Admin</option>
                     </select>
                 </div>
                 <div class="tug-field" style="margin-bottom:14px;">
-                    <label class="tug-label">Strong Password</label>
-                    <input type="password" id="reg-pass" class="tug-input" required minlength="8" placeholder="Upper, lower, digit (8+ chars)">
+                    <label class="tug-label">Password</label>
+                    <input type="password" id="reg-pass" class="tug-input" required minlength="8">
                 </div>
                 <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
-                    Claim Invite &amp; Activate Staff Account
+                    Activate
                 </button>
             </form>
 

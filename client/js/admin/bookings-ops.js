@@ -9,6 +9,7 @@
     const state = {
         activeTab: 'bookings',
         search: '',
+        statusFilter: 'all',
         bookings: [],
         trips: [],
         holds: [],
@@ -28,14 +29,13 @@
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
-                            <span>Bookings &amp; Operations Center</span>
-                            <span class="tug-badge tug-badge-success">Live Queues</span>
+                            <span>Bookings &amp; Ops</span>
+                            <span class="tug-badge tug-badge-success">Live</span>
                         </h1>
-                        <p class="adm-page-sub">Unified passenger manifest across Packages, Custom 360° Trips, Split-Bills, Corporate B2B, Visas &amp; Leads.</p>
                     </div>
                     <div class="adm-head-actions">
                         <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" id="ops-broadcast-btn">
-                            <i class="material-icons" style="font-size:16px;">warning</i> Broadcast Weather Alert
+                            <i class="material-icons" style="font-size:16px;">warning</i> Weather Alert
                         </button>
                     </div>
                 </div>
@@ -111,21 +111,31 @@
         },
 
         renderBookings(body) {
+            const rows = state.statusFilter === 'all'
+                ? state.bookings
+                : state.bookings.filter(b => String(b.status || '').toLowerCase() === state.statusFilter);
             body.innerHTML = `
-                <div class="tug-card">
-                    <div class="adm-toolbar">
-                        <div class="adm-search-box">
-                            <i class="material-icons">search</i>
-                            <input type="text" id="ops-bk-search" class="tug-input" value="${AdminApp.esc(state.search)}" placeholder="Search ref, customer name, phone...">
-                        </div>
-                        <span class="tug-badge">${state.bookings.length} Records</span>
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap">
+                        <i class="material-icons">search</i>
+                        <input type="text" id="ops-bk-search" value="${AdminApp.esc(state.search)}" aria-label="Search">
                     </div>
-                    ${state.bookings.length === 0 ? AdminApp.emptyState('confirmation_number', 'No package bookings found.') : `
+                    <div class="adm-filter-pills" id="ops-bk-pills">
+                        ${['all', 'pending', 'confirmed', 'cancelled'].map(st => `
+                            <button type="button" class="adm-filter-pill ${state.statusFilter === st ? 'active' : ''}" data-bk-filter="${st}">
+                                ${st === 'all' ? 'All' : st.charAt(0).toUpperCase() + st.slice(1)}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <span class="tug-badge">${rows.length} Records</span>
+                </div>
+                <div class="tug-card">
+                    ${rows.length === 0 ? AdminApp.emptyState('confirmation_number', 'No bookings found.') : `
                         <div class="tug-table-wrap">
                             <table class="tug-table adm-table">
                                 <thead><tr><th>Booking Ref</th><th>Customer</th><th>Start Date &amp; Pax</th><th>Amount</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
                                 <tbody>
-                                    ${state.bookings.map(b => `
+                                    ${rows.map(b => `
                                         <tr>
                                             <td class="tug-mono" style="font-weight:700;">${AdminApp.esc(b.booking_ref)}</td>
                                             <td><div class="adm-row-title">${AdminApp.esc(b.customer_name || 'Guest')}</div><div class="adm-row-sub">${AdminApp.esc(b.customer_phone || b.customer_email || '')}</div></td>
@@ -151,6 +161,10 @@
                 clearTimeout(this._deb);
                 this._deb = setTimeout(() => this.loadData(), 280);
             });
+            body.querySelectorAll('[data-bk-filter]').forEach(btn => btn.addEventListener('click', () => {
+                state.statusFilter = btn.dataset.bkFilter;
+                this.renderBookings(body);
+            }));
             body.querySelectorAll('[data-bk-st]').forEach(btn => btn.addEventListener('click', async () => {
                 const [id, st] = btn.dataset.bkSt.split(':');
                 await API.updateBookingStatus(id, st);
@@ -381,10 +395,9 @@
                 <div class="tug-card">
                     <div class="tug-card-head">
                         <div>
-                            <h2 class="tug-card-title">Live Weather &amp; Corridor Alerts</h2>
-                            <p class="tug-card-sub">Displayed across all staff, partner &amp; traveler portals topbar alerts bell.</p>
+                            <h2 class="tug-card-title">Travel Alerts</h2>
                         </div>
-                        <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" id="ops-al-new">+ New Broadcast</button>
+                        <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" id="ops-al-new">+ Broadcast</button>
                     </div>
                     ${state.alerts.map(a => `
                         <div class="adm-alert-item ${AdminApp.esc(a.severity)}">
@@ -414,10 +427,10 @@
                 width: 480,
                 bodyHtml: `
                     <div class="adm-form-2">
-                        <div class="adm-field adm-span-2"><label class="adm-label">Alert Headline</label><input type="text" id="al-title" class="tug-input"></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Headline</label><input type="text" id="al-title" class="tug-input"></div>
                         <div class="adm-field"><label class="adm-label">Severity</label><select id="al-sev" class="tug-select"><option value="warning">Warning</option><option value="critical">Critical</option><option value="info">Info</option></select></div>
-                        <div class="adm-field"><label class="adm-label">Auto-Refund Affected Bookings</label><select id="al-refund" class="tug-select"><option value="0">Advisory Only</option><option value="1">Auto-Refund Future Trips (Dest ID 1)</option></select></div>
-                        <div class="adm-field adm-span-2"><label class="adm-label">Advisory Message</label><textarea id="al-msg" class="tug-textarea"></textarea></div>
+                        <div class="adm-field"><label class="adm-label">Auto-Refund</label><select id="al-refund" class="tug-select"><option value="0">No</option><option value="1">Yes (Dest #1)</option></select></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Message</label><textarea id="al-msg" class="tug-textarea"></textarea></div>
                     </div>
                 `,
                 footHtml: `<button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.closeDrawer()">Cancel</button><button type="button" class="tug-btn tug-btn-danger tug-btn-sm" id="al-send-btn">Publish Live Alert</button>`

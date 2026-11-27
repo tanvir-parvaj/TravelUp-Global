@@ -15,38 +15,37 @@
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
-                            <span>Members, Partners &amp; Security</span>
-                            <span class="tug-badge tug-badge-danger">Super Admin Only</span>
+                            <span>Security</span>
+                            <span class="tug-badge tug-badge-danger">Super Admin</span>
                         </h1>
-                        <p class="adm-page-sub">Manage staff roles, mint single-use invite codes, rotate your 6-digit staff PIN &amp; inspect audit logs.</p>
                     </div>
                 </div>
 
                 <div class="adm-split-2">
                     <!-- Direct Assign / Elevate Role Card -->
                     <div class="tug-card" style="margin-bottom:0;">
-                        <div class="tug-card-head"><h2 class="tug-card-title">Assign Portal Account or Role</h2></div>
+                        <div class="tug-card-head"><h2 class="tug-card-title">Assign Role</h2></div>
                         <form id="stf-assign-form" class="adm-form-3">
-                            <div class="adm-field adm-span-2"><label class="adm-label">Account Email</label><input type="email" id="stf-email" class="tug-input" required></div>
+                            <div class="adm-field adm-span-2"><label class="adm-label">Email</label><input type="email" id="stf-email" class="tug-input" required></div>
                             <div class="adm-field"><label class="adm-label">Role</label><select id="stf-role" class="tug-select">${ALL_ROLES.map(r => `<option value="${r}">${r.replace('_', ' ')}</option>`).join('')}</select></div>
-                            <div class="adm-field"><label class="adm-label">Full Name</label><input type="text" id="stf-name" class="tug-input"></div>
-                            <div class="adm-field"><label class="adm-label">Organization (Optional)</label><input type="text" id="stf-org" class="tug-input"></div>
-                            <div class="adm-field" style="justify-content:flex-end;"><button type="submit" class="tug-btn tug-btn-primary tug-btn-sm" style="height:36px;">Assign Access</button></div>
+                            <div class="adm-field"><label class="adm-label">Name</label><input type="text" id="stf-name" class="tug-input"></div>
+                            <div class="adm-field"><label class="adm-label">Org</label><input type="text" id="stf-org" class="tug-input"></div>
+                            <div class="adm-field" style="justify-content:flex-end;"><button type="submit" class="tug-btn tug-btn-primary tug-btn-sm" style="height:36px;">Assign</button></div>
                         </form>
                     </div>
 
                     <!-- Single-Use Invite Code Minting + 6-Digit Security PIN -->
                     <div class="tug-card" style="margin-bottom:0;">
-                        <div class="tug-card-head"><h2 class="tug-card-title">Cryptographic Invite Code &amp; 6-Digit PIN</h2></div>
+                        <div class="tug-card-head"><h2 class="tug-card-title">Invite &amp; PIN</h2></div>
                         <form id="stf-code-form" class="adm-form-3" style="margin-bottom:12px;">
-                            <div class="adm-field"><label class="adm-label">Target Role</label><select id="ic-role" class="tug-select">${ALL_ROLES.map(r => `<option value="${r}">${r.replace('_', ' ')}</option>`).join('')}</select></div>
-                            <div class="adm-field"><label class="adm-label">Validity (Mins)</label><input type="number" id="ic-mins" class="tug-input" value="60"></div>
-                            <div class="adm-field" style="justify-content:flex-end;"><button type="submit" class="tug-btn tug-btn-primary tug-btn-sm" style="height:36px;">Mint Code</button></div>
+                            <div class="adm-field"><label class="adm-label">Role</label><select id="ic-role" class="tug-select">${ALL_ROLES.map(r => `<option value="${r}">${r.replace('_', ' ')}</option>`).join('')}</select></div>
+                            <div class="adm-field"><label class="adm-label">Mins</label><input type="number" id="ic-mins" class="tug-input" value="60"></div>
+                            <div class="adm-field" style="justify-content:flex-end;"><button type="submit" class="tug-btn tug-btn-primary tug-btn-sm" style="height:36px;">Generate</button></div>
                         </form>
                         <form id="stf-pin-form" class="adm-form-3" style="padding-top:10px;border-top:1px solid var(--tug-border);">
-                            <div class="adm-field"><label class="adm-label">New 6-Digit PIN</label><input type="password" id="pin-val" maxlength="6" class="tug-input tug-mono" placeholder="••••••"></div>
-                            <div class="adm-field"><label class="adm-label">Current Password</label><input type="password" id="pin-pw" class="tug-input"></div>
-                            <div class="adm-field" style="justify-content:flex-end;"><button type="submit" class="tug-btn tug-btn-sm" style="height:36px;">Update My PIN</button></div>
+                            <div class="adm-field"><label class="adm-label">PIN</label><input type="password" id="pin-val" maxlength="6" class="tug-input tug-mono"></div>
+                            <div class="adm-field"><label class="adm-label">Password</label><input type="password" id="pin-pw" class="tug-input"></div>
+                            <div class="adm-field" style="justify-content:flex-end;"><button type="submit" class="tug-btn tug-btn-sm" style="height:36px;">Save PIN</button></div>
                         </form>
                     </div>
                 </div>

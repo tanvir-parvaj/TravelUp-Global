@@ -17,17 +17,16 @@
     const LocationsBD = {
         async render(container) {
             container.innerHTML = `
-                <div class="adm-toolbar">
-                    <div class="adm-toolbar-left">
-                        <div class="adm-search-box">
-                            <i class="material-icons">search</i>
-                            <input type="text" id="geo-search" class="tug-input" value="${AdminApp.esc(state.search)}" placeholder="Search division, district or upazila...">
-                        </div>
-                        <span class="tug-badge tug-badge-primary" id="geo-summary-chip">Loading 8 / 64 / 495...</span>
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap">
+                        <i class="material-icons">search</i>
+                        <input type="text" id="geo-search" value="${AdminApp.esc(state.search)}" aria-label="Search">
                     </div>
+                    <div class="adm-filter-pills" id="geo-div-pills"></div>
                     <div class="adm-toolbar-right">
+                        <span class="tug-badge tug-badge-primary" id="geo-summary-chip">8 / 64 / 495</span>
                         <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="geo-add-btn">
-                            <i class="material-icons" style="font-size:16px;">add_location_alt</i> Add Location / Terminal
+                            <i class="material-icons" style="font-size:16px;">add</i> Add
                         </button>
                     </div>
                 </div>
@@ -101,6 +100,24 @@
             document.getElementById('geo-div-cnt').textContent = divs.length;
             document.getElementById('geo-dist-cnt').textContent = dists.length;
             document.getElementById('geo-upa-cnt').textContent = upas.length;
+
+            const pillsEl = document.getElementById('geo-div-pills');
+            if (pillsEl) {
+                pillsEl.innerHTML = `<button type="button" class="adm-filter-pill ${!q ? '' : 'active'}" data-geo-pill="all">All</button>` +
+                    state.divisions.map(d => `<button type="button" class="adm-filter-pill ${!q && d.division_id === state.selectedDiv ? 'active' : ''}" data-geo-pill="${AdminApp.esc(d.division_id)}">${AdminApp.esc(d.name_en)}</button>`).join('');
+                pillsEl.querySelectorAll('[data-geo-pill]').forEach(btn => btn.addEventListener('click', () => {
+                    const id = btn.dataset.geoPill;
+                    state.search = '';
+                    const searchInp = document.getElementById('geo-search');
+                    if (searchInp) searchInp.value = '';
+                    if (id !== 'all') {
+                        state.selectedDiv = id;
+                        const firstDist = state.districts.find(d => d.division_id === id);
+                        state.selectedDist = firstDist ? firstDist.district_id : null;
+                    }
+                    this.paintTrees();
+                }));
+            }
 
             divEl.innerHTML = divs.map(d => `
                 <div class="adm-geo-item ${d.division_id === state.selectedDiv ? 'selected' : ''}" data-div="${AdminApp.esc(d.division_id)}">
@@ -197,45 +214,45 @@
                 bodyHtml: `
                     <form id="geo-loc-form" class="adm-form-2">
                         <div class="adm-field">
-                            <label class="adm-label">Hierarchy Level</label>
+                            <label class="adm-label">Level</label>
                             <select id="loc-type" class="tug-select" ${isEdit ? 'disabled' : ''}>
-                                <option value="upazila" ${type === 'upazila' ? 'selected' : ''}>Upazila / Terminal</option>
+                                <option value="upazila" ${type === 'upazila' ? 'selected' : ''}>Upazila</option>
                                 <option value="district" ${type === 'district' ? 'selected' : ''}>District</option>
                                 <option value="division" ${type === 'division' ? 'selected' : ''}>Division</option>
                             </select>
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Parent District / Div ID</label>
+                            <label class="adm-label">Parent</label>
                             <select id="loc-parent" class="tug-select">
-                                <optgroup label="Districts (for Upazila)">
+                                <optgroup label="Districts">
                                     ${state.districts.map(d => `<option value="${AdminApp.esc(d.district_id)}" ${(item.district_id || state.selectedDist) === d.district_id ? 'selected' : ''}>${AdminApp.esc(d.name_en)}</option>`).join('')}
                                 </optgroup>
-                                <optgroup label="Divisions (for District)">
+                                <optgroup label="Divisions">
                                     ${state.divisions.map(d => `<option value="${AdminApp.esc(d.division_id)}" ${item.division_id === d.division_id ? 'selected' : ''}>${AdminApp.esc(d.name_en)}</option>`).join('')}
                                 </optgroup>
                             </select>
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Name (English)</label>
+                            <label class="adm-label">English</label>
                             <input type="text" id="loc-name-en" class="tug-input" required value="${AdminApp.esc(item.name_en || '')}">
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Name (Bangla)</label>
+                            <label class="adm-label">Bangla</label>
                             <input type="text" id="loc-name-bn" class="tug-input" value="${AdminApp.esc(item.name_bn || '')}">
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Terminal / Area Code</label>
+                            <label class="adm-label">Code</label>
                             <input type="text" id="loc-code" class="tug-input" value="${AdminApp.esc(item.code || '')}">
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Featured Hub</label>
+                            <label class="adm-label">Hub</label>
                             <select id="loc-featured" class="tug-select">
-                                <option value="0" ${!item.is_featured ? 'selected' : ''}>Standard Point</option>
-                                <option value="1" ${item.is_featured ? 'selected' : ''}>Major Transit Hub</option>
+                                <option value="0" ${!item.is_featured ? 'selected' : ''}>Standard</option>
+                                <option value="1" ${item.is_featured ? 'selected' : ''}>Hub</option>
                             </select>
                         </div>
                         <div class="adm-field adm-span-full">
-                            <label class="adm-label">Terminal / Counter Note</label>
+                            <label class="adm-label">Notes</label>
                             <textarea id="loc-desc" class="tug-textarea">${AdminApp.esc(item.description || '')}</textarea>
                         </div>
                     </form>

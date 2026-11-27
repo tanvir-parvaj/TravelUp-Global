@@ -123,24 +123,23 @@
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
-                            <span>Executive Overview</span>
-                            <span class="tug-badge tug-badge-success">Live MySQL</span>
+                            <span>Dashboard</span>
+                            <span class="tug-badge tug-badge-success">Live</span>
                         </h1>
-                        <p class="adm-page-sub">Real-time bookings, multi-modal fleet supply, curated services, and operational queues.</p>
                     </div>
                     <div class="adm-head-actions">
                         <div class="adm-seg" id="dash-range-seg">
                             ${['today', '7d', '30d', '90d', 'all'].map(r => `
                                 <button type="button" class="adm-seg-btn ${r === currentRange ? 'active' : ''}" data-range="${r}">
-                                    ${r === 'today' ? 'Today' : r === 'all' ? 'All Time' : r.toUpperCase()}
+                                    ${r === 'today' ? 'Today' : r === 'all' ? 'All' : r.toUpperCase()}
                                 </button>
                             `).join('')}
                         </div>
                         <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" onclick="AdminApp.navigate('travel-planner', { tab: 'fleet', openNew: true })">
-                            <i class="material-icons" style="font-size:16px;">add</i> Transit Vehicle
+                            <i class="material-icons" style="font-size:16px;">add</i> Transit
                         </button>
                         <button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.navigate('tour-planner', { openNew: true })">
-                            <i class="material-icons" style="font-size:16px;">explore</i> Tour Service
+                            <i class="material-icons" style="font-size:16px;">add</i> Service
                         </button>
                     </div>
                 </div>
@@ -152,11 +151,10 @@
                     <div class="tug-card" style="margin-bottom:0;">
                         <div class="tug-card-head" style="margin-bottom:10px;padding-bottom:10px;">
                             <div>
-                                <h2 class="tug-card-title">Revenue &amp; Booking Trajectory</h2>
-                                <p class="tug-card-sub" id="dash-chart-sub">Aggregated across confirmed package &amp; custom trip orders</p>
+                                <h2 class="tug-card-title">Revenue Trend</h2>
                             </div>
                             <div class="adm-legend-row">
-                                <span class="adm-legend-chip"><span class="adm-dot" style="background:var(--tug-primary);"></span>Revenue (BDT)</span>
+                                <span class="adm-legend-chip"><span class="adm-dot" style="background:var(--tug-primary);"></span>BDT</span>
                                 <span class="adm-legend-chip"><span class="adm-dot" style="background:var(--tug-info);"></span>Orders</span>
                             </div>
                         </div>
@@ -167,8 +165,7 @@
                     <div class="tug-card" style="margin-bottom:0;">
                         <div class="tug-card-head" style="margin-bottom:10px;padding-bottom:10px;">
                             <div>
-                                <h2 class="tug-card-title">Booking Channel Share</h2>
-                                <p class="tug-card-sub">Live distribution by product engine</p>
+                                <h2 class="tug-card-title">Channel Share</h2>
                             </div>
                         </div>
                         <div id="dash-donut-wrap"></div>
@@ -179,10 +176,9 @@
                     <div class="tug-card" style="margin-bottom:0;">
                         <div class="tug-card-head">
                             <div>
-                                <h2 class="tug-card-title">Latest Bookings &amp; Custom Trips</h2>
-                                <p class="tug-card-sub">Direct live feed from packages &amp; 360° planner</p>
+                                <h2 class="tug-card-title">Recent Orders</h2>
                             </div>
-                            <button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.navigate('bookings')">Manage All</button>
+                            <button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.navigate('bookings')">View All</button>
                         </div>
                         <div id="dash-recent-feed"></div>
                     </div>
@@ -190,8 +186,7 @@
                     <div class="tug-card" style="margin-bottom:0;">
                         <div class="tug-card-head">
                             <div>
-                                <h2 class="tug-card-title">Top Corridors &amp; Ops Queues</h2>
-                                <p class="tug-card-sub">Most requested routes and items needing attention</p>
+                                <h2 class="tug-card-title">Top Corridors</h2>
                             </div>
                             <button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.navigate('bookings', { tab: 'alerts' })">Alerts</button>
                         </div>
@@ -231,28 +226,28 @@
                         <div class="adm-kpi-card">
                             <div class="adm-kpi-top">
                                 <div>
-                                    <div class="tug-kpi-label">Confirmed Revenue</div>
+                                    <div class="tug-kpi-label">Revenue</div>
                                     <div class="adm-kpi-val">${AdminApp.fmtTaka(m.total_revenue_bdt)}</div>
                                 </div>
                                 <div class="tug-kpi-icon"><i class="material-icons">payments</i></div>
                             </div>
                             <div class="adm-kpi-foot">
-                                <span class="tug-badge tug-badge-success">Live DB</span>
-                                <span class="adm-kpi-sub-line">${AdminApp.fmtTaka(m.pending_revenue_bdt)} pending</span>
+                                <span class="tug-badge tug-badge-success">Live</span>
+                                <span class="adm-kpi-sub-line">${AdminApp.fmtTaka(m.pending_revenue_bdt)}</span>
                             </div>
                         </div>
                     ` : `
                         <div class="adm-kpi-card">
                             <div class="adm-kpi-top">
                                 <div>
-                                    <div class="tug-kpi-label">Tour Packages</div>
+                                    <div class="tug-kpi-label">Packages</div>
                                     <div class="adm-kpi-val">${m.total_packages || 0}</div>
                                 </div>
                                 <div class="tug-kpi-icon"><i class="material-icons">card_travel</i></div>
                             </div>
                             <div class="adm-kpi-foot">
                                 <span class="tug-badge tug-badge-primary">Catalog</span>
-                                <span class="adm-kpi-sub-line">${m.total_domains || 8} active domains</span>
+                                <span class="adm-kpi-sub-line">${m.total_domains || 8} Domains</span>
                             </div>
                         </div>
                     `;
@@ -261,28 +256,27 @@
                         <div class="adm-kpi-card">
                             <div class="adm-kpi-top">
                                 <div>
-                                    <div class="tug-kpi-label">Platform Users</div>
+                                    <div class="tug-kpi-label">Users</div>
                                     <div class="adm-kpi-val">${(m.total_customers || 0) + (m.total_partners || 0) + (m.total_staff || 0) + (m.total_corporate_users || 0)}</div>
                                 </div>
                                 <div class="tug-kpi-icon"><i class="material-icons">group</i></div>
                             </div>
                             <div class="adm-kpi-foot">
                                 <span class="tug-badge tug-badge-info">RBAC</span>
-                                <span class="adm-kpi-sub-line">${m.total_customers || 0} Travelers &bull; ${m.total_partners || 0} Partners &bull; ${m.total_staff || 0} Staff</span>
+                                <span class="adm-kpi-sub-line">${m.total_customers || 0} / ${m.total_staff || 0}</span>
                             </div>
                         </div>
                     ` : `
                         <div class="adm-kpi-card">
                             <div class="adm-kpi-top">
                                 <div>
-                                    <div class="tug-kpi-label">Corporate B2B Quotes</div>
+                                    <div class="tug-kpi-label">B2B Quotes</div>
                                     <div class="adm-kpi-val">${m.total_corporate_quotes || 0}</div>
                                 </div>
                                 <div class="tug-kpi-icon"><i class="material-icons">business</i></div>
                             </div>
                             <div class="adm-kpi-foot">
                                 <span class="tug-badge tug-badge-info">B2B</span>
-                                <span class="adm-kpi-sub-line">Active enterprise pipeline</span>
                             </div>
                         </div>
                     `;
@@ -292,27 +286,27 @@
                         <div class="adm-kpi-card">
                             <div class="adm-kpi-top">
                                 <div>
-                                    <div class="tug-kpi-label">Bookings &amp; Custom Trips</div>
+                                    <div class="tug-kpi-label">Orders</div>
                                     <div class="adm-kpi-val">${m.total_bookings || 0}</div>
                                 </div>
                                 <div class="tug-kpi-icon"><i class="material-icons">confirmation_number</i></div>
                             </div>
                             <div class="adm-kpi-foot">
                                 <span class="tug-badge tug-badge-info">Synced</span>
-                                <span class="adm-kpi-sub-line">${m.package_bookings_count || 0} Pkg &bull; ${m.custom_trips_count || 0} Custom Trips</span>
+                                <span class="adm-kpi-sub-line">${m.package_bookings_count || 0} / ${m.custom_trips_count || 0}</span>
                             </div>
                         </div>
                         <div class="adm-kpi-card">
                             <div class="adm-kpi-top">
                                 <div>
-                                    <div class="tug-kpi-label">Active Supply Network</div>
-                                    <div class="adm-kpi-val">${m.total_operators || 0} Ops / ${m.total_vehicles || 0} Transit</div>
+                                    <div class="tug-kpi-label">Supply</div>
+                                    <div class="adm-kpi-val">${m.total_operators || 0} Ops / ${m.total_vehicles || 0}</div>
                                 </div>
                                 <div class="tug-kpi-icon"><i class="material-icons">directions_bus</i></div>
                             </div>
                             <div class="adm-kpi-foot">
                                 <span class="tug-badge tug-badge-primary">Fleet</span>
-                                <span class="adm-kpi-sub-line">${m.hotels_master_count || 0} Hotels &bull; ${m.flights_count || 0} Flights</span>
+                                <span class="adm-kpi-sub-line">${m.hotels_master_count || 0} Stays</span>
                             </div>
                         </div>
                         ${usersCard}

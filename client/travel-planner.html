@@ -2359,8 +2359,8 @@
 
         <!-- Search Filter Strip -->
         <div class="search-strip" id="search-strip">
-            <div class="search-field" id="field-origin" onclick="openLocationPicker('origin')" style="cursor: pointer;" title="Click to browse 495 Upazilas across Bangladesh">
-                <label>From (Origin Hub) <span style="color: #ef4444;">*</span></label>
+            <div class="search-field" id="field-origin" onclick="openLocationPicker('origin')" style="cursor: pointer;">
+                <label>From <span style="color: #ef4444;">*</span></label>
                 <div class="search-loc-trigger" id="origin-trigger">
                     <div class="search-loc-left">
                         <i class="material-icons search-loc-icon" style="color: #0284c7;">place</i>
@@ -2370,11 +2370,11 @@
                 </div>
                 <input type="hidden" id="origin-select" value="Dhaka - Mirpur 10">
                 <input type="hidden" id="origin-upazila-id" value="BD-DIV-06-DIST-08-UPZ-001">
-                <span class="error-hint">Please select origin city (From)</span>
+                <span class="error-hint">Required</span>
             </div>
 
-            <div class="search-field" id="field-destination" onclick="openLocationPicker('destination')" style="cursor: pointer;" title="Click to browse Destinations across Bangladesh">
-                <label>To (Destination Hub) <span style="color: #ef4444;">*</span></label>
+            <div class="search-field" id="field-destination" onclick="openLocationPicker('destination')" style="cursor: pointer;">
+                <label>To <span style="color: #ef4444;">*</span></label>
                 <div class="search-loc-trigger" id="destination-trigger">
                     <div class="search-loc-left">
                         <i class="material-icons search-loc-icon" style="color: #10b981;">place</i>
@@ -2384,19 +2384,19 @@
                 </div>
                 <input type="hidden" id="destination-select" value="Rangpur - Pirganj Bazar">
                 <input type="hidden" id="destination-place-id" value="">
-                <span class="error-hint">Please select destination city (To)</span>
+                <span class="error-hint">Required</span>
             </div>
 
             <div class="search-field" id="field-dept-date">
-                <label>Journey Date <span style="color: #ef4444;">*</span></label>
+                <label>Date <span style="color: #ef4444;">*</span></label>
                 <input type="date" id="dept-date" onchange="onSearchFieldChanged()">
-                <span class="error-hint">Please select a journey date</span>
+                <span class="error-hint">Required</span>
             </div>
 
             <div class="search-field" id="field-travelers">
-                <label>Travelers <span style="color: #ef4444;">*</span></label>
+                <label>Guests <span style="color: #ef4444;">*</span></label>
                 <input type="number" id="traveler-count" value="4" min="1" max="50" oninput="onSearchFieldChanged()" onchange="onSearchFieldChanged()">
-                <span class="error-hint">Minimum 1 traveler required</span>
+                <span class="error-hint">Min 1</span>
             </div>
         </div>
 
@@ -2412,11 +2412,11 @@
                 </div>
 
                 <nav class="tp-sb-nav">
-                    <a href="#sec-stage-1" class="tp-sb-step"><i class="material-icons">hail</i><span>1. First-Mile Pickup</span></a>
-                    <a href="#sec-stage-2" class="tp-sb-step"><i class="material-icons">directions_bus</i><span>2. Long-Haul Trunk</span></a>
-                    <a href="#sec-stage-3" class="tp-sb-step"><i class="material-icons">transfer_within_a_station</i><span>3. Terminal Shuttle</span></a>
-                    <a href="#sec-stage-4" class="tp-sb-step"><i class="material-icons">terrain</i><span>4. Last-Mile &amp; 4WD</span></a>
-                    <a href="#sec-stage-5" class="tp-sb-step"><i class="material-icons">local_shipping</i><span>5. Baggage &amp; Cargo</span></a>
+                    <a href="#sec-stage-1" class="tp-sb-step"><i class="material-icons">hail</i><span>1. First-Mile</span></a>
+                    <a href="#sec-stage-2" class="tp-sb-step"><i class="material-icons">directions_bus</i><span>2. Intercity</span></a>
+                    <a href="#sec-stage-3" class="tp-sb-step"><i class="material-icons">transfer_within_a_station</i><span>3. Shuttle</span></a>
+                    <a href="#sec-stage-4" class="tp-sb-step"><i class="material-icons">terrain</i><span>4. Last-Mile</span></a>
+                    <a href="#sec-stage-5" class="tp-sb-step"><i class="material-icons">local_shipping</i><span>5. Cargo</span></a>
                 </nav>
 
                 <div class="tp-sb-fare-box">
@@ -2466,7 +2466,7 @@
             <div class="pcb-content">
 
                 <!-- Section 1: First-Mile Local Doorstep Pickup -->
-                <div class="content-label" id="sec-stage-1">Stage 1 &bull; First-Mile Local Doorstep Pickup</div>
+                <div class="content-label" id="sec-stage-1">1. First-Mile</div>
 
                 <!-- 1. Auto-Rickshaw / CNG -->
                 <div class="c-item" id="slot-cng">
@@ -2523,7 +2523,7 @@
                 </div>
 
                 <!-- Section 2: Long-Haul Intercity Transit -->
-                <div class="content-label" id="sec-stage-2">Stage 2 &bull; Long-Haul Intercity Transit (Bus / Flight / Train / Cruise)</div>
+                <div class="content-label" id="sec-stage-2">2. Intercity</div>
 
                 <!-- 4. AC Luxury Coach -->
                 <div class="c-item" id="slot-coach">
@@ -2616,7 +2616,7 @@
                 </div>
 
                 <!-- Section 3: Inter-Terminal Transfer Shuttle -->
-                <div class="content-label" id="sec-stage-3">Stage 3 &bull; Inter-Terminal Transfer Shuttle</div>
+                <div class="content-label" id="sec-stage-3">3. Shuttle</div>
 
                 <!-- 9. Inter-Terminal Shuttle Van -->
                 <div class="c-item" id="slot-shuttle">
@@ -2637,7 +2637,7 @@
                 </div>
 
                 <!-- Section 4: Last-Mile Destination Drop & Off-Road Transit -->
-                <div class="content-label" id="sec-stage-4">Stage 4 &bull; Last-Mile Destination Drop &amp; Off-Road Transit</div>
+                <div class="content-label" id="sec-stage-4">4. Last-Mile</div>
 
                 <!-- 10. Chander Gari / 4WD Hill Jeep -->
                 <div class="c-item" id="slot-jeep">
@@ -2694,7 +2694,7 @@
                 </div>
 
                 <!-- Section 5: Cargo & Heavy Luggage Logistics -->
-                <div class="content-label" id="sec-stage-5">Stage 5 &bull; Cargo &amp; Heavy Luggage Logistics</div>
+                <div class="content-label" id="sec-stage-5">5. Cargo</div>
 
                 <!-- 13. Covered Cargo Truck / Pickup -->
                 <div class="c-item" id="slot-truck">
@@ -2726,23 +2726,8 @@
                     </button>
                     <button type="button" class="action-btn btn-checkout" onclick="confirmTransitBooking()">
                         <i class="material-icons">check_circle</i>
-                        <span>Confirm & Book Multimodal Transit</span>
+                        <span>Confirm Booking</span>
                     </button>
-                </div>
-
-                <!-- Transit Guarantees Banner -->
-                <div class="applied-scenarios-bar">
-                    <h4>
-                        <i class="material-icons" style="font-size: 18px;">verified_user</i>
-                        Guaranteed Multi-Modal Route Protection
-                    </h4>
-                    <div class="scenario-tag-list" id="applied-scenarios-list">
-                        <span class="scen-tag">&check; Hub-to-Hub Sequential Connections</span>
-                        <span class="scen-tag">&check; Female Priority Front Seating</span>
-                        <span class="scen-tag">&check; Live Per-Person Fare Breakdown</span>
-                        <span class="scen-tag">&check; Corporate Tax &amp; Split-Bill Ready</span>
-                        <span class="scen-tag">&check; All 495 Upazilas Connected</span>
-                    </div>
                 </div>
 
             </div>
@@ -4726,12 +4711,7 @@
                 if (sbCnt) sbCnt.textContent = `${configuredCount} leg${configuredCount > 1 ? 's' : ''}`;
             }
 
-            const scenList = document.getElementById('applied-scenarios-list');
-            if (scenList) {
-                scenList.innerHTML = Array.from(activeScenarios).map(s => `
-                    <span class="scen-tag">✓ ${s}</span>
-                `).join('') || '<span style="color: #64748b; font-size: 0.8rem;">Select transit components above to activate real-world route calculations.</span>';
-            }
+
         }
 
         // Actions: Split-Bill, B2B Quote, Print & Checkout (Wired to Live MySQL API)
@@ -4913,9 +4893,7 @@
                     : 'Choose your destination across Bangladesh';
             }
             if (searchInput) {
-                searchInput.placeholder = (mode === 'origin')
-                    ? "Search any Upazila, District, or Division (e.g. Savar, Cox's Bazar, Tetulia...)"
-                    : "Search any Tourist Spot, District, or Division (e.g. Inani Beach, Sajek, Jaflong...)";
+                searchInput.removeAttribute('placeholder');
             }
             if (mapSub) {
                 mapSub.textContent = (mode === 'origin')
@@ -5670,7 +5648,6 @@
                     <div class="loc-head-search-pill">
                         <i class="material-icons loc-search-icon">search</i>
                         <input type="text" id="loc-header-search-input" class="loc-head-search-input" 
-                               placeholder="Search any Upazila, District, or Division (e.g. Savar, Cox's Bazar, Tetulia...)"
                                autocomplete="off" oninput="onLocationHeaderSearch(this.value)">
                         <button type="button" id="loc-header-search-clear" class="loc-head-search-clear" 
                                 onclick="clearLocationSearch()" style="display: none;" title="Clear search">

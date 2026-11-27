@@ -35,52 +35,49 @@
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
-                            <span>Travel Planner Admin</span>
-                            <span class="tug-badge tug-badge-primary">Point-to-Point Transit</span>
+                            <span>Travel Planner</span>
+                            <span class="tug-badge tug-badge-primary">Transit</span>
                         </h1>
-                        <p class="adm-page-sub">Manage transport operators, buses, trains, domestic/intl flights, launches, stage fares, seat maps &amp; BD terminals.</p>
                     </div>
                     <div class="adm-head-actions">
                         <button type="button" class="tug-btn tug-btn-sm" id="tp-open-xl-cta">
-                            <i class="material-icons" style="font-size:16px;">upload_file</i> Bulk Import
+                            <i class="material-icons" style="font-size:16px;">upload_file</i> Import
                         </button>
                         <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="tp-primary-cta">
-                            <i class="material-icons" style="font-size:16px;">add</i> Add Vehicle / Route
+                            <i class="material-icons" style="font-size:16px;">add</i> Add
                         </button>
                     </div>
                 </div>
 
-                <!-- Transit Operations KPI Summary Strip -->
                 <div class="adm-kpi-grid" id="tp-kpis" style="margin-bottom:14px;"></div>
 
-                <!-- 4-Stage Multimodal Transit Architecture Selector -->
-                <div class="adm-domain-grid" id="tp-stage-strip" style="margin-bottom:16px;">
+                <div class="adm-domain-grid" id="tp-stage-strip" style="margin-bottom:14px;">
                     <button type="button" class="adm-domain-card" data-stage-filter="microbus">
                         <div class="adm-domain-icon"><i class="material-icons">hail</i></div>
-                        <div class="adm-domain-meta"><div class="adm-domain-name">1. First-Mile Pickup</div><div class="adm-domain-stats">CNG &bull; Sedan &bull; Microbus</div></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">1. First-Mile</div></div>
                     </button>
                     <button type="button" class="adm-domain-card" data-stage-filter="bus">
                         <div class="adm-domain-icon"><i class="material-icons">directions_bus</i></div>
-                        <div class="adm-domain-meta"><div class="adm-domain-name">2. Long-Haul Trunk</div><div class="adm-domain-stats">Coach &bull; Train &bull; Flight &bull; Launch</div></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">2. Long-Haul</div></div>
                     </button>
                     <button type="button" class="adm-domain-card" data-stage-filter="transfers">
                         <div class="adm-domain-icon"><i class="material-icons">transfer_within_a_station</i></div>
-                        <div class="adm-domain-meta"><div class="adm-domain-name">3. Terminal Shuttle</div><div class="adm-domain-stats">Airport &amp; Inter-Hub Transfers</div></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">3. Shuttle</div></div>
                     </button>
                     <button type="button" class="adm-domain-card" data-stage-filter="jeep">
                         <div class="adm-domain-icon"><i class="material-icons">terrain</i></div>
-                        <div class="adm-domain-meta"><div class="adm-domain-name">4. Last-Mile &amp; Cargo</div><div class="adm-domain-stats">Chander Gari 4WD &bull; Cargo Truck</div></div>
+                        <div class="adm-domain-meta"><div class="adm-domain-name">4. Last-Mile</div></div>
                     </button>
                 </div>
 
                 <div class="adm-tabs" id="tp-tabs">
-                    <button type="button" class="adm-tab-btn ${state.activeTab === 'fleet' ? 'active' : ''}" data-tp-tab="fleet"><i class="material-icons">directions_bus</i>Fleet &amp; Coaches <span class="adm-tab-count" id="tp-cnt-fleet">0</span></button>
+                    <button type="button" class="adm-tab-btn ${state.activeTab === 'fleet' ? 'active' : ''}" data-tp-tab="fleet"><i class="material-icons">directions_bus</i>Fleet <span class="adm-tab-count" id="tp-cnt-fleet">0</span></button>
                     <button type="button" class="adm-tab-btn ${state.activeTab === 'operators' ? 'active' : ''}" data-tp-tab="operators"><i class="material-icons">verified_user</i>Operators <span class="adm-tab-count" id="tp-cnt-ops">0</span></button>
                     <button type="button" class="adm-tab-btn ${state.activeTab === 'flights' ? 'active' : ''}" data-tp-tab="flights"><i class="material-icons">flight</i>Flights <span class="adm-tab-count" id="tp-cnt-flights">0</span></button>
-                    <button type="button" class="adm-tab-btn ${state.activeTab === 'transfers' ? 'active' : ''}" data-tp-tab="transfers"><i class="material-icons">local_taxi</i>Local Transfers <span class="adm-tab-count" id="tp-cnt-transfers">0</span></button>
-                    <button type="button" class="adm-tab-btn ${state.activeTab === 'slots' ? 'active' : ''}" data-tp-tab="slots"><i class="material-icons">commute</i>Planner Slots <span class="adm-tab-count" id="tp-cnt-slots">0</span></button>
-                    <button type="button" class="adm-tab-btn ${state.activeTab === 'locations' ? 'active' : ''}" data-tp-tab="locations"><i class="material-icons">location_on</i>BD Hubs (495)</button>
-                    <button type="button" class="adm-tab-btn ${state.activeTab === 'excel' ? 'active' : ''}" data-tp-tab="excel"><i class="material-icons">table_view</i>Excel Bulk Sync</button>
+                    <button type="button" class="adm-tab-btn ${state.activeTab === 'transfers' ? 'active' : ''}" data-tp-tab="transfers"><i class="material-icons">local_taxi</i>Transfers <span class="adm-tab-count" id="tp-cnt-transfers">0</span></button>
+                    <button type="button" class="adm-tab-btn ${state.activeTab === 'slots' ? 'active' : ''}" data-tp-tab="slots"><i class="material-icons">commute</i>Slots <span class="adm-tab-count" id="tp-cnt-slots">0</span></button>
+                    <button type="button" class="adm-tab-btn ${state.activeTab === 'locations' ? 'active' : ''}" data-tp-tab="locations"><i class="material-icons">location_on</i>BD Hubs</button>
+                    <button type="button" class="adm-tab-btn ${state.activeTab === 'excel' ? 'active' : ''}" data-tp-tab="excel"><i class="material-icons">table_view</i>Excel</button>
                 </div>
 
                 <div id="tp-body"></div>
@@ -152,10 +149,10 @@
                     const activeOps = state.operators.filter(o => o.status === 'active').length;
                     const activeFlights = state.flights.filter(f => f.status !== 'inactive').length;
                     kpiWrap.innerHTML = `
-                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Fleet Schedules</div><div class="adm-kpi-val">${activeFleet} / ${state.fleet.length}</div></div><div class="tug-kpi-icon"><i class="material-icons">directions_bus</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Live Fleet</span><span class="adm-kpi-sub-line">${state.transitSlots.length} planner mode slots</span></div></div>
-                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Transit Operators</div><div class="adm-kpi-val">${activeOps} Active</div></div><div class="tug-kpi-icon"><i class="material-icons">verified_user</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-primary">Partners</span><span class="adm-kpi-sub-line">${state.operators.length - activeOps} pending / paused</span></div></div>
-                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Air &amp; Local Transfers</div><div class="adm-kpi-val">${activeFlights + state.transfers.length}</div></div><div class="tug-kpi-icon"><i class="material-icons">flight</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-info">Synced</span><span class="adm-kpi-sub-line">${activeFlights} flights &bull; ${state.transfers.length} transfers</span></div></div>
-                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Bangladesh Hubs</div><div class="adm-kpi-val">8 / 64 / 495</div></div><div class="tug-kpi-icon"><i class="material-icons">place</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Coverage</span><span class="adm-kpi-sub-line">Divisions &bull; Dist &bull; Upazilas</span></div></div>
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Fleet</div><div class="adm-kpi-val">${activeFleet} / ${state.fleet.length}</div></div><div class="tug-kpi-icon"><i class="material-icons">directions_bus</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Live</span></div></div>
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Operators</div><div class="adm-kpi-val">${activeOps}</div></div><div class="tug-kpi-icon"><i class="material-icons">verified_user</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-primary">Active</span></div></div>
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">Air &amp; Local</div><div class="adm-kpi-val">${activeFlights + state.transfers.length}</div></div><div class="tug-kpi-icon"><i class="material-icons">flight</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-info">Synced</span></div></div>
+                        <div class="adm-kpi-card"><div class="adm-kpi-top"><div><div class="tug-kpi-label">BD Hubs</div><div class="adm-kpi-val">8 / 64 / 495</div></div><div class="tug-kpi-icon"><i class="material-icons">place</i></div></div><div class="adm-kpi-foot"><span class="tug-badge tug-badge-success">Live</span></div></div>
                     `;
                 }
 
@@ -206,20 +203,18 @@
             });
 
             body.innerHTML = `
-                <div class="tug-card">
-                    <div class="adm-toolbar">
-                        <div class="adm-toolbar-left">
-                            <div class="adm-search-box">
-                                <i class="material-icons">search</i>
-                                <input type="text" id="tp-search-inp" class="tug-input" value="${AdminApp.esc(state.search)}" placeholder="Search coach, operator, route...">
-                            </div>
-                            <select id="tp-mode-sel" class="tug-select" style="width:auto;">
-                                ${modes.map(m => `<option value="${m}" ${state.modeFilter === m ? 'selected' : ''}>${m === 'all' ? 'All Modes' : m.toUpperCase()}</option>`).join('')}
-                            </select>
-                        </div>
-                        <span class="tug-badge">${list.length} Vehicles Synced</span>
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap">
+                        <i class="material-icons">search</i>
+                        <input type="text" id="tp-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search">
                     </div>
-                    ${list.length === 0 ? AdminApp.emptyState('directions_bus', 'No fleet schedules match this filter.') : `
+                    <div class="adm-filter-pills" id="tp-mode-pills">
+                        ${modes.map(m => `<button type="button" class="adm-filter-pill ${state.modeFilter === m ? 'active' : ''}" data-mode-pill="${m}">${m === 'all' ? 'All' : m.toUpperCase()}</button>`).join('')}
+                    </div>
+                    <span class="tug-badge">${list.length} / ${state.fleet.length}</span>
+                </div>
+                <div class="tug-card">
+                    ${list.length === 0 ? AdminApp.emptyState('directions_bus', 'No vehicles match filter.') : `
                         <div class="tug-table-wrap">
                             <table class="tug-table adm-table">
                                 <thead>
@@ -283,10 +278,10 @@
                 state.search = e.target.value;
                 this.paintTab();
             });
-            document.getElementById('tp-mode-sel').addEventListener('change', e => {
-                state.modeFilter = e.target.value;
+            body.querySelectorAll('[data-mode-pill]').forEach(btn => btn.addEventListener('click', () => {
+                state.modeFilter = btn.dataset.modePill;
                 this.paintTab();
-            });
+            }));
             body.querySelectorAll('[data-toggle-veh]').forEach(chk => {
                 chk.addEventListener('change', async () => {
                     try {
@@ -535,15 +530,13 @@
                 <div class="tug-card">
                     <div class="tug-card-head">
                         <div>
-                            <h2 class="tug-card-title">Excel Bulk Fleet Importer (Writes Directly to transit_vehicles)</h2>
-                            <p class="tug-card-sub">Upload .xlsx sheets to validate routes and commit them straight to live Travel Planner MySQL tables.</p>
+                            <h2 class="tug-card-title">Excel Bulk Sync</h2>
                         </div>
-                        <button type="button" class="tug-btn tug-btn-sm" id="xl-dl-template"><i class="material-icons" style="font-size:16px;">download</i> Download Template</button>
+                        <button type="button" class="tug-btn tug-btn-sm" id="xl-dl-template"><i class="material-icons" style="font-size:16px;">download</i> Template</button>
                     </div>
                     <div class="adm-dropzone" id="xl-dropzone">
                         <i class="material-icons" style="font-size:32px;color:var(--tug-primary);">upload_file</i>
-                        <div style="font-weight:700;margin-top:6px;">Select or Drop .xlsx Schedule Sheet</div>
-                        <div class="adm-row-sub">Supports Operator, CoachName, Mode, Class, OriginDistrict, OriginTerminal, DestDistrict, DestTerminal, DepartureTime, ArrivalTime, FareBDT</div>
+                        <div style="font-weight:700;margin-top:6px;">Drop .xlsx Schedule File</div>
                         <input type="file" id="xl-file-input" accept=".xlsx,.xls" style="display:none;">
                     </div>
                     <div id="xl-preview-area" style="margin-top:16px;"></div>
@@ -670,32 +663,32 @@
                                 <datalist id="vd-op-list">${state.operators.map(o => `<option value="${AdminApp.esc(o.name)}">`).join('')}</datalist>
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Mode Type</label>
+                                <label class="adm-label">Mode</label>
                                 <select id="vd-mode" class="tug-select">
                                     ${['bus', 'train', 'flight', 'launch', 'jeep', 'microbus', 'taxi', 'cng'].map(m => `<option value="${m}" ${draft.modeType === m ? 'selected' : ''}>${m.toUpperCase()}</option>`).join('')}
                                 </select>
                             </div>
                             <div class="adm-field adm-span-2">
-                                <label class="adm-label">Coach / Vessel / Route Title</label>
+                                <label class="adm-label">Coach</label>
                                 <input type="text" id="vd-name" class="tug-input" value="${AdminApp.esc(draft.name)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Class / Specs</label>
+                                <label class="adm-label">Class</label>
                                 <input type="text" id="vd-specs" class="tug-input" value="${AdminApp.esc(draft.specs)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Registration / Code</label>
+                                <label class="adm-label">Reg No</label>
                                 <input type="text" id="vd-reg" class="tug-input" value="${AdminApp.esc(draft.regNo)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Base Fare</label>
+                                <label class="adm-label">Fare</label>
                                 <div class="adm-input-unit">
                                     <input type="number" id="vd-fare" value="${draft.fare}">
                                     <span class="adm-unit-tag">BDT</span>
                                 </div>
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Journey Duration</label>
+                                <label class="adm-label">Duration</label>
                                 <input type="text" id="vd-dur" class="tug-input" value="${AdminApp.esc(draft.duration)}">
                             </div>
                             <div class="adm-field">
@@ -707,11 +700,11 @@
                                 <input type="text" id="vd-arr" class="tug-input" value="${AdminApp.esc(draft.arrTime)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Destination Slug</label>
+                                <label class="adm-label">Route Slug</label>
                                 <input type="text" id="vd-dest-slug" class="tug-input" value="${AdminApp.esc(draft.linkedDestination)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Photo URL</label>
+                                <label class="adm-label">Photo</label>
                                 <input type="text" id="vd-photo" class="tug-input" value="${AdminApp.esc(draft.photo)}">
                             </div>
                         </div>
@@ -728,38 +721,38 @@
                     bodyEl.innerHTML = `
                         <div class="adm-form-2" style="margin-bottom:14px;">
                             <div class="adm-field">
-                                <label class="adm-label">Origin City / Upazila</label>
+                                <label class="adm-label">Origin</label>
                                 <input type="text" id="vd-orig-u" class="tug-input" value="${AdminApp.esc(draft.originUpazila)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Origin Terminal</label>
+                                <label class="adm-label">From Terminal</label>
                                 <input type="text" id="vd-from" class="tug-input" value="${AdminApp.esc(draft.from)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Destination City / Upazila</label>
+                                <label class="adm-label">Destination</label>
                                 <input type="text" id="vd-dest-u" class="tug-input" value="${AdminApp.esc(draft.destUpazila)}">
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Destination Counter</label>
+                                <label class="adm-label">To Terminal</label>
                                 <input type="text" id="vd-to" class="tug-input" value="${AdminApp.esc(draft.to)}">
                             </div>
                         </div>
                         <div class="adm-toolbar">
-                            <span class="adm-label">Intermediate Stoppages (${draft.stoppages.length})</span>
-                            <button type="button" class="tug-btn tug-btn-sm" id="vd-add-stop"><i class="material-icons" style="font-size:15px;">add</i> Add Stop</button>
+                            <span class="adm-label">Stops (${draft.stoppages.length})</span>
+                            <button type="button" class="tug-btn tug-btn-sm" id="vd-add-stop"><i class="material-icons" style="font-size:15px;">add</i> Stop</button>
                         </div>
                         <div id="vd-stops-list" style="display:flex;flex-direction:column;gap:8px;">
                             ${draft.stoppages.map((st, idx) => `
                                 <div class="adm-form-4" style="padding:8px;border:1px solid var(--tug-border);border-radius:9px;background:var(--tug-subtle);">
-                                    <input type="text" class="tug-input" placeholder="Terminal Name" value="${AdminApp.esc(st.name || '')}" data-st="${idx}:name">
-                                    <input type="text" class="tug-input" placeholder="Arr Time" value="${AdminApp.esc(st.arrTime || '')}" data-st="${idx}:arrTime">
-                                    <input type="text" class="tug-input" placeholder="Dep Time" value="${AdminApp.esc(st.depTime || '')}" data-st="${idx}:depTime">
+                                    <input type="text" class="tug-input" value="${AdminApp.esc(st.name || '')}" data-st="${idx}:name">
+                                    <input type="text" class="tug-input" value="${AdminApp.esc(st.arrTime || '')}" data-st="${idx}:arrTime">
+                                    <input type="text" class="tug-input" value="${AdminApp.esc(st.depTime || '')}" data-st="${idx}:depTime">
                                     <div style="display:flex;gap:6px;">
                                         <input type="number" class="tug-input" value="${st.halt || 5}" data-st="${idx}:halt" style="width:70px;">
                                         <button type="button" class="adm-icon-btn danger" data-del-st="${idx}"><i class="material-icons">close</i></button>
                                     </div>
                                 </div>
-                            `).join('') || '<div class="adm-row-sub">Direct non-stop corridor. Click Add Stop to define intermediate counters.</div>'}
+                            `).join('') || '<div class="adm-row-sub">Direct</div>'}
                         </div>
                     `;
                     document.getElementById('vd-orig-u').addEventListener('input', e => draft.originUpazila = e.target.value);
@@ -836,14 +829,14 @@
                     bodyEl.innerHTML = `
                         <div class="adm-form-2">
                             <div class="adm-field">
-                                <label class="adm-label">Layout Preset</label>
+                                <label class="adm-label">Preset</label>
                                 <select id="vd-seat-preset" class="tug-select">
-                                    ${Object.keys(SEAT_PRESETS).map(k => `<option value="${k}" ${draft.seatPlan.preset === k ? 'selected' : ''}>${k.toUpperCase()} (${SEAT_PRESETS[k].total} seats)</option>`).join('')}
+                                    ${Object.keys(SEAT_PRESETS).map(k => `<option value="${k}" ${draft.seatPlan.preset === k ? 'selected' : ''}>${k.toUpperCase()} (${SEAT_PRESETS[k].total})</option>`).join('')}
                                 </select>
                             </div>
                             <div class="adm-field">
-                                <label class="adm-label">Cycle Mode on Click</label>
-                                <div class="adm-row-sub" style="padding-top:6px;">Standard &rarr; Female &rarr; VIP &rarr; Blocked</div>
+                                <label class="adm-label">Legend</label>
+                                <div class="adm-row-sub" style="padding-top:6px;">Std / Female / VIP / Blocked</div>
                             </div>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
@@ -920,11 +913,11 @@
                 bodyHtml: `
                     <div class="adm-form-2">
                         <div class="adm-field adm-span-2">
-                            <label class="adm-label">Company Name</label>
+                            <label class="adm-label">Name</label>
                             <input type="text" id="op-name" class="tug-input" value="${AdminApp.esc((op && op.name) || '')}">
                         </div>
                         <div class="adm-field">
-                            <label class="adm-label">Primary Mode</label>
+                            <label class="adm-label">Mode</label>
                             <select id="op-sub" class="tug-select">
                                 ${['bus', 'train', 'flight', 'launch', 'jeep', 'microbus', 'taxi', 'cargo'].map(s => `<option value="${s}" ${(op && op.subcategory_slug) === s ? 'selected' : ''}>${s.toUpperCase()}</option>`).join('')}
                             </select>
@@ -942,7 +935,7 @@
                             <input type="email" id="op-email" class="tug-input" value="${AdminApp.esc((op && op.contact_email) || '')}">
                         </div>
                         <div class="adm-field adm-span-2">
-                            <label class="adm-label">About / Fleet Summary</label>
+                            <label class="adm-label">Notes</label>
                             <textarea id="op-about" class="tug-textarea">${AdminApp.esc((op && op.about) || '')}</textarea>
                         </div>
                     </div>
@@ -982,15 +975,15 @@
                 width: 500,
                 bodyHtml: `
                     <div class="adm-form-2">
-                        <div class="adm-field"><label class="adm-label">Flight Code</label><input type="text" id="fl-code" class="tug-input" value="${AdminApp.esc((row && row.flight_code) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Code</label><input type="text" id="fl-code" class="tug-input" value="${AdminApp.esc((row && row.flight_code) || '')}"></div>
                         <div class="adm-field"><label class="adm-label">Airline</label><input type="text" id="fl-air" class="tug-input" value="${AdminApp.esc((row && row.airline_name) || '')}"></div>
                         <div class="adm-field"><label class="adm-label">Type</label><select id="fl-type" class="tug-select"><option value="domestic" ${(row && row.flight_type) === 'domestic' ? 'selected' : ''}>Domestic</option><option value="international" ${(row && row.flight_type) === 'international' ? 'selected' : ''}>International</option></select></div>
-                        <div class="adm-field"><label class="adm-label">Cabin Class</label><select id="fl-cabin" class="tug-select">${['Economy', 'Premium Economy', 'Business', 'First'].map(c => `<option value="${c}" ${(row && row.cabin_class) === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-                        <div class="adm-field"><label class="adm-label">Origin Airport</label><input type="text" id="fl-orig" class="tug-input" value="${AdminApp.esc((row && row.origin_city) || 'Dhaka (DAC)')}"></div>
-                        <div class="adm-field"><label class="adm-label">Dest Airport</label><input type="text" id="fl-dest" class="tug-input" value="${AdminApp.esc((row && row.destination_city) || '')}"></div>
-                        <div class="adm-field"><label class="adm-label">Dep Time</label><input type="text" id="fl-dep" class="tug-input" value="${AdminApp.esc((row && row.departure_time) || '09:30 AM')}"></div>
-                        <div class="adm-field"><label class="adm-label">Arr Time</label><input type="text" id="fl-arr" class="tug-input" value="${AdminApp.esc((row && row.arrival_time) || '10:35 AM')}"></div>
-                        <div class="adm-field"><label class="adm-label">Selling Price</label><input type="number" id="fl-price" class="tug-input" value="${(row && row.selling_price) || 65}"></div>
+                        <div class="adm-field"><label class="adm-label">Cabin</label><select id="fl-cabin" class="tug-select">${['Economy', 'Premium Economy', 'Business', 'First'].map(c => `<option value="${c}" ${(row && row.cabin_class) === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+                        <div class="adm-field"><label class="adm-label">From</label><input type="text" id="fl-orig" class="tug-input" value="${AdminApp.esc((row && row.origin_city) || 'Dhaka (DAC)')}"></div>
+                        <div class="adm-field"><label class="adm-label">To</label><input type="text" id="fl-dest" class="tug-input" value="${AdminApp.esc((row && row.destination_city) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Dep</label><input type="text" id="fl-dep" class="tug-input" value="${AdminApp.esc((row && row.departure_time) || '09:30 AM')}"></div>
+                        <div class="adm-field"><label class="adm-label">Arr</label><input type="text" id="fl-arr" class="tug-input" value="${AdminApp.esc((row && row.arrival_time) || '10:35 AM')}"></div>
+                        <div class="adm-field"><label class="adm-label">Price</label><input type="number" id="fl-price" class="tug-input" value="${(row && row.selling_price) || 65}"></div>
                         <div class="adm-field"><label class="adm-label">Status</label><select id="fl-status" class="tug-select"><option value="active" ${(row && row.status) !== 'inactive' ? 'selected' : ''}>Active</option><option value="inactive" ${(row && row.status) === 'inactive' ? 'selected' : ''}>Inactive</option></select></div>
                     </div>
                 `,
@@ -1028,11 +1021,11 @@
                 width: 500,
                 bodyHtml: `
                     <div class="adm-form-2">
-                        <div class="adm-field adm-span-2"><label class="adm-label">Service Title</label><input type="text" id="tr-title" class="tug-input" value="${AdminApp.esc((row && row.title_en) || '')}"></div>
-                        <div class="adm-field"><label class="adm-label">Vehicle Type</label><select id="tr-vt" class="tug-select">${['private_car', 'public', 'flight', 'scooter', 'boat'].map(v => `<option value="${v}" ${(row && row.vehicle_type) === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-                        <div class="adm-field"><label class="adm-label">Service Type</label><select id="tr-st" class="tug-select">${['airport_transfer', 'daily_rental', 'intercity', 'guided_driver'].map(s => `<option value="${s}" ${(row && row.service_type) === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Title</label><input type="text" id="tr-title" class="tug-input" value="${AdminApp.esc((row && row.title_en) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Vehicle</label><select id="tr-vt" class="tug-select">${['private_car', 'public', 'flight', 'scooter', 'boat'].map(v => `<option value="${v}" ${(row && row.vehicle_type) === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+                        <div class="adm-field"><label class="adm-label">Service</label><select id="tr-st" class="tug-select">${['airport_transfer', 'daily_rental', 'intercity', 'guided_driver'].map(s => `<option value="${s}" ${(row && row.service_type) === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
                         <div class="adm-field"><label class="adm-label">City</label><input type="text" id="tr-city" class="tug-input" value="${AdminApp.esc((row && row.city) || "Cox's Bazar")}"></div>
-                        <div class="adm-field"><label class="adm-label">Capacity (Pax)</label><input type="number" id="tr-cap" class="tug-input" value="${(row && row.capacity_passengers) || 4}"></div>
+                        <div class="adm-field"><label class="adm-label">Seats</label><input type="number" id="tr-cap" class="tug-input" value="${(row && row.capacity_passengers) || 4}"></div>
                         <div class="adm-field"><label class="adm-label">Rate</label><input type="number" id="tr-price" class="tug-input" value="${(row && (row.selling_price || row.base_price)) || 35}"></div>
                         <div class="adm-field"><label class="adm-label">Status</label><select id="tr-status" class="tug-select"><option value="active" ${(row && row.status) !== 'inactive' ? 'selected' : ''}>Active</option><option value="inactive" ${(row && row.status) === 'inactive' ? 'selected' : ''}>Inactive</option></select></div>
                     </div>
@@ -1070,12 +1063,12 @@
                 width: 480,
                 bodyHtml: `
                     <div class="adm-form-2">
-                        <div class="adm-field"><label class="adm-label">Slot Key</label><select id="ts-slot" class="tug-select">${['bus', 'coach', 'train', 'flight', 'launch', 'jeep', 'microbus', 'cng'].map(s => `<option value="${s}" ${(row && row.slot_key) === s ? 'selected' : ''}>${s.toUpperCase()}</option>`).join('')}</select></div>
-                        <div class="adm-field"><label class="adm-label">Destination Slug</label><input type="text" id="ts-dest" class="tug-input" value="${AdminApp.esc((row && row.destination_slug) || 'all')}"></div>
+                        <div class="adm-field"><label class="adm-label">Slot</label><select id="ts-slot" class="tug-select">${['bus', 'coach', 'train', 'flight', 'launch', 'jeep', 'microbus', 'cng'].map(s => `<option value="${s}" ${(row && row.slot_key) === s ? 'selected' : ''}>${s.toUpperCase()}</option>`).join('')}</select></div>
+                        <div class="adm-field"><label class="adm-label">Slug</label><input type="text" id="ts-dest" class="tug-input" value="${AdminApp.esc((row && row.destination_slug) || 'all')}"></div>
                         <div class="adm-field adm-span-2"><label class="adm-label">Title</label><input type="text" id="ts-name" class="tug-input" value="${AdminApp.esc((row && row.name) || '')}"></div>
-                        <div class="adm-field adm-span-2"><label class="adm-label">Subtitle / Schedule Spec</label><input type="text" id="ts-sub" class="tug-input" value="${AdminApp.esc((row && row.sub) || '')}"></div>
-                        <div class="adm-field"><label class="adm-label">Price (BDT)</label><input type="number" id="ts-price" class="tug-input" value="${(row && row.price) || 900}"></div>
-                        <div class="adm-field"><label class="adm-label">Image URL</label><input type="text" id="ts-img" class="tug-input" value="${AdminApp.esc((row && row.img) || '')}"></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Subtitle</label><input type="text" id="ts-sub" class="tug-input" value="${AdminApp.esc((row && row.sub) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Price</label><input type="number" id="ts-price" class="tug-input" value="${(row && row.price) || 900}"></div>
+                        <div class="adm-field"><label class="adm-label">Image</label><input type="text" id="ts-img" class="tug-input" value="${AdminApp.esc((row && row.img) || '')}"></div>
                     </div>
                 `,
                 footHtml: `<button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.closeDrawer()">Cancel</button><button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="ts-save-btn">Save Component</button>`

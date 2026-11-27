@@ -6,6 +6,8 @@
 
     const state = {
         activeTab: 'packages',
+        search: '',
+        filter: 'all',
         packages: [],
         addons: [],
         coupons: [],
@@ -20,14 +22,13 @@
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
-                            <span>Packages &amp; Promo Studio</span>
-                            <span class="tug-badge tug-badge-primary">Storefront Synced</span>
+                            <span>Packages &amp; Coupons</span>
+                            <span class="tug-badge tug-badge-primary">Live</span>
                         </h1>
-                        <p class="adm-page-sub">Publish signature packages, optional upgrades, and live discount coupons validated at checkout.</p>
                     </div>
                     <div class="adm-head-actions">
                         <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="pkg-add-btn">
-                            <i class="material-icons" style="font-size:16px;">add</i> Create Package
+                            <i class="material-icons" style="font-size:16px;">add</i> Create
                         </button>
                     </div>
                 </div>
@@ -166,13 +167,33 @@
                 return;
             }
 
+            const q = state.search.trim().toLowerCase();
+            const pkgRows = state.packages.filter(p => {
+                if (state.filter === 'active' && !p.is_active) return false;
+                if (state.filter === 'discount' && !p.discount_percent) return false;
+                if (!q) return true;
+                return `${p.title_en || ''} ${p.destination_name || ''} ${p.included_services || ''}`.toLowerCase().includes(q);
+            });
+
             body.innerHTML = `
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap">
+                        <i class="material-icons">search</i>
+                        <input type="text" id="pkg-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search">
+                    </div>
+                    <div class="adm-filter-pills">
+                        <button type="button" class="adm-filter-pill ${state.filter === 'all' ? 'active' : ''}" data-pkg-filter="all">All</button>
+                        <button type="button" class="adm-filter-pill ${state.filter === 'active' ? 'active' : ''}" data-pkg-filter="active">Live</button>
+                        <button type="button" class="adm-filter-pill ${state.filter === 'discount' ? 'active' : ''}" data-pkg-filter="discount">Discounted</button>
+                    </div>
+                    <span class="tug-badge tug-badge-primary">${pkgRows.length} Packages</span>
+                </div>
                 <div class="tug-card">
                     <div class="tug-table-wrap">
                         <table class="tug-table adm-table">
                             <thead><tr><th>Package</th><th>Destination</th><th>Duration</th><th>Pricing (BDT / USD)</th><th>Live</th><th style="text-align:right;">Actions</th></tr></thead>
                             <tbody>
-                                ${state.packages.map(p => `
+                                ${pkgRows.map(p => `
                                     <tr>
                                         <td>
                                             <div style="display:flex;align-items:center;gap:10px;">
@@ -206,6 +227,16 @@
                 </div>
             `;
 
+            document.getElementById('pkg-search-inp').addEventListener('input', e => {
+                state.search = e.target.value;
+                this.paintTab();
+                const el = document.getElementById('pkg-search-inp');
+                if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+            });
+            body.querySelectorAll('[data-pkg-filter]').forEach(btn => btn.addEventListener('click', () => {
+                state.filter = btn.dataset.pkgFilter;
+                this.paintTab();
+            }));
             body.querySelectorAll('[data-toggle-pkg]').forEach(chk => chk.addEventListener('change', async () => {
                 await API.toggleAdminPackage(chk.dataset.togglePkg);
                 PortalShell.toast('Package status updated.', 'success');
@@ -232,28 +263,28 @@
 
             const renderForm = () => `
                 <div class="adm-form-2">
-                    <div class="adm-field adm-span-2"><label class="adm-label">Package Title (English)</label><input type="text" id="pk-title" class="tug-input" value="${AdminApp.esc((row && row.title_en) || '')}"></div>
+                    <div class="adm-field adm-span-2"><label class="adm-label">Title</label><input type="text" id="pk-title" class="tug-input" value="${AdminApp.esc((row && row.title_en) || '')}"></div>
                     <div class="adm-field"><label class="adm-label">Destination</label><select id="pk-dest" class="tug-select">${state.destinations.map(d => `<option value="${d.id}" ${(row && Number(row.destination_id) === Number(d.id)) ? 'selected' : ''}>${AdminApp.esc(d.name_en)}</option>`).join('')}</select></div>
-                    <div class="adm-field"><label class="adm-label">Duration (Days)</label><input type="number" id="pk-days" class="tug-input" value="${(row && row.duration_days) || 3}"></div>
-                    <div class="adm-field"><label class="adm-label">Price BDT</label><input type="number" id="pk-bdt" class="tug-input" value="${(row && row.price_bdt) || 12500}"></div>
-                    <div class="adm-field"><label class="adm-label">Price USD</label><input type="number" id="pk-usd" class="tug-input" value="${(row && row.price_usd) || 115}"></div>
+                    <div class="adm-field"><label class="adm-label">Days</label><input type="number" id="pk-days" class="tug-input" value="${(row && row.duration_days) || 3}"></div>
+                    <div class="adm-field"><label class="adm-label">BDT</label><input type="number" id="pk-bdt" class="tug-input" value="${(row && row.price_bdt) || 12500}"></div>
+                    <div class="adm-field"><label class="adm-label">USD</label><input type="number" id="pk-usd" class="tug-input" value="${(row && row.price_usd) || 115}"></div>
                     <div class="adm-field"><label class="adm-label">Discount %</label><input type="number" id="pk-disc" class="tug-input" value="${(row && row.discount_percent) || 0}"></div>
                     <div class="adm-field"><label class="adm-label">Category</label><input type="text" id="pk-cat" class="tug-input" value="${AdminApp.esc((row && row.category) || 'Beach & Adventure')}"></div>
-                    <div class="adm-field adm-span-2"><label class="adm-label">Included Services Summary</label><input type="text" id="pk-svc" class="tug-input" value="${AdminApp.esc((row && row.included_services) || 'AC Coach, 4-Star Resort, Breakfast, Guide')}"></div>
-                    <div class="adm-field adm-span-2"><label class="adm-label">Cover Image URL</label><input type="text" id="pk-img" class="tug-input" value="${AdminApp.esc((row && row.image_url) || '')}"></div>
+                    <div class="adm-field adm-span-2"><label class="adm-label">Inclusions</label><input type="text" id="pk-svc" class="tug-input" value="${AdminApp.esc((row && row.included_services) || 'AC Coach, 4-Star Resort, Breakfast, Guide')}"></div>
+                    <div class="adm-field adm-span-2"><label class="adm-label">Image</label><input type="text" id="pk-img" class="tug-input" value="${AdminApp.esc((row && row.image_url) || '')}"></div>
                 </div>
                 <div class="adm-toolbar" style="margin-top:14px;">
-                    <span class="adm-label">Day-by-Day Itinerary (${days.length} Days)</span>
-                    <button type="button" class="tug-btn tug-btn-sm" id="pk-add-day"><i class="material-icons" style="font-size:15px;">add</i> Add Day</button>
+                    <span class="adm-label">Itinerary (${days.length} Days)</span>
+                    <button type="button" class="tug-btn tug-btn-sm" id="pk-add-day"><i class="material-icons" style="font-size:15px;">add</i> Day</button>
                 </div>
                 <div id="pk-days-list" style="display:flex;flex-direction:column;gap:8px;">
                     ${days.map((d, i) => `
                         <div style="padding:8px;border:1px solid var(--tug-border);border-radius:9px;background:var(--tug-subtle);">
                             <div style="display:flex;gap:6px;margin-bottom:6px;">
-                                <input type="text" class="tug-input" value="${AdminApp.esc(d.title || '')}" data-day="${i}:title" placeholder="Day ${i + 1} Headline">
+                                <input type="text" class="tug-input" value="${AdminApp.esc(d.title || '')}" data-day="${i}:title">
                                 <button type="button" class="adm-icon-btn danger" data-del-day="${i}"><i class="material-icons">close</i></button>
                             </div>
-                            <input type="text" class="tug-input" value="${AdminApp.esc(d.detail || '')}" data-day="${i}:detail" placeholder="Day schedule activities">
+                            <input type="text" class="tug-input" value="${AdminApp.esc(d.detail || '')}" data-day="${i}:detail">
                         </div>
                     `).join('')}
                 </div>
@@ -315,10 +346,10 @@
                 width: 460,
                 bodyHtml: `
                     <div class="adm-form-2">
-                        <div class="adm-field adm-span-2"><label class="adm-label">Add-on Title</label><input type="text" id="ad-title" class="tug-input" value="${AdminApp.esc((row && row.addon_title_en) || '')}"></div>
-                        <div class="adm-field"><label class="adm-label">Price (BDT)</label><input type="number" id="ad-price" class="tug-input" value="${(row && row.price) || 1500}"></div>
-                        <div class="adm-field"><label class="adm-label">Package Scope</label><select id="ad-pkg" class="tug-select"><option value="">All Packages</option>${state.packages.map(p => `<option value="${p.id}" ${(row && Number(row.package_id) === Number(p.id)) ? 'selected' : ''}>${AdminApp.esc(p.title_en)}</option>`).join('')}</select></div>
-                        <div class="adm-field adm-span-2"><label class="adm-label">Description</label><textarea id="ad-desc" class="tug-textarea">${AdminApp.esc((row && row.description) || '')}</textarea></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Title</label><input type="text" id="ad-title" class="tug-input" value="${AdminApp.esc((row && row.addon_title_en) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Price</label><input type="number" id="ad-price" class="tug-input" value="${(row && row.price) || 1500}"></div>
+                        <div class="adm-field"><label class="adm-label">Package</label><select id="ad-pkg" class="tug-select"><option value="">All</option>${state.packages.map(p => `<option value="${p.id}" ${(row && Number(row.package_id) === Number(p.id)) ? 'selected' : ''}>${AdminApp.esc(p.title_en)}</option>`).join('')}</select></div>
+                        <div class="adm-field adm-span-2"><label class="adm-label">Notes</label><textarea id="ad-desc" class="tug-textarea">${AdminApp.esc((row && row.description) || '')}</textarea></div>
                     </div>
                 `,
                 footHtml: `<button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.closeDrawer()">Cancel</button><button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="ad-save-btn">Save Add-on</button>`
@@ -349,13 +380,13 @@
                 width: 480,
                 bodyHtml: `
                     <div class="adm-form-2">
-                        <div class="adm-field"><label class="adm-label">Promo Code</label><input type="text" id="cp-code" class="tug-input tug-mono" value="${AdminApp.esc((row && row.code) || '')}"></div>
-                        <div class="adm-field"><label class="adm-label">Campaign Title</label><input type="text" id="cp-title" class="tug-input" value="${AdminApp.esc((row && row.title) || '')}"></div>
-                        <div class="adm-field"><label class="adm-label">Type</label><select id="cp-type" class="tug-select"><option value="percentage" ${(row && row.discount_type) === 'percentage' ? 'selected' : ''}>Percentage %</option><option value="fixed" ${(row && row.discount_type) === 'fixed' ? 'selected' : ''}>Fixed BDT</option></select></div>
-                        <div class="adm-field"><label class="adm-label">Discount Value</label><input type="number" id="cp-val" class="tug-input" value="${(row && row.discount_value) || 10}"></div>
-                        <div class="adm-field"><label class="adm-label">Min Order (BDT)</label><input type="number" id="cp-min" class="tug-input" value="${(row && row.min_booking_amount) || 2000}"></div>
-                        <div class="adm-field"><label class="adm-label">Usage Limit</label><input type="number" id="cp-lim" class="tug-input" value="${(row && row.usage_limit) || 200}"></div>
-                        <div class="adm-field"><label class="adm-label">Valid Until</label><input type="date" id="cp-exp" class="tug-input" value="${row && row.valid_until ? String(row.valid_until).slice(0, 10) : '2026-12-31'}"></div>
+                        <div class="adm-field"><label class="adm-label">Code</label><input type="text" id="cp-code" class="tug-input tug-mono" value="${AdminApp.esc((row && row.code) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Title</label><input type="text" id="cp-title" class="tug-input" value="${AdminApp.esc((row && row.title) || '')}"></div>
+                        <div class="adm-field"><label class="adm-label">Type</label><select id="cp-type" class="tug-select"><option value="percentage" ${(row && row.discount_type) === 'percentage' ? 'selected' : ''}>%</option><option value="fixed" ${(row && row.discount_type) === 'fixed' ? 'selected' : ''}>BDT</option></select></div>
+                        <div class="adm-field"><label class="adm-label">Value</label><input type="number" id="cp-val" class="tug-input" value="${(row && row.discount_value) || 10}"></div>
+                        <div class="adm-field"><label class="adm-label">Min Order</label><input type="number" id="cp-min" class="tug-input" value="${(row && row.min_booking_amount) || 2000}"></div>
+                        <div class="adm-field"><label class="adm-label">Limit</label><input type="number" id="cp-lim" class="tug-input" value="${(row && row.usage_limit) || 200}"></div>
+                        <div class="adm-field"><label class="adm-label">Expiry</label><input type="date" id="cp-exp" class="tug-input" value="${row && row.valid_until ? String(row.valid_until).slice(0, 10) : '2026-12-31'}"></div>
                         <div class="adm-field"><label class="adm-label">Status</label><select id="cp-status" class="tug-select"><option value="active" ${(row && row.status) !== 'inactive' ? 'selected' : ''}>Active</option><option value="inactive" ${(row && row.status) === 'inactive' ? 'selected' : ''}>Inactive</option></select></div>
                     </div>
                 `,

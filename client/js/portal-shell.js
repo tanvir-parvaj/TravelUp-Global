@@ -254,7 +254,7 @@
                         <button type="button" class="tug-cmdk-btn" onclick="PortalShell.openCmdK()">
                             <span style="display:inline-flex;align-items:center;gap:7px;">
                                 <i class="material-icons" style="font-size:16px;">search</i>
-                                <span class="tug-cmdk-label">Quick search...</span>
+                                <span class="tug-cmdk-label">Search</span>
                             </span>
                             <span class="tug-kbd">Ctrl+K</span>
                         </button>
@@ -319,7 +319,7 @@
                     <div class="tug-cmdk-box" onclick="event.stopPropagation()">
                         <div class="tug-cmdk-input-wrap">
                             <i class="material-icons" style="color:var(--tug-primary);">search</i>
-                            <input type="text" id="tug-cmdk-input" class="tug-cmdk-input" placeholder="Search portal sections or actions...">
+                            <input type="text" id="tug-cmdk-input" class="tug-cmdk-input" aria-label="Search">
                             <span class="tug-kbd">ESC</span>
                         </div>
                         <div id="tug-cmdk-list" class="tug-cmdk-list"></div>
