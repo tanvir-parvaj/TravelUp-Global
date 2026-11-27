@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operations Staff Gate | TravelUp Global</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/portal-design-system.css">
+    <style>
+        .staff-gate {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: radial-gradient(circle at top right, var(--tug-primary-soft), transparent 45%), var(--tug-canvas);
+        }
+        .gate-card {
+            width: 100%;
+            max-width: 460px;
+            background: var(--tug-card);
+            border: 1px solid var(--tug-border-strong);
+            border-radius: 18px;
+            padding: 30px;
+            box-shadow: var(--tug-shadow-pop);
+        }
+        .mode-switch {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: var(--tug-subtle);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--tug-border);
+            margin-bottom: 18px;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: var(--tug-muted);
+            padding: 8px 6px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .mode-btn.active {
+            background: var(--tug-card);
+            color: var(--tug-primary);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+        }
+        .gate-alert {
+            display: none;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+        .gate-alert.error { display: block; background: var(--tug-danger-soft); color: var(--tug-danger); }
+        .gate-alert.success { display: block; background: var(--tug-success-soft); color: var(--tug-success); }
+        .pin-input {
+            letter-spacing: 0.45em;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+    </style>
+</head>
+<body class="tug-portal-body tug-dark-software">
+    <div class="staff-gate">
+        <div class="gate-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                <div style="display:flex;align-items:center;gap:11px;">
+                    <div class="tug-brand-logo"><i class="material-icons">admin_panel_settings</i></div>
+                    <div>
+                        <div style="font-size:1rem;font-weight:800;color:var(--tug-heading);">Staff Security Gate</div>
+                        <div style="font-size:0.68rem;font-weight:700;color:var(--tug-primary);text-transform:uppercase;letter-spacing:0.08em;">TravelUp Operations Center</div>
+                    </div>
+                </div>
+                <button type="button" class="tug-icon-btn" onclick="toggleGateTheme()" title="Switch Theme">
+                    <i class="material-icons" id="gate-theme-icon" style="font-size:18px;">light_mode</i>
+                </button>
+            </div>
+
+            <div class="mode-switch">
+                <button type="button" class="mode-btn active" id="mode-pw" onclick="switchMode('pw')">Password</button>
+                <button type="button" class="mode-btn" id="mode-pin" onclick="switchMode('pin')">6-Digit PIN</button>
+                <button type="button" class="mode-btn" id="mode-reg" onclick="switchMode('reg')">Invite Onboarding</button>
+            </div>
+
+            <div id="gate-alert" class="gate-alert"></div>
+
+            <!-- 1. Staff Password Login -->
+            <form id="form-pw" onsubmit="submitPasswordLogin(event)">
+                <div class="tug-field" style="margin-bottom:13px;">
+                    <label class="tug-label">Internal Staff Email</label>
+                    <input type="email" id="pw-email" class="tug-input" required placeholder="staff@travelupglobal.com" autocomplete="username">
+                </div>
+                <div class="tug-field" style="margin-bottom:16px;">
+                    <label class="tug-label">Password</label>
+                    <input type="password" id="pw-pass" class="tug-input" required placeholder="Enter staff password" autocomplete="current-password">
+                </div>
+                <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
+                    <i class="material-icons" style="font-size:18px;">verified_user</i> Authorize Staff Session
+                </button>
+            </form>
+
+            <!-- 2. Staff 6-Digit PIN Login -->
+            <form id="form-pin" style="display:none;" onsubmit="submitPinLogin(event)">
+                <div class="tug-field" style="margin-bottom:13px;">
+                    <label class="tug-label">Staff Email</label>
+                    <input type="email" id="pin-email" class="tug-input" required placeholder="staff@travelupglobal.com">
+                </div>
+                <div class="tug-field" style="margin-bottom:16px;">
+                    <label class="tug-label">6-Digit Security PIN</label>
+                    <input type="password" id="pin-code" class="tug-input tug-mono pin-input" required pattern="\d{6}" maxlength="6" placeholder="••••••">
+                    <small style="font-size:0.7rem;color:var(--tug-muted);">Configure your PIN inside Admin Settings after password sign-in.</small>
+                </div>
+                <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
+                    Unlock with Security PIN
+                </button>
+            </form>
+
+            <!-- 3. Invite Onboarding (Single-Use Cryptographic Code Required) -->
+            <form id="form-reg" style="display:none;" onsubmit="submitStaffOnboarding(event)">
+                <div class="tug-field" style="margin-bottom:11px;">
+                    <label class="tug-label">Single-Use Invite Reference Code</label>
+                    <input type="text" id="reg-code" class="tug-input tug-mono" required placeholder="STF-XXXXXXXX or ADM-XXXXXXXX" style="text-transform:uppercase;">
+                </div>
+                <div class="tug-field" style="margin-bottom:11px;">
+                    <label class="tug-label">Full Name</label>
+                    <input type="text" id="reg-name" class="tug-input" required placeholder="Staff Full Name">
+                </div>
+                <div class="tug-field" style="margin-bottom:11px;">
+                    <label class="tug-label">Official Email</label>
+                    <input type="email" id="reg-email" class="tug-input" required placeholder="member@travelupglobal.com">
+                </div>
+                <div class="tug-field" style="margin-bottom:11px;">
+                    <label class="tug-label">Role Requested</label>
+                    <select id="reg-role" class="tug-select">
+                        <option value="ops_manager">Operations Manager</option>
+                        <option value="catalog_editor">Catalog &amp; Route Editor</option>
+                        <option value="finance_officer">Finance Officer</option>
+                        <option value="support_agent">Customer Support Agent</option>
+                        <option value="super_admin">Super Administrator (ADM Code)</option>
+                    </select>
+                </div>
+                <div class="tug-field" style="margin-bottom:14px;">
+                    <label class="tug-label">Strong Password</label>
+                    <input type="password" id="reg-pass" class="tug-input" required minlength="8" placeholder="Upper, lower, digit (8+ chars)">
+                </div>
+                <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
+                    Claim Invite &amp; Activate Staff Account
+                </button>
+            </form>
+
+            <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--tug-border);display:flex;justify-content:space-between;font-size:0.75rem;color:var(--tug-muted);">
+                <a href="login.html" style="color:var(--tug-muted);text-decoration:none;">&larr; Public / Partner Login</a>
+                <a href="index.html" style="color:var(--tug-primary);text-decoration:none;font-weight:600;">Storefront Home</a>
+            </div>
+            <div id="staff-static-demo" style="display:none;margin-top:12px;">
+                <a href="admin.html?preview=demo" class="tug-btn" style="width:100%;font-size:0.78rem;">
+                    <i class="material-icons" style="font-size:16px;">visibility</i> Open Static Admin UI Showcase
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        function applyTheme(t) {
+            const theme = t === 'light' ? 'light' : 'dark';
+            localStorage.setItem('travelup_portal_theme', theme);
+            document.documentElement.dataset.theme = theme;
+            document.body.classList.remove('tug-dark-software', 'tug-light-software');
+            document.body.classList.add(theme === 'light' ? 'tug-light-software' : 'tug-dark-software', 'tug-portal-body');
+            const ic = document.getElementById('gate-theme-icon');
+            if (ic) ic.textContent = theme === 'light' ? 'dark_mode' : 'light_mode';
+        }
+        function toggleGateTheme() {
+            applyTheme((localStorage.getItem('travelup_portal_theme') || 'dark') === 'light' ? 'dark' : 'light');
+        }
+        function showGateAlert(msg, type = 'error') {
+            const el = document.getElementById('gate-alert');
+            el.textContent = msg;
+            el.className = `gate-alert ${type}`;
+        }
+        function switchMode(mode) {
+            document.getElementById('mode-pw').classList.toggle('active', mode === 'pw');
+            document.getElementById('mode-pin').classList.toggle('active', mode === 'pin');
+            document.getElementById('mode-reg').classList.toggle('active', mode === 'reg');
+            document.getElementById('form-pw').style.display = mode === 'pw' ? 'block' : 'none';
+            document.getElementById('form-pin').style.display = mode === 'pin' ? 'block' : 'none';
+            document.getElementById('form-reg').style.display = mode === 'reg' ? 'block' : 'none';
+            document.getElementById('gate-alert').className = 'gate-alert';
+        }
+
+        async function submitPasswordLogin(e) {
+            e.preventDefault();
+            try {
+                const email = document.getElementById('pw-email').value.trim();
+                const pass = document.getElementById('pw-pass').value;
+                const res = await API.login(email, pass, 'staff');
+                Auth.setUser(res.user, res.token);
+                showGateAlert('Staff session verified. Opening Control Center...', 'success');
+                setTimeout(() => window.location.href = 'admin.html', 400);
+            } catch (err) {
+                showGateAlert(err.message || 'Staff authentication denied.');
+            }
+        }
+
+        async function submitPinLogin(e) {
+            e.preventDefault();
+            try {
+                const email = document.getElementById('pin-email').value.trim();
+                const pin = document.getElementById('pin-code').value.trim();
+                const res = await API.pinLogin(email, pin, 'admin');
+                Auth.setUser(res.user, res.token);
+                showGateAlert('PIN verified! Entering Control Center...', 'success');
+                setTimeout(() => window.location.href = 'admin.html', 400);
+            } catch (err) {
+                showGateAlert(err.message || 'PIN verification failed.');
+            }
+        }
+
+        async function submitStaffOnboarding(e) {
+            e.preventDefault();
+            try {
+                const payload = {
+                    staff_code: document.getElementById('reg-code').value.trim().toUpperCase(),
+                    name: document.getElementById('reg-name').value.trim(),
+                    email: document.getElementById('reg-email').value.trim(),
+                    role: document.getElementById('reg-role').value,
+                    password: document.getElementById('reg-pass').value
+                };
+                const res = await API.register(payload);
+                Auth.setUser(res.user, res.token);
+                showGateAlert('Invite claimed! Opening Operations Portal...', 'success');
+                setTimeout(() => window.location.href = 'admin.html', 450);
+            } catch (err) {
+                showGateAlert(err.message || 'Could not redeem invite code.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme(localStorage.getItem('travelup_portal_theme') || 'dark');
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('error') === 'forbidden') showGateAlert('Internal Operations role required to open admin.html.');
+            if (params.get('expired') === '1') showGateAlert('Your session expired or was revoked. Please authorize again.');
+            if (window.API && API.isOfflinePreviewMode()) {
+                const el = document.getElementById('staff-static-demo');
+                if (el) el.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -5101,6 +5101,8 @@
                         <span>Log In</span>
                     </a>
                 </div>
+            </div>
+        </div>
         <!-- Mobile Navigation Drawer (Dropdown on mobile) -->
         <div class="mobile-nav-drawer" id="mobile-nav-drawer">
             <ul class="mobile-nav-links">
@@ -5110,13 +5112,13 @@
                 <li><a href="travel-planner.html"><i class="material-icons">menu_book</i> Travel Guide</a></li>
             </ul>
             <div class="mobile-nav-footer">
-                <div style="display: flex; align-items: center; gap: 0.65rem;">
+                <a href="login.html" style="display: flex; align-items: center; gap: 0.65rem; text-decoration: none;">
                     <div class="nav-avatar-circle"><i class="material-icons">person</i></div>
                     <div>
-                        <div style="font-weight: 800; font-size: 0.85rem; color: #0f172a;">Admin User</div>
-                        <div style="font-size: 0.72rem; color: #64748b;">admin@travelupglobal.com</div>
+                        <div style="font-weight: 800; font-size: 0.85rem; color: #0f172a;">Sign In / Portal</div>
+                        <div style="font-size: 0.72rem; color: #64748b;">Traveler, Partner &amp; B2B Access</div>
                     </div>
-                </div>
+                </a>
             </div>
         </div>
     </header>
@@ -6882,6 +6884,7 @@
         </div>
     </div>
 
+<script src="js/api.js"></script>
 <script src="js/auth.js"></script>
     <script src="js/locations_bd.js"></script>
     <script src="js/transit_network.js"></script>
@@ -8810,7 +8813,8 @@
                 if (badgeDot) badgeDot.style.background = '#f59e0b';
 
                 const targetDest = dest || document.getElementById('destination-select')?.value || 'coxsbazar';
-                const res = await fetch(`/api/tour-planner/inventory?destination=${encodeURIComponent(targetDest)}`);
+                const apiBase = (window.API && API.BASE_URL) || '';
+                const res = await fetch(`${apiBase}/api/tour-planner/inventory?destination=${encodeURIComponent(targetDest)}`);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
 
@@ -11028,19 +11032,20 @@
                         ? `<div style="font-size: 0.72rem; color: #16a34a; font-weight: 700; margin-top: 2px;">BDT ${Math.round(item.price / travelers).toLocaleString()} / person</div>`
                         : '';
 
-                    const detailsBtn = `<button type="button" class="btn-item-details" onclick="showItemDetails('${slotName}', ${item.id})"><i class="material-icons" style="font-size: 14px;">info</i> Details</button>`;
+                    const safeId = String(item.id).replace(/'/g, "\\'");
+                    const detailsBtn = `<button type="button" class="btn-item-details" onclick="showItemDetails('${slotName}', '${safeId}')"><i class="material-icons" style="font-size: 14px;">info</i> Details</button>`;
 
-                    let actionBtn = `<button class="btn-choose" onclick="selectComponent('${slotName}', ${item.id})">Select</button>`;
+                    let actionBtn = `<button class="btn-choose" onclick="selectComponent('${slotName}', '${safeId}')">Select</button>`;
                     if (item.hasSeats || slotName === 'bus' || slotName === 'coach') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openSeatPicker('${slotName}', ${item.id})"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">airline_seat_recline_extra</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openSeatPicker('${slotName}', '${safeId}')"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">airline_seat_recline_extra</i></button>`;
                     } else if (item.hasFlightSeats || slotName === 'flight') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openFlightSeatPicker('${slotName}', ${item.id})"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">flight</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openFlightSeatPicker('${slotName}', '${safeId}')"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">flight</i></button>`;
                     } else if (item.hasTrainSeats || slotName === 'train') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', ${item.id})"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', '${safeId}')"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
                     } else if (item.hasRooms || slotName === 'hotel' || slotName === 'resort' || slotName === 'cottage' || slotName === 'villa') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openRoomPicker('${slotName}', ${item.id})"><span>View Rooms</span> <i class="material-icons" style="font-size: 14px;">bed</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openRoomPicker('${slotName}', '${safeId}')"><span>View Rooms</span> <i class="material-icons" style="font-size: 14px;">bed</i></button>`;
                     } else if (item.hasMenu || slotName === 'breakfast' || slotName === 'lunch' || slotName === 'dinner') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openMenuPicker('${slotName}', ${item.id})"><span>Customize Menu</span> <i class="material-icons" style="font-size: 14px;">restaurant_menu</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openMenuPicker('${slotName}', '${safeId}')"><span>Customize Menu</span> <i class="material-icons" style="font-size: 14px;">restaurant_menu</i></button>`;
                     }
 
                     return `
@@ -12004,9 +12009,11 @@
             };
 
             try {
-                const res = await fetch('/api/tour-planner/save-trip', {
+                const headers = (window.API && API.getHeaders) ? API.getHeaders() : { 'Content-Type': 'application/json' };
+                const apiBase = (window.API && API.BASE_URL) || '';
+                const res = await fetch(`${apiBase}/api/tour-planner/save-trip`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers,
                     body: JSON.stringify(payload)
                 });
 
@@ -12912,7 +12919,8 @@
             if (!tripCode) return false;
 
             try {
-                const res = await fetch(`/api/tour-planner/trip/${encodeURIComponent(tripCode)}`);
+                const apiBase = (window.API && API.BASE_URL) || '';
+                const res = await fetch(`${apiBase}/api/tour-planner/trip/${encodeURIComponent(tripCode)}`);
                 if (!res.ok) return false;
                 const data = await res.json();
                 if (data.success && data.trip) {

@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traveler Portal | TravelUp Global</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/portal-design-system.css">
+    <style>
+        .split-progress {
+            height: 8px;
+            background: var(--tug-subtle);
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 1px solid var(--tug-border);
+        }
+        .split-progress-bar {
+            height: 100%;
+            background: var(--tug-primary);
+            transition: width 0.3s ease;
+        }
+        .voucher-ticket {
+            border: 1px dashed var(--tug-primary-border);
+            background: var(--tug-subtle);
+            border-radius: 14px;
+            padding: 18px;
+        }
+    </style>
+</head>
+<body class="tug-portal-body tug-dark-software">
+    <div class="tug-shell">
+        <aside id="tug-sidebar" class="tug-sidebar"></aside>
+        <div class="tug-main-wrap">
+            <header id="tug-topbar" class="tug-topbar"></header>
+            <main class="tug-content">
+                <!-- VIEW: Overview -->
+                <section id="view-overview" class="tug-view active">
+                    <div class="tug-kpi-grid">
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Package Bookings</div>
+                                <div class="tug-kpi-val" id="kpi-bookings">0</div>
+                                <div class="tug-kpi-sub">Confirmed packages &amp; vouchers</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">confirmation_number</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Saved Custom Trips</div>
+                                <div class="tug-kpi-val" id="kpi-trips">0</div>
+                                <div class="tug-kpi-sub">360° planner itineraries</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">explore</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Split-Bill Groups</div>
+                                <div class="tug-kpi-val" id="kpi-splits">0</div>
+                                <div class="tug-kpi-sub">Collaborative payment ledgers</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">payments</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">ICAO Passport Guard</div>
+                                <div class="tug-kpi-val" id="kpi-passport" style="font-size:1.15rem;">Not Set</div>
+                                <div class="tug-kpi-sub">6-month international check</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">verified_user</i></div>
+                        </div>
+                    </div>
+
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">campaign</i> Live Travel &amp; Weather Advisories</h2>
+                                <p class="tug-card-sub">Real-time operational bulletins for active destinations</p>
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <a href="trip-planner.html" class="tug-btn tug-btn-primary tug-btn-sm"><i class="material-icons" style="font-size:16px;">add</i> Plan Custom Trip</a>
+                                <a href="travel-planner.html" class="tug-btn tug-btn-sm"><i class="material-icons" style="font-size:16px;">directions_bus</i> Search Transit</a>
+                            </div>
+                        </div>
+                        <div id="overview-alerts-list">
+                            <div class="tug-empty">Loading advisories...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Bookings & Vouchers -->
+                <section id="view-bookings" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">receipt_long</i> My Bookings &amp; Digital Vouchers</h2>
+                                <p class="tug-card-sub">Click any booking to open its QR verification pass</p>
+                            </div>
+                            <a href="tour-packages.html" class="tug-btn tug-btn-primary tug-btn-sm">Explore Packages</a>
+                        </div>
+                        <div class="tug-table-wrap">
+                            <table class="tug-table">
+                                <thead>
+                                    <tr>
+                                        <th>Booking Ref</th>
+                                        <th>Destination / Package</th>
+                                        <th>Start Date</th>
+                                        <th>Pax</th>
+                                        <th>Total Price</th>
+                                        <th>Status</th>
+                                        <th>Voucher</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bookings-tbody">
+                                    <tr><td colspan="7" class="tug-empty">Loading bookings...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Saved Custom Trips -->
+                <section id="view-trips" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">route</i> My Saved 360° Itineraries</h2>
+                                <p class="tug-card-sub">Multi-leg journeys built via Travel Planner &amp; 360° Trip Planner</p>
+                            </div>
+                            <a href="trip-planner.html" class="tug-btn tug-btn-primary tug-btn-sm">New Itinerary</a>
+                        </div>
+                        <div class="tug-table-wrap">
+                            <table class="tug-table">
+                                <thead>
+                                    <tr>
+                                        <th>PNR Code</th>
+                                        <th>Route</th>
+                                        <th>Departure</th>
+                                        <th>Travelers</th>
+                                        <th>Grand Total</th>
+                                        <th>Payment</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trips-tbody">
+                                    <tr><td colspan="7" class="tug-empty">Loading saved itineraries...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Split-Bill Tracker -->
+                <section id="view-split" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">group</i> Group Split-Bill Tracker</h2>
+                                <p class="tug-card-sub">Look up any booking reference (TB-...) to track or settle member shares</p>
+                            </div>
+                        </div>
+                        <form onsubmit="lookupSplitBill(event)" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
+                            <input type="text" id="split-ref-input" class="tug-input tug-mono" style="max-width:340px;" placeholder="Enter Booking Ref (e.g. TB-...)" required>
+                            <button type="submit" class="tug-btn tug-btn-primary">Load Split Ledger</button>
+                        </form>
+                        <div id="split-quick-pills" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;"></div>
+                        <div id="split-ledger-view">
+                            <div class="tug-empty">Select a group reference above or enter a booking code to inspect member shares.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Passport Guard & Profile -->
+                <section id="view-profile" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">badge</i> Traveler Profile &amp; ICAO Passport Guard</h2>
+                                <p class="tug-card-sub">International flights require at least 180 days validity from departure date</p>
+                            </div>
+                            <span id="passport-guard-badge" class="tug-badge">Not Checked</span>
+                        </div>
+                        <form onsubmit="saveTravelerProfile(event)">
+                            <div class="tug-form-grid">
+                                <div class="tug-field">
+                                    <label class="tug-label">Full Name</label>
+                                    <input type="text" id="prof-name" class="tug-input" required>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Phone Number</label>
+                                    <input type="tel" id="prof-phone" class="tug-input" placeholder="+880 17XX-XXXXXX">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Preferred Language</label>
+                                    <select id="prof-lang" class="tug-select">
+                                        <option value="en">English</option>
+                                        <option value="bn">Bangla (বাংলা)</option>
+                                    </select>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Emergency Contact</label>
+                                    <input type="text" id="prof-emergency" class="tug-input" placeholder="Name &amp; Phone">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Passport Number</label>
+                                    <input type="text" id="prof-passport-no" class="tug-input tug-mono" placeholder="e.g. A00123456">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Passport Expiry Date</label>
+                                    <input type="date" id="prof-passport-exp" class="tug-input">
+                                </div>
+                            </div>
+                            <div style="margin-top:18px;display:flex;justify-content:flex-end;">
+                                <button type="submit" class="tug-btn tug-btn-primary">Save Profile Details</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- VIEW: Security -->
+                <section id="view-security" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">security</i> Password &amp; Active Sessions</h2>
+                                <p class="tug-card-sub">Changing your password rotates your token version and invalidates old tokens</p>
+                            </div>
+                            <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" onclick="revokeAllSessions()">Sign Out All Devices</button>
+                        </div>
+                        <form onsubmit="handleChangePassword(event)" style="max-width:480px;">
+                            <div class="tug-field" style="margin-bottom:12px;">
+                                <label class="tug-label">Current Password</label>
+                                <input type="password" id="sec-cur-pw" class="tug-input" required>
+                            </div>
+                            <div class="tug-field" style="margin-bottom:14px;">
+                                <label class="tug-label">New Strong Password</label>
+                                <input type="password" id="sec-new-pw" class="tug-input" required minlength="8" placeholder="Min 8 chars, upper, lower &amp; number">
+                            </div>
+                            <button type="submit" class="tug-btn tug-btn-primary">Update Password</button>
+                        </form>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Voucher Modal -->
+    <div id="voucher-modal" class="tug-modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="tug-modal" style="max-width:500px;">
+            <div class="tug-card-head">
+                <h3 class="tug-card-title"><i class="material-icons">qr_code_2</i> Electronic Boarding Voucher</h3>
+                <button type="button" class="tug-icon-btn" onclick="document.getElementById('voucher-modal').classList.remove('open')"><i class="material-icons">close</i></button>
+            </div>
+            <div id="voucher-body"></div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/portal-shell.js"></script>
+    <script>
+        let cachedBookings = [];
+
+        function evaluatePassportStatus(expiryStr) {
+            const badge = document.getElementById('passport-guard-badge');
+            const kpi = document.getElementById('kpi-passport');
+            if (!expiryStr) {
+                if (badge) { badge.className = 'tug-badge'; badge.textContent = 'Not Configured'; }
+                if (kpi) kpi.textContent = 'Not Set';
+                return;
+            }
+            const days = Math.ceil((new Date(expiryStr) - new Date()) / (1000 * 60 * 60 * 24));
+            if (days >= 180) {
+                if (badge) { badge.className = 'tug-badge tug-badge-success'; badge.textContent = `ICAO Valid (${days} days left)`; }
+                if (kpi) kpi.textContent = `${days}d Valid`;
+            } else {
+                if (badge) { badge.className = 'tug-badge tug-badge-danger'; badge.textContent = `ICAO Warning (${days} days left < 180d)`; }
+                if (kpi) kpi.textContent = `Renewal Needed`;
+            }
+        }
+
+        async function loadDashboardData() {
+            const esc = Auth.escapeHtml;
+            // 1. Alerts
+            try {
+                const aRes = await API.getAlerts();
+                const list = aRes.data || [];
+                const wrap = document.getElementById('overview-alerts-list');
+                wrap.innerHTML = list.length === 0
+                    ? '<div class="tug-empty">No active disruptions. All routes normal.</div>'
+                    : list.map(a => `
+                        <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--tug-border);background:var(--tug-subtle);margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+                            <div>
+                                <div style="font-weight:700;color:var(--tug-heading);font-size:0.86rem;">${esc(a.title_en)}</div>
+                                <div style="font-size:0.8rem;color:var(--tug-muted);margin-top:3px;">${esc(a.message_en)}</div>
+                            </div>
+                            <span class="tug-badge ${a.severity === 'critical' ? 'tug-badge-danger' : 'tug-badge-warn'}">${esc(String(a.severity || 'info').toUpperCase())}</span>
+                        </div>
+                    `).join('');
+            } catch {}
+
+            // 2. Bookings & Split Groups
+            try {
+                const bRes = await API.getUserBookings();
+                cachedBookings = bRes.data || [];
+                const splits = bRes.split_groups || [];
+                document.getElementById('kpi-bookings').textContent = cachedBookings.length;
+                document.getElementById('kpi-splits').textContent = splits.length;
+
+                const tbody = document.getElementById('bookings-tbody');
+                tbody.innerHTML = cachedBookings.length === 0
+                    ? '<tr><td colspan="7" class="tug-empty">No bookings recorded yet. Explore tour packages to start!</td></tr>'
+                    : cachedBookings.map((b, idx) => `
+                        <tr>
+                            <td class="tug-mono" style="font-weight:700;color:var(--tug-primary);">${esc(b.booking_ref)}</td>
+                            <td>${esc(b.destination_name || 'Custom Package')}</td>
+                            <td>${esc(String(b.start_date || '').slice(0, 10))}</td>
+                            <td>${esc(b.travelers_count)} Pax</td>
+                            <td style="font-weight:700;">${esc(b.currency || 'BDT')} ${Number(b.total_price || 0).toLocaleString()}</td>
+                            <td><span class="tug-badge tug-badge-success">${esc(String(b.status || 'confirmed').toUpperCase())}</span></td>
+                            <td><button type="button" class="tug-btn tug-btn-sm" onclick="openVoucher(${idx})">View Pass</button></td>
+                        </tr>
+                    `).join('');
+
+                const quickPills = document.getElementById('split-quick-pills');
+                quickPills.innerHTML = splits.map(s => `
+                    <button type="button" class="tug-btn tug-btn-sm" onclick="loadSplitRef('${esc(s.booking_ref)}')">
+                        <i class="material-icons" style="font-size:15px;">receipt</i> ${esc(s.booking_ref)} (${Number(s.total_amount).toLocaleString()} ${esc(s.currency)})
+                    </button>
+                `).join('');
+            } catch {}
+
+            // 3. Saved Custom Trips
+            try {
+                const tRes = await API.getMyTrips();
+                const trips = tRes.trips || [];
+                document.getElementById('kpi-trips').textContent = trips.length;
+                const ttbody = document.getElementById('trips-tbody');
+                ttbody.innerHTML = trips.length === 0
+                    ? '<tr><td colspan="7" class="tug-empty">No custom 360° itineraries saved yet.</td></tr>'
+                    : trips.map(t => `
+                        <tr>
+                            <td class="tug-mono" style="font-weight:700;color:var(--tug-primary);">${esc(t.trip_code)}</td>
+                            <td>${esc(t.origin_upazila)} &rarr; ${esc(t.destination_slug)}</td>
+                            <td>${esc(String(t.departure_date || '').slice(0, 10))}</td>
+                            <td>${esc(t.travelers_count)} Pax</td>
+                            <td style="font-weight:700;">BDT ${Number(t.grand_total || 0).toLocaleString()}</td>
+                            <td>${esc(t.payment_method || 'bKash')} (${esc(t.payment_status)})</td>
+                            <td><span class="tug-badge tug-badge-primary">${esc(String(t.status || 'confirmed').toUpperCase())}</span></td>
+                        </tr>
+                    `).join('');
+            } catch {}
+        }
+
+        function openVoucher(idx) {
+            const b = cachedBookings[idx];
+            if (!b) return;
+            const esc = Auth.escapeHtml;
+            document.getElementById('voucher-body').innerHTML = `
+                <div class="voucher-ticket">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <span class="tug-badge tug-badge-primary">${esc(String(b.status).toUpperCase())}</span>
+                        <span class="tug-mono" style="font-weight:800;color:var(--tug-heading);">${esc(b.booking_ref)}</span>
+                    </div>
+                    <h4 style="margin:0 0 6px;color:var(--tug-heading);">${esc(b.destination_name || 'TravelUp Global Booking')}</h4>
+                    <div style="font-size:0.82rem;color:var(--tug-muted);line-height:1.7;">
+                        <div>Departure: <strong>${esc(String(b.start_date || '').slice(0, 10))}</strong></div>
+                        <div>Travelers: <strong>${esc(b.travelers_count)} Pax</strong></div>
+                        <div>Total Paid: <strong>${esc(b.currency || 'BDT')} ${Number(b.total_price || 0).toLocaleString()}</strong></div>
+                        ${b.special_notes ? `<div>Notes: ${esc(b.special_notes)}</div>` : ''}
+                    </div>
+                    <div style="margin-top:16px;text-align:right;">
+                        <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" onclick="window.print()">Print Voucher</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('voucher-modal').classList.add('open');
+        }
+
+        async function lookupSplitBill(e) {
+            e.preventDefault();
+            const ref = document.getElementById('split-ref-input').value.trim();
+            if (ref) await loadSplitRef(ref);
+        }
+
+        async function loadSplitRef(ref) {
+            document.getElementById('split-ref-input').value = ref;
+            const view = document.getElementById('split-ledger-view');
+            const esc = Auth.escapeHtml;
+            try {
+                const res = await API.getSplitBill(ref);
+                const d = res.data;
+                view.innerHTML = `
+                    <div style="padding:16px;border:1px solid var(--tug-border);border-radius:14px;background:var(--tug-subtle);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+                            <div>
+                                <div class="tug-mono" style="font-weight:800;color:var(--tug-primary);">${esc(d.booking_ref)}</div>
+                                <div style="font-size:0.8rem;color:var(--tug-muted);">Total: BDT ${Number(d.total_amount).toLocaleString()} &bull; Share/Person: BDT ${Number(d.share_per_person).toLocaleString()}</div>
+                            </div>
+                            <span class="tug-badge tug-badge-primary">${Number(d.quorum_percentage)}% Funded</span>
+                        </div>
+                        <div class="split-progress" style="margin-bottom:14px;">
+                            <div class="split-progress-bar" style="width:${Math.min(100, Number(d.quorum_percentage) || 0)}%;"></div>
+                        </div>
+                        <div class="tug-table-wrap">
+                            <table class="tug-table">
+                                <thead><tr><th>#</th><th>Member</th><th>Share</th><th>Status</th><th>Action</th></tr></thead>
+                                <tbody>
+                                    ${(d.members || []).map(m => `
+                                        <tr>
+                                            <td>${esc(m.id)}</td>
+                                            <td>${esc(m.name)}</td>
+                                            <td>BDT ${Number(m.share).toLocaleString()}</td>
+                                            <td>${m.paid ? `<span class="tug-badge tug-badge-success">Paid (${esc(m.trx_id || 'OK')})</span>` : `<span class="tug-badge tug-badge-warn">Pending</span>`}</td>
+                                            <td>${m.paid ? '&mdash;' : `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" onclick="payShare('${esc(d.booking_ref)}', ${Number(m.id)})">Pay via bKash</button>`}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                view.innerHTML = `<div class="tug-empty">${esc(err.message || 'Split group not found.')}</div>`;
+            }
+        }
+
+        async function payShare(ref, memberId) {
+            try {
+                await API.paySplitShare(ref, { member_id: memberId, payment_method: 'bKash' });
+                PortalShell.toast('Split-bill share settled!', 'success');
+                await loadSplitRef(ref);
+            } catch (err) {
+                PortalShell.toast(err.message || 'Payment failed', 'error');
+            }
+        }
+
+        async function saveTravelerProfile(e) {
+            e.preventDefault();
+            try {
+                const payload = {
+                    name: document.getElementById('prof-name').value.trim(),
+                    phone: document.getElementById('prof-phone').value.trim(),
+                    preferred_lang: document.getElementById('prof-lang').value,
+                    emergency_contact: document.getElementById('prof-emergency').value.trim(),
+                    passport_number: document.getElementById('prof-passport-no').value.trim(),
+                    passport_expiry: document.getElementById('prof-passport-exp').value || null
+                };
+                const res = await API.updateProfile(payload);
+                if (res.user) Auth.setUser(res.user, Auth.getToken());
+                evaluatePassportStatus(payload.passport_expiry);
+                PortalShell.toast('Profile updated successfully!', 'success');
+            } catch (err) {
+                PortalShell.toast(err.message || 'Failed to save profile', 'error');
+            }
+        }
+
+        async function handleChangePassword(e) {
+            e.preventDefault();
+            try {
+                const cur = document.getElementById('sec-cur-pw').value;
+                const nw = document.getElementById('sec-new-pw').value;
+                const res = await API.changePassword(cur, nw);
+                if (res.token) Auth.setUser(Auth.getUser(), res.token);
+                PortalShell.toast(res.message || 'Password updated.', 'success');
+                e.target.reset();
+            } catch (err) {
+                PortalShell.toast(err.message || 'Could not update password', 'error');
+            }
+        }
+
+        async function revokeAllSessions() {
+            try {
+                await API.logoutAllDevices();
+                PortalShell.toast('All sessions invalidated. Signing out...', 'info');
+                setTimeout(() => Auth.logout('login.html'), 900);
+            } catch (err) {
+                PortalShell.toast(err.message || 'Error revoking sessions', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const guard = await Auth.requirePortalGuard('traveler');
+            if (!guard) return;
+
+            const user = guard.user || Auth.getUser() || {};
+            PortalShell.init({
+                portalSubtitle: 'Traveler Hub',
+                portalChip: 'Traveler Workspace',
+                pageTitle: 'Traveler Overview',
+                defaultView: 'overview',
+                brandHref: 'index.html',
+                sidebarGroups: [
+                    {
+                        title: 'Journeys',
+                        items: [
+                            { id: 'overview', label: 'Overview', icon: 'dashboard' },
+                            { id: 'bookings', label: 'Bookings & Vouchers', icon: 'confirmation_number' },
+                            { id: 'trips', label: 'Saved Itineraries', icon: 'route' },
+                            { id: 'split', label: 'Split-Bill Ledger', icon: 'payments' }
+                        ]
+                    },
+                    {
+                        title: 'Compliance & Account',
+                        items: [
+                            { id: 'profile', label: 'Passport Guard & Profile', icon: 'badge' },
+                            { id: 'security', label: 'Password & Sessions', icon: 'security' }
+                        ]
+                    },
+                    {
+                        title: 'Storefront Planners',
+                        items: [
+                            { href: 'travel-planner.html', label: 'Smart Transit Planner', icon: 'directions_bus' },
+                            { href: 'trip-planner.html', label: '360° Trip Planner', icon: 'explore' },
+                            { href: 'tour-packages.html', label: 'Tour Packages', icon: 'luggage' }
+                        ]
+                    }
+                ]
+            });
+
+            document.getElementById('prof-name').value = user.name || '';
+            document.getElementById('prof-phone').value = user.phone || '';
+            document.getElementById('prof-lang').value = user.preferred_lang || 'en';
+            document.getElementById('prof-emergency').value = user.emergency_contact || '';
+            document.getElementById('prof-passport-no').value = user.passport_number || '';
+            if (user.passport_expiry) {
+                document.getElementById('prof-passport-exp').value = String(user.passport_expiry).slice(0, 10);
+            }
+            evaluatePassportStatus(user.passport_expiry);
+
+            const params = new URLSearchParams(window.location.search);
+            const splitParam = params.get('split');
+            const tabParam = params.get('tab');
+            if (splitParam) {
+                PortalShell.setActiveNav('split', 'Split-Bill Ledger');
+                loadSplitRef(splitParam);
+            } else if (tabParam) {
+                PortalShell.setActiveNav(tabParam, tabParam.toUpperCase());
+            }
+
+            if (!guard.preview) {
+                await loadDashboardData();
+            }
+        });
+    </script>
+</body>
+</html>

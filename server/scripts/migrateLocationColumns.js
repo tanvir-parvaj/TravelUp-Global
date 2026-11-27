@@ -46,11 +46,7 @@ async function migrate() {
     ]);
 
     console.log('Migration completed successfully!');
-    process.exit(0);
 }
-
-migrate();
-
 
 async function updateMockUpazilas() {
     await pool.query("UPDATE bd_upazilas SET image = 'images/locations/thumb_savar.png', is_featured = 1, description = 'Savar is a popular upazila in Dhaka district, known for its natural beauty and cultural heritage.', code = 'DHA-001' WHERE name_en = 'Savar' OR upazila_id LIKE '%Savar%'");
@@ -59,6 +55,17 @@ async function updateMockUpazilas() {
     await pool.query("UPDATE bd_upazilas SET image = 'images/locations/thumb_nawabganj.png' WHERE name_en = 'Nawabganj' AND district_name_en = 'Dhaka'");
     await pool.query("UPDATE bd_upazilas SET image = 'images/locations/thumb_dohar.png' WHERE name_en = 'Dohar' OR upazila_id LIKE '%Dohar%'");
     console.log('Updated mock upazilas in database!');
-    process.exit(0);
 }
-updateMockUpazilas();
+
+async function runAll() {
+    try {
+        await migrate();
+        await updateMockUpazilas();
+        process.exit(0);
+    } catch (err) {
+        console.error('Migration error:', err);
+        process.exit(1);
+    }
+}
+
+runAll();

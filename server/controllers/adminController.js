@@ -1,41 +1,82 @@
 const bcrypt = require('bcryptjs');
 const xlsx = require('xlsx');
 const { pool } = require('../config/db');
+const {
+    INTERNAL_STAFF_ROLES,
+    PARTNER_ROLES,
+    CORPORATE_ROLES,
+    normalizeRole,
+    validateStrongPassword,
+    generateSecureCode,
+    logSecurityAudit,
+    getClientIp
+} = require('../utils/security');
+
+const ALL_MANAGED_ROLES = [
+    ...INTERNAL_STAFF_ROLES,
+    ...PARTNER_ROLES,
+    ...CORPORATE_ROLES,
+    'admin', 'manager', 'accountant', 'support', 'moderator', 'uploader'
+];
+
+function inferDomainKey(slotKey) {
+    const s = String(slotKey || '').toLowerCase();
+    if (['transit', 'bus', 'train', 'flight', 'launch', 'jeep', 'microbus', 'taxi', 'cng', 'car'].includes(s)) return 'transit';
+    if (['hotel', 'resort', 'cottage', 'villa', 'freshup', 'stay'].includes(s)) return 'accommodation';
+    if (['activity', 'scuba', 'trekking', 'parasailing', 'speedboat'].includes(s)) return 'activities';
+    if (['attraction', 'ticket', 'historical', 'parks', 'waterfalls', 'beaches', 'permit'].includes(s)) return 'attractions';
+    if (['food', 'dining', 'restaurant', 'breakfast', 'lunch', 'dinner', 'cafe'].includes(s)) return 'dining';
+    if (['guide', 'city_guide', 'adventure_leader', 'naturalist', 'honeymoon', 'support'].includes(s)) return 'guide_support';
+    if (['cargo', 'luggage', 'parcel', 'truck'].includes(s)) return 'cargo_logistics';
+    if (['package', 'corporate', 'addon'].includes(s)) return 'packages_b2b';
+    return 'transit';
+}
 
 /**
- * 1. Role-Adaptive Dashboard Metrics
- * Returns metrics tailored specifically to the user's role.
+ * 1. Role-Adaptive Live Dashboard Metrics
  */
 exports.getMetrics = async (req, res) => {
     try {
-        const userRole = req.user.role;
-        const metrics = { role: userRole };
+        const userRole = normalizeRole(req.user.role);
+        const metrics = { role: userRole, raw_role: req.user.rawRole || req.user.role };
 
-        // 1. General counts (safe for all internal staff)
         const [[routesCount]] = await pool.query('SELECT COUNT(*) AS count FROM transit_routes WHERE is_active = 1');
-        const [[vehiclesCount]] = await pool.query('SELECT COUNT(*) AS count FROM transportation WHERE is_active = 1');
-        const [[hotelsCount]] = await pool.query("SELECT COUNT(*) AS count FROM tour_planner_inventory WHERE slot_key = 'hotel' AND is_active = 1");
+        const [[fleetCount]] = await pool.query('SELECT COUNT(*) AS count FROM transit_vehicles WHERE is_active = 1');
+        const [[operatorsCount]] = await pool.query("SELECT COUNT(*) AS count FROM transit_operators WHERE status = 'active'");
+        const [[hotelsCount]] = await pool.query("SELECT COUNT(*) AS count FROM tour_planner_inventory WHERE is_active = 1 AND (domain_key = 'accommodation' OR slot_key = 'hotel')");
         const [[bookingsCount]] = await pool.query('SELECT COUNT(*) AS count FROM bookings');
+        const [[tripsCount]] = await pool.query('SELECT COUNT(*) AS count FROM tour_planner_trips');
+        const [[domainsCount]] = await pool.query('SELECT COUNT(*) AS count FROM catalog_categories WHERE is_active = 1');
+        const [[corpCount]] = await pool.query('SELECT COUNT(*) AS count FROM corporate_quotations');
 
         metrics.total_routes = routesCount.count;
-        metrics.total_vehicles = vehiclesCount.count || routesCount.count;
+        metrics.total_vehicles = (fleetCount.count || 0) + (routesCount.count || 0);
+        metrics.live_fleet_count = fleetCount.count || 0;
+        metrics.total_operators = operatorsCount.count || 0;
         metrics.total_hotels = hotelsCount.count;
-        metrics.total_bookings = bookingsCount.count;
+        metrics.total_bookings = (bookingsCount.count || 0) + (tripsCount.count || 0);
+        metrics.total_domains = domainsCount.count || 8;
+        metrics.total_corporate_quotes = corpCount.count || 0;
 
-        // 2. Financial Metrics (ONLY accessible to Super Admin and Accountant)
-        if (userRole === 'admin' || userRole === 'accountant') {
-            const [[revenueRow]] = await pool.query("SELECT COALESCE(SUM(total_price), 0) AS total_revenue FROM bookings WHERE status = 'confirmed'");
-            const [[pendingPayRow]] = await pool.query("SELECT COALESCE(SUM(total_price), 0) AS pending_revenue FROM bookings WHERE status = 'pending'");
-            metrics.total_revenue_bdt = parseFloat(revenueRow.total_revenue);
-            metrics.pending_revenue_bdt = parseFloat(pendingPayRow.pending_revenue);
+        // Financial Metrics (ONLY accessible to Super Admin and Finance Officer)
+        if (userRole === 'super_admin' || userRole === 'finance_officer') {
+            const [[bkRev]] = await pool.query("SELECT COALESCE(SUM(total_price), 0) AS total FROM bookings WHERE status = 'confirmed'");
+            const [[tpRev]] = await pool.query("SELECT COALESCE(SUM(grand_total), 0) AS total FROM tour_planner_trips WHERE status = 'confirmed'");
+            const [[pendingPay]] = await pool.query("SELECT COALESCE(SUM(total_price), 0) AS total FROM bookings WHERE status = 'pending'");
+            metrics.total_revenue_bdt = (parseFloat(bkRev.total) || 0) + (parseFloat(tpRev.total) || 0);
+            metrics.pending_revenue_bdt = parseFloat(pendingPay.total) || 0;
         }
 
-        // 3. System & Staff Metrics (STRICTLY Super Admin only)
-        if (userRole === 'admin') {
-            const [[staffRow]] = await pool.query("SELECT COUNT(*) AS staff_count FROM users WHERE role IN ('admin', 'manager', 'accountant', 'support', 'moderator', 'uploader')");
-            const [[customerRow]] = await pool.query("SELECT COUNT(*) AS customer_count FROM users WHERE role = 'customer'");
-            metrics.total_staff = staffRow.staff_count;
-            metrics.total_customers = customerRow.customer_count;
+        // System & User Metrics (Super Admin only)
+        if (userRole === 'super_admin') {
+            const [[staffRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role IN ('admin','superadmin','super_admin','manager','ops_manager','accountant','finance_officer','support','support_agent','moderator','uploader','catalog_editor')");
+            const [[partnerRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role IN ('operator_owner','operator_staff')");
+            const [[corpUserRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role IN ('corporate_admin','corporate_hr')");
+            const [[customerRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role = 'customer'");
+            metrics.total_staff = staffRow.cnt;
+            metrics.total_partners = partnerRow.cnt;
+            metrics.total_corporate_users = corpUserRow.cnt;
+            metrics.total_customers = customerRow.cnt;
         }
 
         return res.json({ success: true, metrics });
@@ -46,17 +87,23 @@ exports.getMetrics = async (req, res) => {
 };
 
 /**
- * 2. Staff Management (Super Admin Exclusive)
+ * 2. Portal User & RBAC Management (Super Admin Exclusive)
  */
 exports.getStaffList = async (req, res) => {
     try {
         const [users] = await pool.query(`
-            SELECT id, name, email, role, status, phone, organization, created_at 
-            FROM users 
-            WHERE role IN ('admin', 'manager', 'accountant', 'support', 'moderator', 'uploader')
+            SELECT id, name, email, role, status, phone, organization, organization_id,
+                   last_login_at, (security_pin_hash IS NOT NULL) AS has_pin, created_at
+            FROM users
+            WHERE role != 'customer'
             ORDER BY created_at DESC
         `);
-        return res.json({ success: true, staff: users });
+        const staff = users.map(u => ({
+            ...u,
+            normalized_role: normalizeRole(u.role),
+            has_pin: Boolean(u.has_pin)
+        }));
+        return res.json({ success: true, staff });
     } catch (err) {
         return res.status(500).json({ success: false, message: 'Failed to fetch staff list', error: err.message });
     }
@@ -64,47 +111,94 @@ exports.getStaffList = async (req, res) => {
 
 exports.inviteOrAssignStaff = async (req, res) => {
     try {
-        const { email, name, role, phone, password } = req.body;
+        const { email, name, role, phone, password, organization } = req.body || {};
 
         if (!email || !role) {
             return res.status(400).json({ success: false, message: 'Email and role are required' });
         }
 
-        const validRoles = ['admin', 'manager', 'accountant', 'support', 'moderator', 'uploader'];
-        if (!validRoles.includes(role)) {
-            return res.status(400).json({ success: false, message: `Invalid role. Must be one of: ${validRoles.join(', ')}` });
+        if (!ALL_MANAGED_ROLES.includes(String(role).trim().toLowerCase())) {
+            return res.status(400).json({ success: false, message: `Invalid managed role.` });
         }
 
-        // Check if user already exists
-        const [existing] = await pool.query('SELECT id, name, email, role FROM users WHERE email = ?', [email.trim().toLowerCase()]);
+        const canonicalRole = normalizeRole(role);
+        const cleanEmail = email.trim().toLowerCase();
+
+        // Resolve operator organization_id if assigning a partner role
+        let orgId = null;
+        const orgName = organization ? organization.trim() : null;
+        if (orgName) {
+            const [ops] = await pool.query('SELECT id FROM transit_operators WHERE LOWER(name) = LOWER(?) LIMIT 1', [orgName]);
+            if (ops.length > 0) orgId = ops[0].id;
+            else if (PARTNER_ROLES.includes(canonicalRole)) {
+                const [insOp] = await pool.query(
+                    `INSERT INTO transit_operators (name, domain_key, subcategory_slug, verified, status) VALUES (?, 'transit', 'bus', 1, 'active')`,
+                    [orgName]
+                );
+                orgId = insOp.insertId;
+            }
+        }
+
+        const [existing] = await pool.query('SELECT id, name, email, role FROM users WHERE email = ? LIMIT 1', [cleanEmail]);
 
         if (existing.length > 0) {
-            // Update role of existing user
             const userId = existing[0].id;
-            await pool.query('UPDATE users SET role = ?, status = "active", phone = COALESCE(?, phone) WHERE id = ?', [role, phone || null, userId]);
-            
+            await pool.query(
+                `UPDATE users SET role = ?, status = 'active', phone = COALESCE(?, phone),
+                 organization = COALESCE(?, organization), organization_id = COALESCE(?, organization_id),
+                 token_version = token_version + 1 WHERE id = ?`,
+                [canonicalRole, phone || null, orgName, orgId, userId]
+            );
+
+            await logSecurityAudit(pool, {
+                userId: req.user.id,
+                email: req.user.email,
+                role: req.user.role,
+                action: 'STAFF_ROLE_ELEVATED',
+                targetType: 'users',
+                targetId: userId,
+                ip: getClientIp(req),
+                metadata: { targetEmail: cleanEmail, newRole: canonicalRole, orgName }
+            });
+
             return res.json({
                 success: true,
-                message: `Staff role for ${email} successfully updated to '${role}'.`,
-                user: { id: userId, email, role }
+                message: `Portal role for ${cleanEmail} updated to '${canonicalRole}'. Existing sessions invalidated.`,
+                user: { id: userId, email: cleanEmail, role: canonicalRole, organization: orgName }
             });
         }
 
-        // Create new staff account
-        const staffName = name || email.split('@')[0];
-        const rawPassword = password || 'TravelUp@2026';
-        const hashedPassword = await bcrypt.hash(rawPassword, 10);
+        const staffName = (name || cleanEmail.split('@')[0]).trim();
+        let rawPassword = password;
+        if (!rawPassword) {
+            rawPassword = generateSecureCode('Tp') + '@9a';
+        } else {
+            const pwErr = validateStrongPassword(rawPassword);
+            if (pwErr) return res.status(400).json({ success: false, message: pwErr });
+        }
 
+        const hashedPassword = await bcrypt.hash(rawPassword, 12);
         const [result] = await pool.query(
-            `INSERT INTO users (name, email, password, role, status, phone, preferred_lang)
-             VALUES (?, ?, ?, ?, 'active', ?, 'en')`,
-            [staffName, email.trim().toLowerCase(), hashedPassword, role, phone || null]
+            `INSERT INTO users (name, email, password, role, status, phone, organization, organization_id, preferred_lang, token_version)
+             VALUES (?, ?, ?, ?, 'active', ?, ?, ?, 'en', 1)`,
+            [staffName, cleanEmail, hashedPassword, canonicalRole, phone || null, orgName, orgId]
         );
+
+        await logSecurityAudit(pool, {
+            userId: req.user.id,
+            email: req.user.email,
+            role: req.user.role,
+            action: 'STAFF_CREATED',
+            targetType: 'users',
+            targetId: result.insertId,
+            ip: getClientIp(req),
+            metadata: { targetEmail: cleanEmail, role: canonicalRole, orgName }
+        });
 
         return res.status(201).json({
             success: true,
-            message: `New staff member ${email} created with role '${role}'. Temporary Password: ${rawPassword}`,
-            user: { id: result.insertId, email, name: staffName, role, tempPassword: rawPassword }
+            message: `New portal user ${cleanEmail} created (${canonicalRole}). One-time temporary password generated.`,
+            user: { id: result.insertId, email: cleanEmail, name: staffName, role: canonicalRole, tempPassword: rawPassword }
         });
     } catch (err) {
         console.error('inviteOrAssignStaff error:', err);
@@ -115,80 +209,123 @@ exports.inviteOrAssignStaff = async (req, res) => {
 exports.updateStaffRole = async (req, res) => {
     try {
         const { id } = req.params;
-        const { role, status } = req.body;
+        const { role, status, organization } = req.body || {};
 
-        // Prevent admin from locking themselves out
-        if (parseInt(id) === req.user.id && role && role !== 'admin') {
+        if (parseInt(id, 10) === req.user.id && role && normalizeRole(role) !== 'super_admin') {
             return res.status(400).json({ success: false, message: 'You cannot demote your own Super Admin account.' });
         }
 
         const updates = [];
         const params = [];
         if (role) {
+            if (!ALL_MANAGED_ROLES.includes(String(role).trim().toLowerCase()) && role !== 'customer') {
+                return res.status(400).json({ success: false, message: 'Invalid role provided.' });
+            }
             updates.push('role = ?');
-            params.push(role);
+            params.push(normalizeRole(role));
         }
         if (status) {
+            if (!['active', 'inactive'].includes(status)) {
+                return res.status(400).json({ success: false, message: 'Status must be active or inactive.' });
+            }
             updates.push('status = ?');
             params.push(status);
+        }
+        if (organization !== undefined) {
+            updates.push('organization = ?');
+            params.push(organization || null);
         }
 
         if (updates.length === 0) {
             return res.status(400).json({ success: false, message: 'No changes provided' });
         }
 
+        // Always bump token_version when role/status changes to revoke old sessions
+        updates.push('token_version = token_version + 1');
         params.push(id);
         await pool.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, params);
 
-        return res.json({ success: true, message: 'Staff updated successfully' });
+        await logSecurityAudit(pool, {
+            userId: req.user.id,
+            email: req.user.email,
+            role: req.user.role,
+            action: 'STAFF_UPDATED',
+            targetType: 'users',
+            targetId: id,
+            ip: getClientIp(req),
+            metadata: { role: role ? normalizeRole(role) : undefined, status }
+        });
+
+        return res.json({ success: true, message: 'Portal account updated & active sessions refreshed.' });
     } catch (err) {
         return res.status(500).json({ success: false, message: 'Failed to update staff', error: err.message });
     }
 };
 
 /**
- * 2.1 Dynamic Admin / Staff Referral Code Generator
+ * 2.1 Dynamic Cryptographic Invitation Code Generator
  */
 exports.generateInviteCode = async (req, res) => {
     try {
         const adminId = req.user.id;
-        const { role = 'manager', validity_minutes = 30, organization } = req.body;
+        const { role = 'ops_manager', validity_minutes = 30, organization } = req.body || {};
 
-        const validRoles = ['admin', 'manager', 'accountant', 'support', 'moderator', 'uploader'];
-        const targetRole = validRoles.includes(role) ? role : 'manager';
+        const requested = String(role || '').trim().toLowerCase();
+        const targetRole = ALL_MANAGED_ROLES.includes(requested) ? normalizeRole(requested) : 'ops_manager';
 
-        // Retrieve admin's organization if not explicitly supplied
         let orgName = organization ? organization.trim() : null;
-        if (!orgName) {
-            const [[adminUser]] = await pool.query('SELECT organization FROM users WHERE id = ?', [adminId]);
-            if (adminUser && adminUser.organization) {
-                orgName = adminUser.organization;
+        let orgId = null;
+        if (orgName) {
+            const [ops] = await pool.query('SELECT id FROM transit_operators WHERE LOWER(name) = LOWER(?) LIMIT 1', [orgName]);
+            if (ops.length > 0) orgId = ops[0].id;
+            else if (PARTNER_ROLES.includes(targetRole)) {
+                const [insOp] = await pool.query(
+                    `INSERT INTO transit_operators (name, domain_key, subcategory_slug, verified, status) VALUES (?, 'transit', 'bus', 1, 'active')`,
+                    [orgName]
+                );
+                orgId = insOp.insertId;
             }
+        } else {
+            const [[adminUser]] = await pool.query('SELECT organization FROM users WHERE id = ?', [adminId]);
+            if (adminUser && adminUser.organization) orgName = adminUser.organization;
         }
 
-        // Clean, readable, cryptographically random code (e.g. ADM-8K2P or STF-4M9Y)
-        const prefix = targetRole === 'admin' ? 'ADM' : 'STF';
-        const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
-        const inviteCode = `${prefix}-${randomPart}`;
+        let prefix = 'STF';
+        if (targetRole === 'super_admin') prefix = 'ADM';
+        else if (PARTNER_ROLES.includes(targetRole)) prefix = 'PRT';
+        else if (CORPORATE_ROLES.includes(targetRole)) prefix = 'CRP';
 
-        const minutes = Math.max(5, Math.min(parseInt(validity_minutes) || 30, 10080)); // 5 mins to 7 days
+        const inviteCode = generateSecureCode(prefix);
+        const minutes = Math.max(5, Math.min(parseInt(validity_minutes, 10) || 30, 10080));
         const expiresAt = new Date(Date.now() + minutes * 60 * 1000);
 
         const [result] = await pool.query(
-            `INSERT INTO staff_invitations 
-             (invite_code, role, invited_by, organization, expires_at, status, is_used) 
-             VALUES (?, ?, ?, ?, ?, 'pending', 0)`,
-            [inviteCode, targetRole, adminId, orgName, expiresAt]
+            `INSERT INTO staff_invitations
+             (invite_code, role, invited_by, organization, organization_id, expires_at, status, is_used)
+             VALUES (?, ?, ?, ?, ?, ?, 'pending', 0)`,
+            [inviteCode, targetRole, adminId, orgName, orgId, expiresAt]
         );
+
+        await logSecurityAudit(pool, {
+            userId: adminId,
+            email: req.user.email,
+            role: req.user.role,
+            action: 'INVITE_CODE_GENERATED',
+            targetType: 'staff_invitations',
+            targetId: result.insertId,
+            ip: getClientIp(req),
+            metadata: { role: targetRole, organization: orgName, minutes }
+        });
 
         return res.status(201).json({
             success: true,
-            message: `New reference code '${inviteCode}' generated successfully! Valid for ${minutes} minutes.`,
+            message: `Single-use invite code '${inviteCode}' generated (${minutes} min validity).`,
             invite: {
                 id: result.insertId,
                 invite_code: inviteCode,
                 role: targetRole,
                 organization: orgName,
+                organization_id: orgId,
                 expires_at: expiresAt,
                 validity_minutes: minutes
             }
@@ -202,11 +339,12 @@ exports.generateInviteCode = async (req, res) => {
 exports.getInviteCodes = async (req, res) => {
     try {
         const [rows] = await pool.query(`
-            SELECT si.id, si.invite_code, si.role, si.organization, si.expires_at, si.is_used, si.status, si.created_at,
+            SELECT si.id, si.invite_code, si.role, si.organization, si.organization_id, si.expires_at, si.is_used, si.status, si.created_at,
                    u.name AS invited_by_name,
                    used_user.name AS used_by_name,
                    used_user.email AS used_by_email,
-                   CASE 
+                   CASE
+                       WHEN si.status = 'revoked' THEN 'revoked'
                        WHEN si.is_used = 1 THEN 'used'
                        WHEN si.expires_at IS NOT NULL AND si.expires_at < NOW() THEN 'expired'
                        ELSE 'active'
@@ -227,13 +365,28 @@ exports.getInviteCodes = async (req, res) => {
 exports.revokeInviteCode = async (req, res) => {
     try {
         const { id } = req.params;
-        await pool.query(
-            `UPDATE staff_invitations SET is_used = 1, status = 'revoked' WHERE id = ?`,
-            [id]
-        );
-        return res.json({ success: true, message: 'Referral code revoked successfully.' });
+        await pool.query(`UPDATE staff_invitations SET is_used = 1, status = 'revoked' WHERE id = ?`, [id]);
+        await logSecurityAudit(pool, {
+            userId: req.user.id,
+            email: req.user.email,
+            role: req.user.role,
+            action: 'INVITE_CODE_REVOKED',
+            targetType: 'staff_invitations',
+            targetId: id,
+            ip: getClientIp(req)
+        });
+        return res.json({ success: true, message: 'Invitation code revoked.' });
     } catch (err) {
         return res.status(500).json({ success: false, message: 'Failed to revoke code', error: err.message });
+    }
+};
+
+exports.getAuditLogs = async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT * FROM security_audit_logs ORDER BY id DESC LIMIT 100');
+        return res.json({ success: true, logs: rows });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to fetch security audit logs', error: err.message });
     }
 };
 
@@ -572,6 +725,8 @@ exports.getInventoryComponents = async (req, res) => {
             return {
                 id: r.id,
                 slot_key: r.slot_key,
+                domain_key: r.domain_key || inferDomainKey(r.slot_key),
+                operator_id: r.operator_id || null,
                 destination_slug: r.destination_slug,
                 name: r.name,
                 sub: r.sub,
@@ -595,6 +750,7 @@ exports.createInventoryComponent = async (req, res) => {
     try {
         const {
             slot_key,
+            domain_key,
             destination_slug = 'all',
             name,
             sub = '',
@@ -609,14 +765,16 @@ exports.createInventoryComponent = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Slot key and component name are required.' });
         }
 
+        const resolvedDomain = domain_key || inferDomainKey(slot_key);
         const detailsJson = typeof details === 'string' ? details : JSON.stringify(details);
 
         const [result] = await pool.query(`
             INSERT INTO tour_planner_inventory 
-            (slot_key, destination_slug, name, sub, price, img, has_seats, has_rooms, details_json, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            (slot_key, domain_key, destination_slug, name, sub, price, img, has_seats, has_rooms, details_json, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `, [
             slot_key,
+            resolvedDomain,
             destination_slug,
             name,
             sub,

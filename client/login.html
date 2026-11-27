@@ -1,1500 +1,481 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TravelUp — Sign In & Sign Up</title>
-    
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-
-    <!-- Google Fonts & Material Icons -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+    <title>Sign In | TravelUp Global Portals</title>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-
+    <link rel="stylesheet" href="css/portal-design-system.css">
     <style>
-        :root {
-            --primary: #00966d;
-            --primary-hover: #007a58;
-            --primary-light: #e6f7f2;
-            --teal-accent: #00a884;
-            --navy-dark: #0f2942;
-            --slate-800: #1e293b;
-            --slate-600: #475569;
-            --slate-500: #64748b;
-            --slate-400: #94a3b8;
-            --slate-200: #e2e8f0;
-            --slate-100: #f1f5f9;
-            --slate-50: #f8fafc;
-            --white: #ffffff;
-            --radius-md: 10px;
-            --radius-lg: 16px;
-            --radius-xl: 24px;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        }
-
-        body {
+        .auth-page {
             min-height: 100vh;
-            display: flex;
-            background-color: #f7fafc;
-            color: var(--navy-dark);
-            overflow-x: hidden;
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            background: var(--tug-canvas);
         }
-
-        /* Full Screen Split Container */
-        .auth-split-wrapper {
-            display: flex;
-            width: 100vw;
-            min-height: 100vh;
-        }
-
-        /* ================= LEFT SCENIC HERO SIDE ================= */
-        .auth-hero-side {
-            flex: 1.15;
-            position: relative;
-            background: url('images/auth-scenic-bg.jpg') center center / cover no-repeat;
+        .auth-aside {
+            background: linear-gradient(155deg, rgba(64, 24, 157, 0.94), rgba(22, 24, 29, 0.96)),
+                        url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80') center/cover no-repeat;
+            padding: 44px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 3rem 4rem;
-            color: var(--navy-dark);
+            color: #FFFFFF;
+            border-right: 1px solid var(--tug-border);
         }
-
-        /* Subtle Light Gradient Vignette on Top-Left for crisp readability */
-        .auth-hero-side::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.7) 42%, rgba(255,255,255,0) 80%);
-            pointer-events: none;
-            z-index: 1;
+        .auth-aside-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(8px);
         }
-
-        .auth-hero-content {
-            position: relative;
-            z-index: 2;
-            max-width: 580px;
-        }
-
-        /* Brand Logo Top Left */
-        .brand-header-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.75rem;
-            text-decoration: none;
-            margin-bottom: 2.5rem;
-        }
-
-        .brand-logo-symbol {
-            width: 42px;
-            height: 42px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .brand-logo-text {
+        .auth-panel {
             display: flex;
             flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 32px 24px;
         }
-
-        .brand-title {
-            font-size: 1.65rem;
-            font-weight: 800;
-            color: var(--navy-dark);
-            line-height: 1.1;
-            letter-spacing: -0.02em;
+        .auth-box {
+            width: 100%;
+            max-width: 470px;
+            background: var(--tug-card);
+            border: 1px solid var(--tug-border);
+            border-radius: 18px;
+            padding: 28px;
+            box-shadow: var(--tug-shadow-card);
         }
-
-        .brand-title span {
-            color: var(--teal-accent);
+        .portal-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
         }
-
-        .brand-tagline {
+        .portal-opt {
+            padding: 10px 8px;
+            border-radius: 12px;
+            border: 1px solid var(--tug-border);
+            background: var(--tug-subtle);
+            color: var(--tug-muted);
+            text-align: center;
+            cursor: pointer;
+            font-family: inherit;
             font-size: 0.75rem;
             font-weight: 600;
-            color: var(--slate-600);
-            letter-spacing: 0.04em;
-            margin-top: 2px;
-        }
-
-        /* Large Headings */
-        .hero-main-title {
-            font-size: 2.55rem;
-            font-weight: 900;
-            color: var(--navy-dark);
-            line-height: 1.18;
-            margin-bottom: 1rem;
-            letter-spacing: -0.03em;
-        }
-
-        .hero-main-title span {
-            color: var(--teal-accent);
-        }
-
-        .hero-subtitle {
-            font-size: 1.05rem;
-            color: var(--slate-600);
-            line-height: 1.55;
-            margin-bottom: 2.25rem;
-            font-weight: 500;
-        }
-
-        /* Features List / Grid */
-        .hero-features-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1.5rem 1.75rem;
-            margin-top: 1rem;
-        }
-
-        .hero-features-stacked {
-            display: flex;
-            flex-direction: column;
-            gap: 1.25rem;
-            margin-top: 1rem;
-        }
-
-        .feature-pill-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.85rem;
-        }
-
-        .feature-icon-circle {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: #e6f7f2;
-            color: #00966d;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            box-shadow: 0 2px 8px rgba(0, 150, 109, 0.15);
-        }
-
-        .feature-icon-circle i {
-            font-size: 1.2rem;
-        }
-
-        .feature-text-block strong {
-            display: block;
-            font-size: 0.95rem;
-            font-weight: 800;
-            color: var(--navy-dark);
-            margin-bottom: 0.2rem;
-        }
-
-        .feature-text-block p {
-            font-size: 0.8rem;
-            color: var(--slate-600);
-            line-height: 1.4;
-        }
-
-        /* Explore More Badge Bottom Left */
-        .hero-explore-more {
-            position: relative;
-            z-index: 2;
-            margin-top: 3rem;
-            padding-bottom: 1rem;
-        }
-
-        .explore-badge-text {
-            font-family: 'Caveat', cursive;
-            font-size: 2.4rem;
-            font-weight: 700;
-            color: #ffffff;
-            line-height: 0.95;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.45);
-            display: inline-block;
-            transform: rotate(-4deg);
-        }
-
-        .explore-badge-text span {
-            font-size: 2.8rem;
-            display: block;
-            margin-left: 0.5rem;
-        }
-
-        /* ================= RIGHT FORM CARD SIDE ================= */
-        .auth-form-side {
-            flex: 0.95;
-            background: #f4fbf8;
-            position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 2.5rem 2rem;
-            overflow-y: auto;
-        }
-
-        /* Background Dotted Flight Path */
-        .auth-form-side::after {
-            content: '';
-            position: absolute;
-            bottom: 20px;
-            right: 25px;
-            width: 130px;
-            height: 100px;
-            background: radial-gradient(circle at 100% 100%, transparent 60px, rgba(0, 168, 132, 0.2) 61px, transparent 63px);
-            pointer-events: none;
-            opacity: 0.6;
-        }
-
-        .top-language-select {
-            position: absolute;
-            top: 2rem;
-            right: 2.5rem;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--slate-600);
-            cursor: pointer;
-            z-index: 10;
-        }
-
-        /* Pure White Floating Card */
-        .auth-card {
-            background: var(--white);
-            border-radius: var(--radius-xl);
-            width: 100%;
-            max-width: 480px;
-            padding: 2.5rem;
-            box-shadow: 0 20px 45px -10px rgba(15, 41, 66, 0.08);
-            position: relative;
-            z-index: 5;
-            animation: fadeInCard 0.25s ease-out;
-        }
-
-        @keyframes fadeInCard {
-            from { opacity: 0; transform: scale(0.98); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .card-brand-header {
-            text-align: center;
-            margin-bottom: 1.5rem;
-        }
-
-        .card-logo-center {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.6rem;
-            margin-bottom: 0.85rem;
-        }
-
-        .card-title {
-            font-size: 1.65rem;
-            font-weight: 900;
-            color: var(--navy-dark);
-            margin-bottom: 0.35rem;
-            letter-spacing: -0.02em;
-        }
-
-        .card-subtitle {
-            font-size: 0.85rem;
-            color: var(--slate-500);
-            font-weight: 500;
-        }
-
-        /* Form Controls */
-        .form-row-grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.85rem;
-        }
-
-        .input-group {
-            position: relative;
-            margin-bottom: 1rem;
-        }
-
-        .input-group label {
-            display: none;
-        }
-
-        .input-field-wrap {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-icon-left {
-            position: absolute;
-            left: 1rem;
-            color: var(--slate-400);
-            font-size: 1.15rem;
-            pointer-events: none;
-            transition: color 0.15s;
-        }
-
-        .auth-input {
-            width: 100%;
-            height: 48px;
-            padding: 0 2.75rem 0 2.85rem;
-            border: 1px solid var(--slate-200);
-            border-radius: var(--radius-md);
-            font-size: 0.9rem;
-            color: var(--navy-dark);
-            outline: none;
-            background: #ffffff;
-            transition: all 0.2s ease;
-        }
-
-        .auth-input::placeholder {
-            color: #94a3b8;
-            font-size: 0.875rem;
-        }
-
-        .auth-input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(0, 150, 109, 0.12);
-        }
-
-        .auth-input:focus ~ .input-icon-left {
-            color: var(--primary);
-        }
-
-        .input-icon-right {
-            position: absolute;
-            right: 0.85rem;
-            color: var(--slate-400);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.25rem;
-            font-size: 1.15rem;
-            user-select: none;
-        }
-
-        .input-icon-right:hover {
-            color: var(--navy-dark);
-        }
-
-        .input-hint-text {
-            font-size: 0.725rem;
-            color: var(--slate-500);
-            margin: 0.35rem 0 0.85rem 0.25rem;
-            line-height: 1.35;
-        }
-
-        /* Checkbox & Links Row */
-        .form-options-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 1.25rem;
-            font-size: 0.825rem;
-        }
-
-        .checkbox-label {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: var(--slate-600);
-            cursor: pointer;
-            font-weight: 500;
-        }
-
-        .checkbox-label input[type="checkbox"] {
-            accent-color: var(--primary);
-            width: 16px;
-            height: 16px;
-            cursor: pointer;
-        }
-
-        .link-text {
-            color: #0284c7;
-            text-decoration: none;
-            font-weight: 700;
-            transition: color 0.15s;
-        }
-
-        .link-text:hover {
-            text-decoration: underline;
-            color: #0369a1;
-        }
-
-        /* Primary Emerald Submit Button */
-        .btn-auth-submit {
-            width: 100%;
-            height: 50px;
-            background: var(--primary);
-            color: var(--white);
-            border: none;
-            border-radius: var(--radius-md);
-            font-size: 1rem;
-            font-weight: 800;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 12px rgba(0, 150, 109, 0.25);
-        }
-
-        .btn-auth-submit:hover {
-            background: var(--primary-hover);
-            box-shadow: 0 6px 16px rgba(0, 150, 109, 0.35);
-            transform: translateY(-1px);
-        }
-
-        /* OR Divider */
-        .or-divider {
-            display: flex;
-            align-items: center;
-            text-align: center;
-            margin: 1.35rem 0;
-            color: var(--slate-400);
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-        }
-
-        .or-divider::before, .or-divider::after {
-            content: '';
-            flex: 1;
-            border-bottom: 1px solid var(--slate-200);
-        }
-
-        .or-divider span {
-            padding: 0 0.85rem;
-        }
-
-        /* Social Auth Buttons Grid */
-        .social-buttons-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.85rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .btn-social {
-            height: 44px;
-            border: 1px solid var(--slate-200);
-            background: #ffffff;
-            border-radius: var(--radius-md);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            font-size: 0.785rem;
-            font-weight: 700;
-            color: var(--slate-700);
-            cursor: pointer;
+            gap: 4px;
             transition: all 0.15s ease;
         }
-
-        .btn-social:hover {
-            background: var(--slate-50);
-            border-color: var(--slate-400);
+        .portal-opt.active {
+            border-color: var(--tug-primary);
+            background: var(--tug-primary-soft);
+            color: var(--tug-primary);
         }
-
-        /* Bottom Switch Banner */
-        .auth-switch-banner {
-            text-align: center;
-            background: #f0fdf9;
-            border-radius: var(--radius-md);
-            padding: 0.85rem;
-            font-size: 0.85rem;
-            color: var(--slate-600);
-            font-weight: 600;
-        }
-
-        .btn-switch-action {
-            color: var(--primary);
-            font-weight: 800;
-            text-decoration: none;
-            cursor: pointer;
-            margin-left: 0.25rem;
-        }
-
-        .btn-switch-action:hover {
-            text-decoration: underline;
-        }
-
-        /* Alert Box */
-        .auth-alert-box {
-            display: none;
-            padding: 0.75rem 1rem;
-            border-radius: 8px;
-            font-size: 0.825rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            line-height: 1.4;
-        }
-
-        .auth-alert-box.error {
-            background: #fee2e2;
-            border: 1px solid #fca5a5;
-            color: #b91c1c;
-        }
-
-        .auth-alert-box.success {
-            background: #d1fae5;
-            border: 1px solid #6ee7b7;
-            color: #047857;
-        }
-
-        /* Quick Role Testing Pills (Discreet Dropdown/Toggle) */
-        .quick-role-strip {
-            margin-top: 1.25rem;
-            padding-top: 1rem;
-            border-top: 1px dashed var(--slate-200);
-            text-align: center;
-        }
-
-        .quick-role-title {
-            font-size: 0.7rem;
-            font-weight: 800;
-            color: var(--slate-400);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
-        }
-
-        .role-pills-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.35rem;
-            justify-content: center;
-        }
-
-        .pill-role-test {
-            font-size: 0.725rem;
-            font-weight: 700;
-            padding: 0.25rem 0.55rem;
-            border-radius: 9999px;
-            border: 1px solid var(--slate-200);
-            background: var(--slate-50);
-            color: var(--slate-600);
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-
-        .pill-role-test:hover {
-            border-color: var(--primary);
-            background: var(--primary-light);
-            color: var(--primary);
-        }
-
-        /* Role Switcher Tabs for Sign In */
-        .signin-role-toggle-group {
+        .tab-bar {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 0.5rem;
-            background: var(--slate-100);
+            gap: 6px;
             padding: 4px;
-            border-radius: var(--radius-md);
+            background: var(--tug-subtle);
+            border-radius: 11px;
+            border: 1px solid var(--tug-border);
+            margin-bottom: 18px;
         }
-
-        .btn-role-tab {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            padding: 0.55rem 0.65rem;
-            border: 1px solid transparent;
-            background: transparent;
-            color: var(--slate-600);
-            font-size: 0.8rem;
-            font-weight: 700;
+        .tab-btn {
+            padding: 8px;
+            border: none;
             border-radius: 8px;
+            background: transparent;
+            color: var(--tug-muted);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s ease;
         }
-
-        .btn-role-tab:hover {
-            color: var(--navy-dark);
+        .tab-btn.active {
+            background: var(--tug-card);
+            color: var(--tug-heading);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
         }
-
-        .btn-role-tab.active {
-            background: #ffffff;
-            color: var(--primary);
-            border-color: rgba(0, 150, 109, 0.2);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        .alert-msg {
+            display: none;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 14px;
         }
-
-        .btn-role-tab i {
-            font-size: 1.1rem;
+        .alert-msg.error { display: block; background: var(--tug-danger-soft); color: var(--tug-danger); }
+        .alert-msg.success { display: block; background: var(--tug-success-soft); color: var(--tug-success); }
+        @media (max-width: 900px) {
+            .auth-page { grid-template-columns: 1fr; }
+            .auth-aside { display: none; }
         }
-
-        /* Responsive Breakpoints */
-        @media (max-width: 1024px) {
-            .auth-hero-side {
-                display: none;
-            }
-            .auth-form-side {
-                flex: 1;
-                background: linear-gradient(135deg, #f0fdf9 0%, #e0f2fe 100%);
-            }
+        @media (max-width: 520px) {
+            .auth-panel { padding: 18px 12px; }
+            .auth-box { padding: 20px 16px; border-radius: 14px; }
+            #signup-form .tug-form-grid { grid-template-columns: 1fr !important; }
+            .portal-opt span { font-size: 0.68rem; }
         }
     </style>
 </head>
-<body>
-
-    <div class="auth-split-wrapper">
-        
-        <!-- ================= 1. LEFT HERO SIDE ================= -->
-        <div class="auth-hero-side">
-            <div class="auth-hero-content">
-                <!-- Brand Logo Top Left -->
-                <a href="index.html" class="brand-header-link">
-                    <div class="brand-logo-symbol">
-                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                            <path d="M20 38C20 38 33 24.5 33 15C33 7.82 27.18 2 20 2C12.82 2 7 7.82 7 15C7 24.5 20 38 20 38Z" fill="#00A884"/>
-                            <path d="M20 7L28 17H21L19 23L16 17H12L20 7Z" fill="#FFFFFF"/>
-                        </svg>
-                    </div>
-                    <div class="brand-logo-text">
-                        <div class="brand-title">Travel<span>Up</span></div>
-                        <div class="brand-tagline">Plan • Explore • Experience</div>
+<body class="tug-portal-body tug-dark-software">
+    <div class="auth-page">
+        <aside class="auth-aside">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+                <a href="index.html" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;">
+                    <img src="images/logo.png" alt="TravelUp Global" style="width:42px;height:42px;border-radius:12px;object-fit:cover;">
+                    <div>
+                        <div style="font-size:1.15rem;font-weight:800;letter-spacing:-0.02em;">TravelUp Global</div>
+                        <div style="font-size:0.72rem;opacity:0.8;text-transform:uppercase;letter-spacing:0.08em;">Unified Travel &amp; Operations OS</div>
                     </div>
                 </a>
+                <a href="index.html" class="tug-btn tug-btn-sm" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">
+                    <i class="material-icons" style="font-size:16px;">arrow_back</i> Storefront
+                </a>
+            </div>
 
-                <!-- Dynamic Heading (Toggles between Login & Signup) -->
-                <h1 class="hero-main-title" id="hero-title">
-                    Your Next <span>Adventure</span><br>Starts Here
+            <div style="max-width:500px;">
+                <span class="tug-badge" style="background:rgba(91,207,197,0.18);color:#5BCFC5;border-color:rgba(91,207,197,0.35);margin-bottom:14px;">
+                    PORTAL-ISOLATED ACCESS GATEWAY
+                </span>
+                <h1 style="font-size:2.1rem;font-weight:800;line-height:1.18;margin:0 0 14px;letter-spacing:-0.02em;">
+                    One Ecosystem. Dedicated Workspaces for Travelers, Partners &amp; Corporates.
                 </h1>
-
-                <p class="hero-subtitle" id="hero-subtitle">
-                    Discover amazing places, plan your perfect trip, and create unforgettable memories.
+                <p style="font-size:0.9rem;line-height:1.6;color:rgba(255,255,255,0.82);margin:0;">
+                    Role-isolated authentication backed by database-verified JWT sessions, bcryptjs hashing, and token-version invalidation.
                 </p>
+            </div>
 
-                <!-- Feature Badges: Login Mode (3 Items) -->
-                <div class="hero-features-stacked" id="features-login-mode">
-                    <div class="feature-pill-item">
-                        <div class="feature-icon-circle">
-                            <i class="material-icons">place</i>
-                        </div>
-                        <div class="feature-text-block">
-                            <strong>Smart Trip Planning</strong>
-                            <p>Find the best routes, transit & stay options</p>
-                        </div>
+            <div class="auth-aside-card">
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-size:0.78rem;">
+                    <div>
+                        <div style="font-weight:700;color:#5BCFC5;">Travelers</div>
+                        <div style="opacity:0.82;margin-top:3px;">QR vouchers, custom trips, split-bill tracker &amp; passport guard.</div>
                     </div>
-
-                    <div class="feature-pill-item">
-                        <div class="feature-icon-circle">
-                            <i class="material-icons">directions_bus</i>
-                        </div>
-                        <div class="feature-text-block">
-                            <strong>Multiple Transport Options</strong>
-                            <p>Bus, Train, Launch, Flight & more</p>
-                        </div>
+                    <div>
+                        <div style="font-weight:700;color:#5BCFC5;">Partners</div>
+                        <div style="opacity:0.82;margin-top:3px;">Fleet, stoppages, stage fares, rooms &amp; PNR boarding checks.</div>
                     </div>
-
-                    <div class="feature-pill-item">
-                        <div class="feature-icon-circle">
-                            <i class="material-icons">hotel</i>
-                        </div>
-                        <div class="feature-text-block">
-                            <strong>Handpicked Stays</strong>
-                            <p>Stay at the best hotels and accommodations</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Feature Badges: Signup Mode (2x2 Grid) -->
-                <div class="hero-features-grid" id="features-signup-mode" style="display: none;">
-                    <div class="feature-pill-item">
-                        <div class="feature-icon-circle">
-                            <i class="material-icons">explore</i>
-                        </div>
-                        <div class="feature-text-block">
-                            <strong>Plan Your Trips</strong>
-                            <p>Build your perfect itinerary with ease.</p>
-                        </div>
-                    </div>
-
-                    <div class="feature-pill-item">
-                        <div class="feature-icon-circle">
-                            <i class="material-icons">map</i>
-                        </div>
-                        <div class="feature-text-block">
-                            <strong>Discover Destinations</strong>
-                            <p>Explore top places, hidden gems and local experiences.</p>
-                        </div>
-                    </div>
-
-                    <div class="feature-pill-item">
-                        <div class="feature-icon-circle">
-                            <i class="material-icons">favorite</i>
-                        </div>
-                        <div class="feature-text-block">
-                            <strong>Save Your Favorites</strong>
-                            <p>Keep your dream places in one place.</p>
-                        </div>
-                    </div>
-
-                    <div class="feature-pill-item">
-                        <div class="feature-icon-circle">
-                            <i class="material-icons">groups</i>
-                        </div>
-                        <div class="feature-text-block">
-                            <strong>Get the Best Deals</strong>
-                            <p>Access exclusive offers and travel discounts.</p>
-                        </div>
+                    <div>
+                        <div style="font-weight:700;color:#5BCFC5;">Corporate B2B</div>
+                        <div style="opacity:0.82;margin-top:3px;">NBR 15% VAT + 5% AIT MICE quotations &amp; tax invoices.</div>
                     </div>
                 </div>
             </div>
+        </aside>
 
-            <!-- Explore More Handwritten Script Badge -->
-            <div class="hero-explore-more">
-                <div class="explore-badge-text">
-                    Explore
-                    <span>More</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- ================= 2. RIGHT FORM SIDE ================= -->
-        <div class="auth-form-side">
-            <!-- Top Language Selector -->
-            <div class="top-language-select">
-                <i class="material-icons" style="font-size: 1.15rem; color: var(--slate-400);">language</i>
-                <span>English</span>
-                <i class="material-icons" style="font-size: 1rem;">expand_more</i>
+        <main class="auth-panel">
+            <div style="width:100%;max-width:470px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <a href="index.html" style="font-size:0.82rem;color:var(--tug-muted);text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+                    <i class="material-icons" style="font-size:17px;">home</i> Back to Home
+                </a>
+                <button type="button" class="tug-icon-btn" onclick="toggleAuthTheme()" title="Switch Dark / Light Mode">
+                    <i class="material-icons" id="auth-theme-icon" style="font-size:18px;">light_mode</i>
+                </button>
             </div>
 
-            <!-- ================= VIEW A: SIGN IN (LOG IN) ================= -->
-            <div class="auth-card" id="card-signin-view">
-                <div class="card-brand-header">
-                    <div class="card-logo-center">
-                        <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
-                            <path d="M20 38C20 38 33 24.5 33 15C33 7.82 27.18 2 20 2C12.82 2 7 7.82 7 15C7 24.5 20 38 20 38Z" fill="#00A884"/>
-                            <path d="M20 7L28 17H21L19 23L16 17H12L20 7Z" fill="#FFFFFF"/>
-                        </svg>
-                        <div class="brand-title" style="font-size: 1.45rem;">Travel<span>Up</span></div>
-                    </div>
-                    <h2 class="card-title">Welcome Back</h2>
-                    <p class="card-subtitle">Log in to your account to continue your journey</p>
+            <div class="auth-box">
+                <div style="margin-bottom:18px;">
+                    <h2 style="margin:0 0 4px;font-size:1.3rem;font-weight:800;color:var(--tug-heading);" id="auth-heading">Sign In to Your Portal</h2>
+                    <p style="margin:0;font-size:0.8rem;color:var(--tug-muted);">Select your account workspace below to continue</p>
                 </div>
 
-                <div class="auth-alert-box" id="signin-alert"></div>
+                <div class="portal-selector" id="portal-selector">
+                    <button type="button" class="portal-opt active" data-portal="customer" onclick="selectPortal('customer')">
+                        <i class="material-icons" style="font-size:20px;">luggage</i>
+                        <span>Traveler</span>
+                    </button>
+                    <button type="button" class="portal-opt" data-portal="partner" onclick="selectPortal('partner')">
+                        <i class="material-icons" style="font-size:20px;">directions_bus</i>
+                        <span>Partner Hub</span>
+                    </button>
+                    <button type="button" class="portal-opt" data-portal="corporate" onclick="selectPortal('corporate')">
+                        <i class="material-icons" style="font-size:20px;">business_center</i>
+                        <span>Corporate B2B</span>
+                    </button>
+                </div>
 
-                <form id="form-signin" onsubmit="handleSignInSubmit(event)">
-                    <!-- Role / Portal Selector for Sign In -->
-                    <div style="margin-bottom: 1.15rem;">
-                        <label style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--navy-dark); margin-bottom: 0.45rem;">
-                            Log In As / Account Role:
-                        </label>
-                        <div class="signin-role-toggle-group">
-                            <button type="button" class="btn-role-tab active" id="tab-role-customer" onclick="selectSignInRole('customer')">
-                                <i class="material-icons">travel_explore</i>
-                                <span>Traveler & Tourist</span>
-                            </button>
-                            <button type="button" class="btn-role-tab" id="tab-role-staff" onclick="selectSignInRole('staff')">
-                                <i class="material-icons">admin_panel_settings</i>
-                                <span>Administrator</span>
-                            </button>
-                        </div>
-                        <div id="signin-role-note" style="margin-top: 0.45rem; font-size: 0.775rem; color: var(--slate-600); background: #f8fafc; padding: 0.45rem 0.75rem; border-radius: 8px; border: 1px solid var(--slate-200); display: flex; align-items: center; gap: 0.45rem;">
-                            <i class="material-icons" style="font-size: 16px; color: var(--primary);" id="signin-role-icon">travel_explore</i>
-                            <span id="signin-role-desc">Logging in as <strong>Traveler & Tourist</strong> — access personalized itinerary and trip planner.</span>
-                        </div>
+                <div class="tab-bar">
+                    <button type="button" class="tab-btn active" id="tab-signin" onclick="switchTab('signin')">Sign In</button>
+                    <button type="button" class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Create Account</button>
+                </div>
+
+                <div id="auth-alert" class="alert-msg"></div>
+
+                <!-- Sign In Form -->
+                <form id="signin-form" onsubmit="handleSignIn(event)">
+                    <div class="tug-field" style="margin-bottom:14px;">
+                        <label class="tug-label">Email Address or Phone</label>
+                        <input type="text" id="login-email" class="tug-input" required placeholder="you@example.com" autocomplete="username">
                     </div>
-
-                    <!-- Email or Phone -->
-                    <div class="input-group">
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left">mail_outline</i>
-                            <input type="text" id="signin-identifier" class="auth-input" required placeholder="Email or Phone Number" value="admin@travelupglobal.com">
-                        </div>
+                    <div class="tug-field" style="margin-bottom:10px;">
+                        <label class="tug-label">Password</label>
+                        <input type="password" id="login-password" class="tug-input" required placeholder="Enter your password" autocomplete="current-password">
                     </div>
-
-                    <!-- Password -->
-                    <div class="input-group">
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left">lock_outline</i>
-                            <input type="password" id="signin-password" class="auth-input" required placeholder="Password" value="admin123">
-                            <span class="input-icon-right" onclick="togglePasswordVisibility('signin-password', this)">
-                                <i class="material-icons">visibility_off</i>
-                            </span>
-                        </div>
+                    <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+                        <button type="button" onclick="openForgotModal()" style="background:none;border:none;color:var(--tug-primary);font-size:0.78rem;font-weight:600;cursor:pointer;padding:0;">
+                            Forgot password?
+                        </button>
                     </div>
-
-                    <!-- Remember me & Forgot password -->
-                    <div class="form-options-row">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="signin-remember" checked>
-                            <span>Remember me</span>
-                        </label>
-                        <a href="#" onclick="alert('Password reset link has been dispatched.'); return false;" class="link-text">Forgot password?</a>
-                    </div>
-
-                    <!-- Primary Emerald CTA Button -->
-                    <button type="submit" id="btn-signin-submit" class="btn-auth-submit">
-                        <span>Log In</span>
-                        <i class="material-icons" style="font-size: 1.15rem;">arrow_forward</i>
+                    <button type="submit" id="btn-signin" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
+                        Sign In to Workspace
                     </button>
                 </form>
 
-                <!-- OR Divider -->
-                <div class="or-divider">
-                    <span>OR</span>
-                </div>
-
-                <!-- Social Login Buttons -->
-                <div class="social-buttons-grid">
-                    <button type="button" class="btn-social" onclick="simulateSocialAuth('Google')">
-                        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                        <span>Continue with Google</span>
-                    </button>
-                    <button type="button" class="btn-social" onclick="simulateSocialAuth('Facebook')">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                        <span>Continue with Facebook</span>
-                    </button>
-                </div>
-
-                <!-- Bottom Switch to Signup -->
-                <div class="auth-switch-banner">
-                    Don't have an account? <span class="btn-switch-action" onclick="switchToMode('signup')">Sign Up ➔</span>
-                </div>
-
-                <!-- Quick Role Test Pills for testing internal roles -->
-                <div class="quick-role-strip">
-                    <div class="quick-role-title">1-Click Staff Role Test:</div>
-                    <div class="role-pills-row">
-                        <button type="button" class="pill-role-test" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd;" onclick="quickFillTraveler('user@travelupglobal.com', 'admin123')">🧳 Traveler & Tourist</button>
-                        <button type="button" class="pill-role-test" onclick="quickFillAndLogin('admin@travelupglobal.com', 'admin123')">👑 Super Admin</button>
-                        <button type="button" class="pill-role-test" onclick="quickFillAndLogin('papelali809@gmail.com', 'admin123')">👑 Tanvir Parvaj</button>
-                        <button type="button" class="pill-role-test" onclick="quickFillAndLogin('tanvir.test@travelupglobal.com', 'admin123')">👑 Tanvir (Test)</button>
-                        <button type="button" class="pill-role-test" onclick="quickFillAndLogin('uploader@travelupglobal.com', 'admin123')">📦 Product Uploader</button>
-                        <button type="button" class="pill-role-test" onclick="quickFillAndLogin('manager@travelupglobal.com', 'admin123')">📋 Operations Manager</button>
-                        <button type="button" class="pill-role-test" onclick="quickFillAndLogin('finance@travelupglobal.com', 'admin123')">💳 Finance Officer</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ================= VIEW B: CREATE ACCOUNT (SIGN UP) ================= -->
-            <div class="auth-card" id="card-signup-view" style="display: none;">
-                <div class="card-brand-header">
-                    <div class="card-logo-center">
-                        <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
-                            <path d="M20 38C20 38 33 24.5 33 15C33 7.82 27.18 2 20 2C12.82 2 7 7.82 7 15C7 24.5 20 38 20 38Z" fill="#00A884"/>
-                            <path d="M20 7L28 17H21L19 23L16 17H12L20 7Z" fill="#FFFFFF"/>
-                        </svg>
-                        <div class="brand-title" style="font-size: 1.45rem;">Travel<span>Up</span></div>
-                    </div>
-                    <h2 class="card-title">Create Your Account</h2>
-                    <p class="card-subtitle">It's quick and easy. Join us and start exploring!</p>
-                </div>
-
-                <div class="auth-alert-box" id="signup-alert"></div>
-
-                <form id="form-signup" onsubmit="handleSignUpSubmit(event)">
-                    <!-- Row 1: Full Name & Email -->
-                    <div class="form-row-grid-2">
-                        <div class="input-group">
-                            <div class="input-field-wrap">
-                                <i class="material-icons input-icon-left">person_outline</i>
-                                <input type="text" id="signup-name" class="auth-input" required placeholder="Full Name" style="padding-left: 2.6rem;">
-                            </div>
+                <!-- Create Account Form -->
+                <form id="signup-form" style="display:none;" onsubmit="handleSignUp(event)">
+                    <div class="tug-form-grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                        <div class="tug-field">
+                            <label class="tug-label">Full Name</label>
+                            <input type="text" id="reg-name" class="tug-input" required placeholder="Your full name">
                         </div>
-
-                        <div class="input-group">
-                            <div class="input-field-wrap">
-                                <i class="material-icons input-icon-left">mail_outline</i>
-                                <input type="email" id="signup-email" class="auth-input" required placeholder="Email Address" style="padding-left: 2.6rem;">
-                            </div>
+                        <div class="tug-field">
+                            <label class="tug-label">Phone Number</label>
+                            <input type="tel" id="reg-phone" class="tug-input" placeholder="+880 17XX-XXXXXX">
                         </div>
                     </div>
-
-                    <!-- Phone Number -->
-                    <div class="input-group">
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left">phone</i>
-                            <input type="tel" id="signup-phone" class="auth-input" required placeholder="Phone Number (e.g. 017xxxxxxxx)">
-                        </div>
+                    <div class="tug-field" style="margin-bottom:12px;">
+                        <label class="tug-label">Email Address</label>
+                        <input type="email" id="reg-email" class="tug-input" required placeholder="name@company.com">
                     </div>
-
-                    <!-- Password -->
-                    <div class="input-group" style="margin-bottom: 0.25rem;">
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left">lock_outline</i>
-                            <input type="password" id="signup-password" class="auth-input" required minlength="8" placeholder="Password">
-                            <span class="input-icon-right" onclick="togglePasswordVisibility('signup-password', this)">
-                                <i class="material-icons">visibility_off</i>
-                            </span>
-                        </div>
+                    <div class="tug-field" id="reg-org-wrap" style="margin-bottom:12px;display:none;">
+                        <label class="tug-label" id="reg-org-label">Operator / Company Name</label>
+                        <input type="text" id="reg-org" class="tug-input" placeholder="e.g., Ena Transport / TechInnovators Ltd.">
                     </div>
-                    <div class="input-hint-text">Use at least 8 characters with a mix of letters and numbers.</div>
-
-                    <!-- Confirm Password -->
-                    <div class="input-group">
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left">lock_outline</i>
-                            <input type="password" id="signup-confirm-password" class="auth-input" required minlength="8" placeholder="Confirm Password">
-                            <span class="input-icon-right" onclick="togglePasswordVisibility('signup-confirm-password', this)">
-                                <i class="material-icons">visibility_off</i>
-                            </span>
-                        </div>
+                    <div class="tug-field" style="margin-bottom:14px;">
+                        <label class="tug-label">Strong Password</label>
+                        <input type="password" id="reg-password" class="tug-input" required minlength="8" placeholder="Min 8 chars: Uppercase, Lowercase & Number">
+                        <small style="font-size:0.7rem;color:var(--tug-muted);">Must include uppercase, lowercase letters, and at least one number.</small>
                     </div>
-
-                    <!-- Account Role Selection (Two distinct roles: Traveler & Tourist vs Administrator) -->
-                    <div class="input-group" style="margin-bottom: 1rem;">
-                        <label style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--navy-dark); margin-bottom: 0.45rem;">
-                            Account Role / Type <span style="color: #ef4444;">*</span>
-                        </label>
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left" style="color: var(--primary);">badge</i>
-                            <select id="signup-role" class="auth-input" style="cursor: pointer; appearance: none; font-weight: 600; padding-left: 2.75rem;" onchange="handleRoleSelectionChange(this.value)">
-                                <option value="customer" selected>Traveler & Tourist</option>
-                                <option value="admin">Administrator / Organization Staff</option>
-                            </select>
-                            <span class="input-icon-right" style="pointer-events: none;">
-                                <i class="material-icons">expand_more</i>
-                            </span>
-                        </div>
-                        <div id="role-description-hint" class="input-hint-text" style="color: var(--primary); font-weight: 600; margin: 0.4rem 0 0.4rem 0.25rem;">
-                            ✓ Plan trips, search connecting transit routes, and book tour packages.
-                        </div>
-                    </div>
-
-                    <!-- Staff / Admin Authorization Code (Revealed when Admin is chosen) -->
-                    <div id="staff-auth-code-container" style="display: none; margin-bottom: 1.25rem; background: #f0fdf4; border: 1.5px dashed var(--primary); border-radius: 12px; padding: 1.15rem; animation: fadeIn 0.3s ease;">
-                        <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; font-weight: 700; color: var(--navy-dark); margin-bottom: 0.45rem;">
-                            <span>🔑 Admin Authorization / Reference Code <span style="color: #ef4444;">*</span></span>
-                            <span style="font-size: 0.72rem; color: var(--primary); font-weight: 700;">Required for Admins</span>
-                        </label>
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left" style="color: var(--primary);">verified_user</i>
-                            <input type="text" id="signup-staff-code" class="auth-input" style="padding-left: 2.75rem; text-transform: uppercase; font-family: monospace; letter-spacing: 2.5px; font-weight: 800; font-size: 1.05rem;" placeholder="e.g. ADM-8K2P">
-                        </div>
-                        <div style="font-size: 0.75rem; color: #475569; line-height: 1.45; margin-top: 0.5rem;">
-                            🛡️ <strong>সিকিউরিটি নোটিশ:</strong> প্রতিষ্ঠানের বিদ্যমান অ্যাডমিনিস্ট্রেটরের প্রোফাইল থেকে প্রাপ্ত সক্রিয় রেফারেন্স কোড দিন। অনুমতিবিহীন বা মেয়াদোত্তীর্ণ কোডে অ্যাডমিন অ্যাকাউন্ট খোলা সম্ভব নয়।
-                        </div>
-                    </div>
-
-                    <!-- Country Picker -->
-                    <div class="input-group">
-                        <div class="input-field-wrap">
-                            <i class="material-icons input-icon-left">place</i>
-                            <select id="signup-country" class="auth-input" style="cursor: pointer; appearance: none;">
-                                <option value="Bangladesh" selected>Bangladesh</option>
-                                <option value="India">India</option>
-                                <option value="Nepal">Nepal</option>
-                                <option value="Thailand">Thailand</option>
-                                <option value="Malaysia">Malaysia</option>
-                                <option value="Singapore">Singapore</option>
-                                <option value="United Arab Emirates">United Arab Emirates</option>
-                            </select>
-                            <span class="input-icon-right" style="pointer-events: none;">
-                                <i class="material-icons">expand_more</i>
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Agreement Checkbox -->
-                    <div class="form-options-row" style="margin-bottom: 1.25rem;">
-                        <label class="checkbox-label" style="font-size: 0.8rem; line-height: 1.4;">
-                            <input type="checkbox" id="signup-terms" required checked>
-                            <span>I agree to the <a href="#" class="link-text">Terms & Conditions</a> and <a href="#" class="link-text">Privacy Policy</a></span>
-                        </label>
-                    </div>
-
-                    <!-- Primary Emerald CTA Button -->
-                    <button type="submit" id="btn-signup-submit" class="btn-auth-submit">
-                        <span>Create Account</span>
-                        <i class="material-icons" style="font-size: 1.15rem;">arrow_forward</i>
+                    <button type="submit" id="btn-signup" class="tug-btn tug-btn-primary" style="width:100%;padding:11px;">
+                        Create Account
                     </button>
                 </form>
 
-                <!-- OR Divider -->
-                <div class="or-divider">
-                    <span>OR</span>
+                <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--tug-border);display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;color:var(--tug-muted);">
+                    <span>Internal Operations Team?</span>
+                    <a href="staff-login.html" style="color:var(--tug-primary);font-weight:700;text-decoration:none;">Staff Gate &rarr;</a>
                 </div>
-
-                <!-- Social Login Buttons -->
-                <div class="social-buttons-grid">
-                    <button type="button" class="btn-social" onclick="simulateSocialAuth('Google')">
-                        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                        <span>Continue with Google</span>
+                <div id="static-demo-wrap" style="display:none;margin-top:12px;">
+                    <button type="button" onclick="openStaticPortalDemo()" class="tug-btn" style="width:100%;font-size:0.78rem;">
+                        <i class="material-icons" style="font-size:16px;">visibility</i> Open Static Showcase Demo (Selected Portal)
                     </button>
-                    <button type="button" class="btn-social" onclick="simulateSocialAuth('Facebook')">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                        <span>Continue with Facebook</span>
-                    </button>
-                </div>
-
-                <!-- Bottom Switch to Signin -->
-                <div style="text-align: center; font-size: 0.85rem; color: var(--slate-600); font-weight: 600;">
-                    Already have an account? <span class="btn-switch-action" onclick="switchToMode('signin')">Log In ➔</span>
                 </div>
             </div>
+        </main>
+    </div>
 
+    <!-- Forgot Password OTP Modal -->
+    <div id="forgot-modal" class="tug-modal-backdrop" onclick="if(event.target===this) closeForgotModal()">
+        <div class="tug-modal" style="max-width:440px;">
+            <div class="tug-card-head">
+                <h3 class="tug-card-title"><i class="material-icons">lock_reset</i> Password Recovery</h3>
+                <button type="button" class="tug-icon-btn" onclick="closeForgotModal()"><i class="material-icons">close</i></button>
+            </div>
+            <div id="forgot-alert" class="alert-msg"></div>
+            <form id="forgot-req-form" onsubmit="handleRequestOtp(event)">
+                <div class="tug-field" style="margin-bottom:14px;">
+                    <label class="tug-label">Registered Email</label>
+                    <input type="email" id="fp-email" class="tug-input" required placeholder="you@example.com">
+                </div>
+                <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;">Request 6-Digit OTP</button>
+            </form>
+            <form id="forgot-reset-form" style="display:none;margin-top:14px;" onsubmit="handleResetPassword(event)">
+                <div class="tug-field" style="margin-bottom:12px;">
+                    <label class="tug-label">6-Digit OTP</label>
+                    <input type="text" id="fp-otp" class="tug-input" required pattern="\d{6}" maxlength="6" placeholder="123456">
+                </div>
+                <div class="tug-field" style="margin-bottom:14px;">
+                    <label class="tug-label">New Strong Password</label>
+                    <input type="password" id="fp-new-pw" class="tug-input" required minlength="8" placeholder="Min 8 chars, upper, lower, digit">
+                </div>
+                <button type="submit" class="tug-btn tug-btn-primary" style="width:100%;">Reset Password</button>
+            </form>
         </div>
     </div>
 
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
     <script>
-        // Dynamic API Base URL for seamless local, live server, and file:// execution
-        const isStaticHost = window.location.hostname.includes('github.io');
-        const API_BASE = (window.location.protocol === 'file:' || (window.location.port !== '5000' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')))
-            ? 'http://localhost:5000'
-            : '';
+        let selectedPortal = 'customer';
 
-        let currentMode = 'signin';
+        function applyTheme(t) {
+            const theme = t === 'light' ? 'light' : 'dark';
+            localStorage.setItem('travelup_portal_theme', theme);
+            document.documentElement.dataset.theme = theme;
+            document.body.classList.remove('tug-dark-software', 'tug-light-software');
+            document.body.classList.add(theme === 'light' ? 'tug-light-software' : 'tug-dark-software', 'tug-portal-body');
+            const ic = document.getElementById('auth-theme-icon');
+            if (ic) ic.textContent = theme === 'light' ? 'dark_mode' : 'light_mode';
+        }
+        function toggleAuthTheme() {
+            applyTheme((localStorage.getItem('travelup_portal_theme') || 'dark') === 'light' ? 'dark' : 'light');
+        }
 
-        // Check URL Query param ?mode=signup or ?mode=signin or ?portal=1
-        document.addEventListener('DOMContentLoaded', () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            const mode = urlParams.get('mode');
-            const isPortal = urlParams.get('portal') === '1' || urlParams.get('role') === 'staff' || urlParams.get('redirect') === 'admin.html';
-            const error = urlParams.get('error');
+        function showAlert(msg, type = 'error', target = 'auth-alert') {
+            const el = document.getElementById(target);
+            if (!el) return;
+            el.textContent = msg;
+            el.className = `alert-msg ${type}`;
+        }
+        function clearAlert(target = 'auth-alert') {
+            const el = document.getElementById(target);
+            if (el) { el.className = 'alert-msg'; el.textContent = ''; }
+        }
 
-            if (mode === 'signup') {
-                switchToMode('signup');
+        function selectPortal(portal) {
+            selectedPortal = portal;
+            document.querySelectorAll('.portal-opt').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.portal === portal);
+            });
+            const orgWrap = document.getElementById('reg-org-wrap');
+            const orgInput = document.getElementById('reg-org');
+            const orgLabel = document.getElementById('reg-org-label');
+            if (portal === 'partner') {
+                orgWrap.style.display = 'flex';
+                orgInput.required = true;
+                orgLabel.textContent = 'Transport / Hotel / Tour Operator Name';
+            } else if (portal === 'corporate') {
+                orgWrap.style.display = 'flex';
+                orgInput.required = true;
+                orgLabel.textContent = 'Corporate Company Name';
             } else {
-                switchToMode('signin');
+                orgWrap.style.display = 'none';
+                orgInput.required = false;
             }
+            clearAlert();
+        }
 
-            if (isPortal) {
-                selectSignInRole('staff');
+        function switchTab(tab) {
+            const isSignIn = tab === 'signin';
+            document.getElementById('tab-signin').classList.toggle('active', isSignIn);
+            document.getElementById('tab-signup').classList.toggle('active', !isSignIn);
+            document.getElementById('signin-form').style.display = isSignIn ? 'block' : 'none';
+            document.getElementById('signup-form').style.display = isSignIn ? 'none' : 'block';
+            document.getElementById('auth-heading').textContent = isSignIn ? 'Sign In to Your Portal' : 'Create a New Account';
+            clearAlert();
+        }
+
+        async function handleSignIn(e) {
+            e.preventDefault();
+            clearAlert();
+            const btn = document.getElementById('btn-signin');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Verifying session...';
+
+            try {
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+                const res = await API.login(email, password, selectedPortal);
+                Auth.setUser(res.user, res.token);
+                showAlert('Signed in! Redirecting to your portal...', 'success');
+                setTimeout(() => {
+                    window.location.href = Auth.getPortalUrl(res.user.role);
+                }, 450);
+            } catch (err) {
+                showAlert(err.message || 'Authentication failed.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
             }
+        }
 
-            if (error === 'staff_required') {
-                const alertBox = document.getElementById('signin-alert');
-                if (alertBox) {
-                    alertBox.className = 'auth-alert-box error';
-                    alertBox.textContent = 'Administrator or staff credentials required to access the Admin Portal. Please sign in below.';
-                    alertBox.style.display = 'block';
-                }
+        async function handleSignUp(e) {
+            e.preventDefault();
+            clearAlert();
+            const btn = document.getElementById('btn-signup');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Creating account...';
+
+            try {
+                const roleMap = {
+                    customer: 'customer',
+                    partner: 'operator_owner',
+                    corporate: 'corporate_admin'
+                };
+                const payload = {
+                    name: document.getElementById('reg-name').value.trim(),
+                    phone: document.getElementById('reg-phone').value.trim(),
+                    email: document.getElementById('reg-email').value.trim(),
+                    password: document.getElementById('reg-password').value,
+                    organization: document.getElementById('reg-org').value.trim() || null,
+                    role: roleMap[selectedPortal] || 'customer'
+                };
+                const res = await API.register(payload);
+                Auth.setUser(res.user, res.token);
+                showAlert('Account created! Entering workspace...', 'success');
+                setTimeout(() => {
+                    window.location.href = Auth.getPortalUrl(res.user.role);
+                }, 500);
+            } catch (err) {
+                showAlert(err.message || 'Registration failed.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+
+        function openForgotModal() {
+            clearAlert('forgot-alert');
+            document.getElementById('forgot-req-form').style.display = 'block';
+            document.getElementById('forgot-reset-form').style.display = 'none';
+            document.getElementById('forgot-modal').classList.add('open');
+        }
+        function closeForgotModal() {
+            document.getElementById('forgot-modal').classList.remove('open');
+        }
+        async function handleRequestOtp(e) {
+            e.preventDefault();
+            try {
+                const email = document.getElementById('fp-email').value.trim();
+                const res = await API.forgotPassword(email);
+                showAlert(res.message, 'success', 'forgot-alert');
+                document.getElementById('forgot-req-form').style.display = 'none';
+                document.getElementById('forgot-reset-form').style.display = 'block';
+            } catch (err) {
+                showAlert(err.message, 'error', 'forgot-alert');
+            }
+        }
+        async function handleResetPassword(e) {
+            e.preventDefault();
+            try {
+                const email = document.getElementById('fp-email').value.trim();
+                const otp = document.getElementById('fp-otp').value.trim();
+                const newPw = document.getElementById('fp-new-pw').value;
+                const res = await API.resetPassword(email, otp, newPw);
+                showAlert(res.message, 'success', 'forgot-alert');
+                setTimeout(closeForgotModal, 1400);
+            } catch (err) {
+                showAlert(err.message, 'error', 'forgot-alert');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme(localStorage.getItem('travelup_portal_theme') || 'dark');
+            const params = new URLSearchParams(window.location.search);
+            const p = params.get('portal');
+            if (p && ['customer', 'partner', 'corporate'].includes(p)) selectPortal(p);
+            if (params.get('mode') === 'signup') switchTab('signup');
+            if (params.get('error') === 'role') showAlert('Your account does not have permission for that workspace.');
+            if (window.API && API.isOfflinePreviewMode()) {
+                const dw = document.getElementById('static-demo-wrap');
+                if (dw) dw.style.display = 'block';
             }
         });
 
-        // Toggle between Sign In and Sign Up views
-        function switchToMode(mode) {
-            currentMode = mode;
-            const heroTitle = document.getElementById('hero-title');
-            const heroSubtitle = document.getElementById('hero-subtitle');
-            const featLogin = document.getElementById('features-login-mode');
-            const featSignup = document.getElementById('features-signup-mode');
-            const cardSignin = document.getElementById('card-signin-view');
-            const cardSignup = document.getElementById('card-signup-view');
-
-            if (mode === 'signup') {
-                heroTitle.innerHTML = 'Join <span>TravelUp</span> and<br>Start Your Journey';
-                heroSubtitle.textContent = 'Create your account to plan trips, discover amazing destinations, and make unforgettable memories.';
-                featLogin.style.display = 'none';
-                featSignup.style.display = 'grid';
-                cardSignin.style.display = 'none';
-                cardSignup.style.display = 'block';
-                document.title = 'TravelUp — Create Your Account';
-            } else {
-                heroTitle.innerHTML = 'Your Next <span>Adventure</span><br>Starts Here';
-                heroSubtitle.textContent = 'Discover amazing places, plan your perfect trip, and create unforgettable memories.';
-                featLogin.style.display = 'flex';
-                featSignup.style.display = 'none';
-                cardSignin.style.display = 'block';
-                cardSignup.style.display = 'none';
-                document.title = 'TravelUp — Sign In';
-            }
-        }
-
-        // Toggle password visibility
-        function togglePasswordVisibility(inputId, toggleIcon) {
-            const input = document.getElementById(inputId);
-            const icon = toggleIcon.querySelector('i');
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.textContent = 'visibility';
-            } else {
-                input.type = 'password';
-                icon.textContent = 'visibility_off';
-            }
-        }
-
-        // Role Selection Helper for Sign In Mode
-        let currentSignInRoleType = 'customer';
-        function selectSignInRole(type) {
-            currentSignInRoleType = type;
-            const tabCust = document.getElementById('tab-role-customer');
-            const tabStaff = document.getElementById('tab-role-staff');
-            const desc = document.getElementById('signin-role-desc');
-            const icon = document.getElementById('signin-role-icon');
-
-            if (type === 'staff') {
-                if (tabCust) tabCust.classList.remove('active');
-                if (tabStaff) tabStaff.classList.add('active');
-                if (desc) desc.innerHTML = 'Logging in as <strong>Administrator</strong> — directs you to the Operations & Admin Portal with full controls.';
-                if (icon) {
-                    icon.textContent = 'admin_panel_settings';
-                    icon.style.color = '#0284c7';
-                }
-            } else {
-                if (tabStaff) tabStaff.classList.remove('active');
-                if (tabCust) tabCust.classList.add('active');
-                if (desc) desc.innerHTML = 'Logging in as <strong>Traveler & Tourist</strong> — routes to your personal travel dashboard & trip planner.';
-                if (icon) {
-                    icon.textContent = 'travel_explore';
-                    icon.style.color = '#00966d';
-                }
-            }
-        }
-
-        // Live Role Description for Sign Up Mode (Two distinct roles: Traveler & Tourist vs Administrator)
-        const ROLE_HINTS = {
-            customer: '✓ Personal travel account: Search transit routes, customize itineraries & book tour packages.',
-            admin: '✓ Administrator account: Full management over portal operations, transit fleet, and bookings.'
-        };
-
-        function handleRoleSelectionChange(role) {
-            const hintEl = document.getElementById('role-description-hint');
-            if (hintEl && ROLE_HINTS[role]) {
-                hintEl.textContent = ROLE_HINTS[role];
-            }
-
-            const authContainer = document.getElementById('staff-auth-code-container');
-            const authInput = document.getElementById('signup-staff-code');
-            if (authContainer) {
-                if (role === 'admin') {
-                    authContainer.style.display = 'block';
-                    if (authInput) authInput.setAttribute('required', 'true');
-                } else {
-                    authContainer.style.display = 'none';
-                    if (authInput) {
-                        authInput.removeAttribute('required');
-                        authInput.value = '';
-                    }
-                }
-            }
-        }
-
-        // 1-Click Quick Fill & Login
-        function quickFillAndLogin(identifier, pass) {
-            selectSignInRole('staff');
-            document.getElementById('signin-identifier').value = identifier;
-            document.getElementById('signin-password').value = pass;
-            handleSignInSubmit();
-        }
-
-        function quickFillTraveler(identifier, pass) {
-            selectSignInRole('customer');
-            document.getElementById('signin-identifier').value = identifier;
-            document.getElementById('signin-password').value = pass;
-            handleSignInSubmit();
-        }
-
-        // Helper: Execute live preview login when running on GitHub Pages
-        function executePreviewLogin(identifier, password) {
-            const emailLower = (identifier || '').toLowerCase();
-            const isAdminEmail = emailLower.includes('admin') || emailLower.includes('tanvir') || emailLower === 'papelali809@gmail.com';
-            
-            let role = 'customer';
-            let name = identifier.split('@')[0] || 'Traveler';
-            let organization = 'TravelUp Global';
-
-            if (isAdminEmail) {
-                role = 'admin';
-                name = 'Tanvir Parvaj (Admin)';
-                organization = 'TravelUp Global Master';
-            } else if (emailLower.includes('manager')) {
-                role = 'manager';
-                name = 'Operations Manager';
-                organization = 'Green Line Paribahan';
-            } else if (emailLower.includes('uploader')) {
-                role = 'uploader';
-                name = 'Product Uploader';
-                organization = 'Hanif Enterprise';
-            } else if (emailLower.includes('finance') || emailLower.includes('accountant')) {
-                role = 'accountant';
-                name = 'Finance Officer';
-                organization = 'TravelUp Accounts';
-            } else if (emailLower.includes('staff')) {
-                role = 'admin';
-                name = 'Staff Admin';
-            }
-
-            const previewUser = {
-                id: 9999,
-                name: name,
-                email: identifier,
-                role: role,
-                organization: organization,
-                phone: '01700000000',
-                avatar_url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'
+        function openStaticPortalDemo() {
+            const urlMap = {
+                customer: 'traveler-portal.html?preview=demo',
+                partner: 'partner-portal.html?preview=demo',
+                corporate: 'corporate-portal.html?preview=demo'
             };
-
-            const previewToken = 'preview_jwt_token_' + Date.now();
-            completeLoginSuccess(previewUser, previewToken, true);
-        }
-
-        function completeLoginSuccess(user, token, isPreview = false) {
-            const alertBox = document.getElementById('signin-alert');
-            const submitBtn = document.getElementById('btn-signin-submit');
-
-            const emailLower = (user.email || '').toLowerCase();
-            const isAdminEmail = emailLower.includes('admin') || emailLower.includes('tanvir') || emailLower === 'papelali809@gmail.com';
-            if (isAdminEmail) {
-                user.role = 'admin';
-            }
-
-            const userRole = (user.role || '').toLowerCase();
-            const allowedStaffRoles = ['admin', 'superadmin', 'manager', 'accountant', 'support', 'moderator', 'uploader'];
-            const isStaff = allowedStaffRoles.includes(userRole);
-
-            // 🔒 STRICT PORTAL & ROLE VALIDATION
-            // Case 1: If user selected 'customer' (Traveler) tab, but account is staff/admin -> BLOCK!
-            if (currentSignInRoleType === 'customer' && isStaff) {
-                alertBox.className = 'auth-alert-box error';
-                alertBox.innerHTML = '❌ <strong>ভুল পোর্টাল:</strong> এটি একটি অ্যাডমিনিস্ট্রেটর/স্টাফ অ্যাকাউন্ট। ট্রাভেলার হিসেবে লগইন করতে পারবেন না। অনুগ্রহ করে উপরে <strong>"Administrator"</strong> ট্যাব নির্বাচন করে লগইন করুন।';
-                alertBox.style.display = 'block';
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>Log In</span> <i class="material-icons">arrow_forward</i>`;
-                return;
-            }
-
-            // Case 2: If user selected 'staff' (Administrator) tab, but account is customer/traveler -> BLOCK!
-            if (currentSignInRoleType === 'staff' && !isStaff) {
-                alertBox.className = 'auth-alert-box error';
-                alertBox.innerHTML = '❌ <strong>প্রবেশ নিষেধ:</strong> এটি একটি সাধারণ ট্রাভেলার অ্যাকাউন্ট। অ্যাডমিনিস্ট্রেটর প্যানেলে প্রবেশের অনুমতি নেই। অনুগ্রহ করে উপরে <strong>"Traveler & Tourist"</strong> ট্যাব নির্বাচন করুন।';
-                alertBox.style.display = 'block';
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>Log In</span> <i class="material-icons">arrow_forward</i>`;
-                return;
-            }
-
-            // Valid matching login:
-            localStorage.setItem('travelup_token', token);
-            localStorage.setItem('travelup_user', JSON.stringify(user));
-
-            alertBox.className = 'auth-alert-box success';
-            alertBox.innerHTML = `${isPreview ? '✨ <strong>Live Preview Demo:</strong> ' : ''}Welcome back, ${user.name}! Redirecting...`;
-            alertBox.style.display = 'block';
-
-            if (isStaff) {
-                localStorage.setItem('travelup_admin_token', token);
-                localStorage.setItem('travelup_admin_user', JSON.stringify(user));
-                setTimeout(() => {
-                    window.location.href = 'admin.html';
-                }, 400);
-            } else {
-                setTimeout(() => {
-                    window.location.href = 'index.html';
-                }, 400);
-            }
-        }
-
-        // Handle Sign In (Log In)
-        async function handleSignInSubmit(e) {
-            if (e && e.preventDefault) e.preventDefault();
-
-            const identifier = document.getElementById('signin-identifier').value.trim();
-            const password = document.getElementById('signin-password').value;
-            const alertBox = document.getElementById('signin-alert');
-            const submitBtn = document.getElementById('btn-signin-submit');
-
-            alertBox.style.display = 'none';
-
-            if (!identifier || !password) {
-                alertBox.className = 'auth-alert-box error';
-                alertBox.textContent = 'Please enter your email/phone and password.';
-                alertBox.style.display = 'block';
-                return;
-            }
-
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = `<span>Verifying...</span> <i class="material-icons" style="animation: spin 1s linear infinite;">refresh</i>`;
-
-            // If running on static preview hosting (GitHub Pages), execute instant preview login
-            if (isStaticHost) {
-                setTimeout(() => {
-                    executePreviewLogin(identifier, password);
-                }, 350);
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_BASE}/api/auth/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: identifier, password, portal: currentSignInRoleType })
-                });
-
-                const contentType = res.headers.get('content-type') || '';
-                if (!contentType.includes('application/json')) {
-                    executePreviewLogin(identifier, password);
-                    return;
-                }
-
-                const data = await res.json();
-
-                if (!res.ok || !data.success) {
-                    alertBox.className = 'auth-alert-box error';
-                    alertBox.textContent = data.message || 'Invalid email/phone or password.';
-                    alertBox.style.display = 'block';
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = `<span>Log In</span> <i class="material-icons">arrow_forward</i>`;
-                    return;
-                }
-
-                completeLoginSuccess(data.user, data.token);
-            } catch (err) {
-                if (window.location.protocol === 'https:' || isStaticHost) {
-                    executePreviewLogin(identifier, password);
-                    return;
-                }
-
-                alertBox.className = 'auth-alert-box error';
-                const isFetchError = err.message && (err.message.includes('fetch') || err.message.includes('NetworkError') || err.name === 'TypeError');
-                if (isFetchError) {
-                    alertBox.innerHTML = `⚠️ <strong>সার্ভার সংযোগ বিচ্ছিন্ন (Server Offline):</strong> ব্যাকএন্ড সার্ভার চালু নেই। অনুগ্রহ করে প্রজেক্ট ফোল্ডারের <code>start.bat</code> ফাইলে ডাবল ক্লিক করুন অথবা টার্মিনালে <code>node server/server.js</code> রান করুন।`;
-                } else {
-                    alertBox.textContent = err.message || 'Unable to connect to server. Please try again.';
-                }
-                alertBox.style.display = 'block';
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>Log In</span> <i class="material-icons">arrow_forward</i>`;
-            }
-        }
-
-        function completeSignUpSuccess(user, token, isPreview = false) {
-            const alertBox = document.getElementById('signup-alert');
-            alertBox.className = 'auth-alert-box success';
-            alertBox.innerHTML = `${isPreview ? '✨ <strong>Live Preview Demo:</strong> ' : ''}Account created successfully! Signing you in...`;
-            alertBox.style.display = 'block';
-
-            localStorage.setItem('travelup_token', token);
-            localStorage.setItem('travelup_user', JSON.stringify(user));
-
-            const isStaff = ['admin', 'manager', 'accountant', 'support', 'moderator', 'uploader'].includes(user.role);
-            if (isStaff) {
-                localStorage.setItem('travelup_admin_token', token);
-                localStorage.setItem('travelup_admin_user', JSON.stringify(user));
-                setTimeout(() => {
-                    window.location.href = 'admin.html';
-                }, 500);
-            } else {
-                setTimeout(() => {
-                    window.location.href = 'index.html';
-                }, 500);
-            }
-        }
-
-        // Handle Sign Up (Create Account)
-        async function handleSignUpSubmit(e) {
-            if (e && e.preventDefault) e.preventDefault();
-
-            const name = document.getElementById('signup-name').value.trim();
-            const email = document.getElementById('signup-email').value.trim();
-            const phone = document.getElementById('signup-phone').value.trim();
-            const password = document.getElementById('signup-password').value;
-            const confirmPassword = document.getElementById('signup-confirm-password').value;
-            const country = document.getElementById('signup-country').value;
-            const role = document.getElementById('signup-role') ? document.getElementById('signup-role').value : 'customer';
-            const staffCode = document.getElementById('signup-staff-code') ? document.getElementById('signup-staff-code').value.trim().toUpperCase() : '';
-            const alertBox = document.getElementById('signup-alert');
-            const submitBtn = document.getElementById('btn-signup-submit');
-
-            alertBox.style.display = 'none';
-
-            if (role === 'admin' && !staffCode) {
-                alertBox.className = 'auth-alert-box error';
-                alertBox.textContent = 'অ্যাডমিনিস্ট্রেটর বা স্টাফ হিসেবে সাইনআপ করতে বিদ্যমান অ্যাডমিনের বৈধ রেফারেন্স কোড দেওয়া আবশ্যক।';
-                alertBox.style.display = 'block';
-                return;
-            }
-
-            if (password !== confirmPassword) {
-                alertBox.className = 'auth-alert-box error';
-                alertBox.textContent = 'Passwords do not match. Please re-enter matching passwords.';
-                alertBox.style.display = 'block';
-                return;
-            }
-
-            if (password.length < 8) {
-                alertBox.className = 'auth-alert-box error';
-                alertBox.textContent = 'Password must be at least 8 characters long.';
-                alertBox.style.display = 'block';
-                return;
-            }
-
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = `<span>Creating Account...</span> <i class="material-icons" style="animation: spin 1s linear infinite;">refresh</i>`;
-
-            // If on static preview hosting (GitHub Pages)
-            if (isStaticHost) {
-                setTimeout(() => {
-                    const previewUser = {
-                        id: Date.now(),
-                        name,
-                        email,
-                        phone,
-                        country,
-                        role,
-                        organization: staffCode ? 'Registered via Code ' + staffCode : null
-                    };
-                    const previewToken = 'preview_jwt_token_' + Date.now();
-                    completeSignUpSuccess(previewUser, previewToken, true);
-                }, 400);
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_BASE}/api/auth/register`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, email, password, phone, country, role, staff_code: staffCode })
-                });
-
-                const contentType = res.headers.get('content-type') || '';
-                if (!contentType.includes('application/json')) {
-                    const previewUser = { id: Date.now(), name, email, phone, country, role };
-                    completeSignUpSuccess(previewUser, 'preview_jwt_token_' + Date.now(), true);
-                    return;
-                }
-
-                const data = await res.json();
-
-                if (!res.ok || !data.success) {
-                    alertBox.className = 'auth-alert-box error';
-                    alertBox.textContent = data.message || 'Failed to create account.';
-                    alertBox.style.display = 'block';
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = `<span>Create Account</span> <i class="material-icons">arrow_forward</i>`;
-                    return;
-                }
-
-                completeSignUpSuccess(data.user, data.token, false);
-            } catch (err) {
-                if (window.location.protocol === 'https:' || isStaticHost) {
-                    const previewUser = { id: Date.now(), name, email, phone, country, role };
-                    completeSignUpSuccess(previewUser, 'preview_jwt_token_' + Date.now(), true);
-                    return;
-                }
-
-                alertBox.className = 'auth-alert-box error';
-                const isFetchError = err.message && (err.message.includes('fetch') || err.message.includes('NetworkError') || err.name === 'TypeError');
-                if (isFetchError) {
-                    alertBox.innerHTML = `⚠️ <strong>সার্ভার সংযোগ বিচ্ছিন্ন (Server Offline):</strong> ব্যাকএন্ড সার্ভার চালু নেই। অনুগ্রহ করে প্রজেক্ট ফোল্ডারের <code>start.bat</code> ফাইলে ডাবল ক্লিক করুন অথবা টার্মিনালে <code>node server/server.js</code> রান করুন।`;
-                } else {
-                    alertBox.textContent = err.message || 'Unable to connect to server. Please try again.';
-                }
-                alertBox.style.display = 'block';
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>Create Account</span> <i class="material-icons">arrow_forward</i>`;
-            }
-        }
-
-        // Mock Social Auth
-        function simulateSocialAuth(provider) {
-            alert(`${provider} authentication is ready to link with your API client.`);
+            window.location.href = urlMap[selectedPortal] || 'traveler-portal.html?preview=demo';
         }
     </script>
 </body>

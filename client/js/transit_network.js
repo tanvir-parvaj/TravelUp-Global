@@ -145,9 +145,10 @@
     // -------------------------------------------------------------
     function getLiveAdminVehicles() {
         const list = [];
+        const seen = new Set();
         try {
             if (typeof localStorage !== 'undefined') {
-                const raw = localStorage.getItem('travelup_stored_products_map_v1');
+                const raw = localStorage.getItem('travelup_stored_products_v1') || localStorage.getItem('travelup_stored_products_map_v1');
                 if (raw) {
                     const map = JSON.parse(raw);
                     if (typeof map === 'object' && map !== null) {
@@ -155,10 +156,14 @@
                             const prods = map[opName];
                             if (Array.isArray(prods)) {
                                 prods.forEach(p => {
-                                    list.push({
-                                        ...p,
-                                        operator: p.operator || opName
-                                    });
+                                    const key = `${p.operator || opName}::${p.name}::${p.depTime || ''}`;
+                                    if (!seen.has(key)) {
+                                        seen.add(key);
+                                        list.push({
+                                            ...p,
+                                            operator: p.operator || opName
+                                        });
+                                    }
                                 });
                             }
                         });
@@ -169,6 +174,32 @@
             console.warn('Error reading admin transit products:', e);
         }
         return list;
+    }
+
+    async function syncFleetFromServer() {
+        try {
+            const base = (typeof window !== 'undefined' && window.API) ? window.API.BASE_URL : 'http://localhost:5000';
+            const res = await fetch(`${base}/api/catalog/fleet`);
+            if (!res.ok) return [];
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.vehicles)) {
+                const map = {};
+                data.vehicles.forEach(v => {
+                    const op = v.operator || 'TravelUp Fleet';
+                    if (!map[op]) map[op] = [];
+                    map[op].push(v);
+                });
+                if (typeof localStorage !== 'undefined' && Object.keys(map).length > 0) {
+                    const serialized = JSON.stringify(map);
+                    localStorage.setItem('travelup_stored_products_v1', serialized);
+                    localStorage.setItem('travelup_stored_products_map_v1', serialized);
+                }
+                return data.vehicles;
+            }
+        } catch (e) {
+            console.warn('Fleet API sync fallback:', e.message);
+        }
+        return getLiveAdminVehicles();
     }
 
     function matchVehicleLeg(vehicle, searchFrom, searchTo, filterMode = 'all', targetDestSlug = '') {
@@ -476,9 +507,10 @@ function parseTimeStringToMinutes(timeStr) {
         detectDestinationTerrain,
         calculateSmartRouteTiers,
         parseTimeStringToMinutes,
-        checkConnectionSafety
-    ,
+        checkConnectionSafety,
         getLiveAdminVehicles,
-        matchVehicleLeg};
+        syncFleetFromServer,
+        matchVehicleLeg
+    };
 
 })(window);

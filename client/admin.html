@@ -10,19 +10,20 @@
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 
-    <!-- Fonts & Icons -->
+    <!-- Fonts & Icons (Kroxia Poppins + Inter Standard) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/portal-design-system.css">
 
     <style>
         :root {
-            --primary: #00a86b; /* Emerald green from design mockup */
-            --primary-hover: #00935d;
-            --primary-glow: rgba(0, 168, 107, 0.25);
-            --accent: #10b981;
-            --accent-light: #d1fae5;
+            --primary: #5BCFC5;
+            --primary-hover: #49BDB3;
+            --primary-glow: rgba(91, 207, 197, 0.22);
+            --accent: #5BCFC5;
+            --accent-light: rgba(91, 207, 197, 0.14);
             --danger: #ef4444;
             --warning: #f59e0b;
             --navy: #0f172a;
@@ -2478,7 +2479,32 @@
             background: #1f2937 !important;
         }
 
-        /* Responsive Breakpoints */
+        /* Responsive Breakpoints (Full Desktop -> Tablet -> Mobile Drawer) */
+        .admin-mobile-menu-btn {
+            display: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--tug-border, #e2e8f0);
+            background: var(--tug-card, #fff);
+            color: var(--tug-heading, #0f172a);
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .admin-mobile-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 12, 18, 0.62);
+            z-index: 85;
+            backdrop-filter: blur(2px);
+        }
+        .admin-mobile-backdrop.open {
+            display: block;
+        }
+
         @media (max-width: 1024px) {
             .dash-stat-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -2487,14 +2513,82 @@
             .dash-bottom-grid {
                 grid-template-columns: 1fr;
             }
+            .tp-filters-bar,
+            .tp-toolbar {
+                flex-wrap: wrap;
+                gap: 0.75rem;
+            }
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 960px) {
+            .admin-mobile-menu-btn {
+                display: inline-flex;
+            }
             .admin-sidebar {
+                display: flex !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 260px !important;
+                z-index: 95;
+                transform: translateX(-105%);
+                transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+                box-shadow: 12px 0 35px rgba(0, 0, 0, 0.35);
+            }
+            .admin-sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            .admin-viewport {
+                margin-left: 0 !important;
+                width: 100% !important;
+                min-width: 0;
+            }
+            .admin-topbar {
+                padding: 0 14px !important;
+                gap: 10px !important;
+            }
+            .topbar-search-wrap {
+                flex: 1;
+                min-width: 0;
+                max-width: none !important;
+            }
+        }
+
+        @media (max-width: 640px) {
+            html, body {
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+            .admin-main {
+                padding: 1rem 0.75rem !important;
+            }
+            .dash-stat-grid,
+            .domain-strip-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .dash-welcome-strip {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 0.75rem;
+            }
+            .topbar-profile-name,
+            .topbar-chevron-icon {
                 display: none;
             }
-            .dash-stat-grid {
-                grid-template-columns: 1fr;
+            .form-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .data-table-wrap,
+            .tp-table-scroll {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .tp-modal-card,
+            .modern-modal-card {
+                width: calc(100vw - 20px) !important;
+                max-width: 100% !important;
+                max-height: 92vh !important;
             }
         }
 
@@ -6733,12 +6827,212 @@
                 padding: 0.75rem;
             }
         }
+
+        /* =====================================================================
+           Kroxia Design System Bridge: Qerza Matte Dark + Jobie Calibrated Light
+           ===================================================================== */
+        body.tug-portal-body,
+        body.tug-portal-body * {
+            font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+        body.tug-portal-body .material-icons {
+            font-family: 'Material Icons' !important;
+        }
+        body.tug-portal-body code,
+        body.tug-portal-body .tug-mono {
+            font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace !important;
+        }
+
+        /* Qerza Matte Dark Tokens inside admin.html */
+        body.tug-dark-software {
+            --bg-main: #16181D;
+            --surface: #1F2229;
+            --surface-2: #252831;
+            --border: rgba(255, 255, 255, 0.068);
+            --text-main: #ECEEF4;
+            --text-muted: #9DA4B2;
+            --navy: #FFFFFF;
+            --slate-50: #252831;
+            --slate-100: #252831;
+            --slate-200: rgba(255, 255, 255, 0.09);
+            --slate-600: #9DA4B2;
+            --slate-700: #ECEEF4;
+            --primary: #5BCFC5;
+            --primary-hover: #49BDB3;
+            background: #16181D !important;
+            color: #ECEEF4 !important;
+        }
+        body.tug-dark-software .admin-sidebar {
+            background: #1B1D23 !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.068) !important;
+        }
+        body.tug-dark-software .sidebar-item {
+            color: rgba(236, 238, 244, 0.74) !important;
+        }
+        body.tug-dark-software .sidebar-item:hover {
+            background: #252831 !important;
+            color: #FFFFFF !important;
+        }
+        body.tug-dark-software .sidebar-item.active {
+            background: rgba(91, 207, 197, 0.14) !important;
+            color: #5BCFC5 !important;
+            font-weight: 700 !important;
+        }
+        body.tug-dark-software .admin-topbar {
+            background: #16181D !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.068) !important;
+        }
+        body.tug-dark-software .admin-viewport,
+        body.tug-dark-software .admin-main {
+            background: #16181D !important;
+        }
+        body.tug-dark-software .panel,
+        body.tug-dark-software .dash-stat-card,
+        body.tug-dark-software .dash-card,
+        body.tug-dark-software .tp-card,
+        body.tug-dark-software .modern-modal-card,
+        body.tug-dark-software .topbar-search-wrap,
+        body.tug-dark-software .topbar-icon-btn,
+        body.tug-dark-software .topbar-profile-btn,
+        body.tug-dark-software .admin-profile-dropdown,
+        body.tug-dark-software .notif-dropdown {
+            background: #1F2229 !important;
+            border-color: rgba(255, 255, 255, 0.068) !important;
+            color: #ECEEF4 !important;
+        }
+        body.tug-dark-software .panel-header {
+            background: #252831 !important;
+            border-bottom-color: rgba(255, 255, 255, 0.068) !important;
+        }
+        body.tug-dark-software .panel-title,
+        body.tug-dark-software .dash-welcome-title,
+        body.tug-dark-software .dash-stat-num,
+        body.tug-dark-software h1, body.tug-dark-software h2,
+        body.tug-dark-software h3, body.tug-dark-software h4 {
+            color: #FFFFFF !important;
+        }
+        body.tug-dark-software .dash-welcome-desc,
+        body.tug-dark-software .dash-stat-label,
+        body.tug-dark-software .dash-stat-sub,
+        body.tug-dark-software p,
+        body.tug-dark-software label {
+            color: #9DA4B2 !important;
+        }
+        body.tug-dark-software .data-table th {
+            background: #252831 !important;
+            color: #9DA4B2 !important;
+            border-color: rgba(255, 255, 255, 0.068) !important;
+        }
+        body.tug-dark-software .data-table td {
+            border-color: rgba(255, 255, 255, 0.068) !important;
+            color: #ECEEF4 !important;
+        }
+        body.tug-dark-software .data-table tr:hover td {
+            background: #2C303A !important;
+        }
+        body.tug-dark-software input:not([type="checkbox"]):not([type="radio"]),
+        body.tug-dark-software select,
+        body.tug-dark-software textarea {
+            background: #252831 !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+            color: #FFFFFF !important;
+        }
+        body.tug-dark-software .btn-primary,
+        body.tug-dark-software .tp-btn-add-subcat {
+            background: #5BCFC5 !important;
+            color: #0D1212 !important;
+            border-color: #5BCFC5 !important;
+        }
+
+        /* Jobie Calibrated Light Mode inside admin.html */
+        body.tug-light-software {
+            --bg-main: #F2F2F2;
+            --surface: #FFFFFF;
+            --primary: #40189D;
+            --primary-hover: #32107F;
+            background: #F2F2F2 !important;
+            color: #3A4152 !important;
+        }
+        body.tug-light-software .admin-sidebar {
+            background: #40189D !important;
+            border-right: none !important;
+        }
+        body.tug-light-software .sidebar-item {
+            color: rgba(255, 255, 255, 0.80) !important;
+        }
+        body.tug-light-software .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.12) !important;
+            color: #FFFFFF !important;
+        }
+        body.tug-light-software .sidebar-item.active {
+            background: #F2F2F2 !important;
+            color: #40189D !important;
+            border-radius: 9999px 0 0 9999px !important;
+            margin-right: -12px !important;
+            font-weight: 700 !important;
+        }
+        body.tug-light-software .admin-topbar {
+            background: #F2F2F2 !important;
+            border-bottom: 1px solid #E5E7EE !important;
+        }
+        body.tug-light-software .admin-viewport,
+        body.tug-light-software .admin-main {
+            background: #F2F2F2 !important;
+        }
+        body.tug-light-software .panel,
+        body.tug-light-software .dash-stat-card,
+        body.tug-light-software .dash-card,
+        body.tug-light-software .modern-modal-card {
+            background: #FFFFFF !important;
+            border-color: #E5E7EE !important;
+        }
+        body.tug-light-software .btn-primary,
+        body.tug-light-software .tp-btn-add-subcat {
+            background: #40189D !important;
+            color: #FFFFFF !important;
+            border-color: #40189D !important;
+        }
+
+        .domain-strip-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .domain-mini-card {
+            background: var(--tug-card);
+            border: 1px solid var(--tug-border);
+            border-radius: 14px;
+            padding: 13px 15px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .domain-mini-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--tug-primary);
+        }
+        .domain-mini-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--tug-primary-soft);
+            color: var(--tug-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
 </style>
 </head>
-<body>
+<body class="tug-portal-body tug-dark-software">
 
     <div class="admin-app-layout">
-        
+        <div class="admin-mobile-backdrop" id="admin-mobile-backdrop" onclick="toggleAdminMobileSidebar(false)"></div>
+
         <!-- 1. LEFT SIDEBAR (Matching mockup design) -->
         <aside class="admin-sidebar" id="admin-sidebar">
             <!-- Brand Logo at Top -->
@@ -6789,7 +7083,19 @@
                 <!-- 7. Members -->
                 <div class="sidebar-item" data-tab="staff" onclick="switchTab('staff')" id="nav-item-staff">
                     <i class="material-icons">people_outline</i>
-                    <span>Members</span>
+                    <span>Members &amp; Security</span>
+                </div>
+
+                <!-- 8. Fleet & Routes (Direct Quick Access) -->
+                <div class="sidebar-item" data-tab="vehicles" onclick="switchTab('vehicles')" id="nav-item-vehicles">
+                    <i class="material-icons">directions_bus</i>
+                    <span>Fleet &amp; Routes</span>
+                </div>
+
+                <!-- 9. Bulk Excel Importer -->
+                <div class="sidebar-item" data-tab="excel" onclick="switchTab('excel')" id="nav-item-excel">
+                    <i class="material-icons">table_view</i>
+                    <span>Excel Bulk Sync</span>
                 </div>
             </nav>
 
@@ -6815,7 +7121,10 @@
         <div class="admin-viewport">
             <!-- Topbar (Pill Search + Notifications + Profile Avatar with chevron) -->
             <header class="admin-topbar">
-                <!-- Left: Pill Search Bar -->
+                <!-- Left: Mobile Menu Toggle + Pill Search Bar -->
+                <button type="button" class="admin-mobile-menu-btn" id="admin-mobile-menu-btn" onclick="toggleAdminMobileSidebar()" title="Menu">
+                    <i class="material-icons">menu</i>
+                </button>
                 <div class="topbar-search-wrap">
                     <i class="material-icons topbar-search-icon">search</i>
                     <input type="text" id="topbar-search-input" class="topbar-search-input" placeholder="Search anything..." autocomplete="off">
@@ -6856,9 +7165,9 @@
                             <div class="dropdown-user-header">
                                 <img id="dropdown-avatar-img" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80" alt="Profile" class="dropdown-avatar-large">
                                 <div class="dropdown-user-info">
-                                    <div id="dropdown-user-name" class="dropdown-user-name">Tanvir Parvaj</div>
-                                    <span id="dropdown-user-email" class="dropdown-user-email">admin@travelupglobal.com</span>
-                                    <span id="current-user-role-badge" class="admin-role-pill" style="margin-top: 4px;">Super Admin</span>
+                                    <div id="dropdown-user-name" class="dropdown-user-name">Loading...</div>
+                                    <span id="dropdown-user-email" class="dropdown-user-email">Checking session...</span>
+                                    <span id="current-user-role-badge" class="admin-role-pill" style="margin-top: 4px;">Staff</span>
                                 </div>
                             </div>
 
@@ -6913,11 +7222,11 @@
                                 <i class="material-icons">monetization_on</i>
                             </div>
                             <div class="dash-stat-content">
-                                <div class="dash-stat-label">Gross Revenue</div>
-                                <span id="dash-metric-revenue" class="dash-stat-num">৳ 2,485,600</span>
+                                <div class="dash-stat-label">Confirmed Revenue</div>
+                                <span id="dash-metric-revenue" class="dash-stat-num">Loading...</span>
                                 <div class="dash-stat-meta">
-                                    <span class="dash-trend-pill up"><i class="material-icons">trending_up</i> +14.2%</span>
-                                    <span class="dash-stat-sub">vs last month</span>
+                                    <span class="dash-trend-pill up"><i class="material-icons">verified</i> Live DB</span>
+                                    <span class="dash-stat-sub">Bookings + Trips</span>
                                 </div>
                             </div>
                         </div>
@@ -6929,10 +7238,10 @@
                             </div>
                             <div class="dash-stat-content">
                                 <div class="dash-stat-label">Total Bookings</div>
-                                <span id="dash-metric-bookings" class="dash-stat-num">18,450</span>
+                                <span id="dash-metric-bookings" class="dash-stat-num">0</span>
                                 <div class="dash-stat-meta">
-                                    <span class="dash-trend-pill up"><i class="material-icons">trending_up</i> +8.6%</span>
-                                    <span class="dash-stat-sub">98.4% confirmed</span>
+                                    <span class="dash-trend-pill up"><i class="material-icons">trending_up</i> Live</span>
+                                    <span class="dash-stat-sub">Packages &amp; Trips</span>
                                 </div>
                             </div>
                         </div>
@@ -6943,11 +7252,11 @@
                                 <i class="material-icons">directions_bus</i>
                             </div>
                             <div class="dash-stat-content">
-                                <div class="dash-stat-label">Active Operators</div>
-                                <span id="dash-metric-operators" class="dash-stat-num">124 Providers</span>
+                                <div class="dash-stat-label">Fleet &amp; Operators</div>
+                                <span id="dash-metric-operators" class="dash-stat-num">0</span>
                                 <div class="dash-stat-meta">
-                                    <span class="dash-trend-pill up"><i class="material-icons">add</i> 8 new</span>
-                                    <span class="dash-stat-sub">1,420 coaches & units</span>
+                                    <span class="dash-trend-pill up"><i class="material-icons">commute</i> Synced</span>
+                                    <span id="dash-stat-sub">Verified providers</span>
                                 </div>
                             </div>
                         </div>
@@ -6958,15 +7267,18 @@
                                 <i class="material-icons">people</i>
                             </div>
                             <div class="dash-stat-content">
-                                <div class="dash-stat-label">Active Travelers</div>
-                                <span id="dash-metric-users" class="dash-stat-num">94,200</span>
+                                <div class="dash-stat-label">Platform Users</div>
+                                <span id="dash-metric-users" class="dash-stat-num">0</span>
                                 <div class="dash-stat-meta">
-                                    <span class="dash-trend-pill up"><i class="material-icons">star</i> 4.8★</span>
-                                    <span class="dash-stat-sub">Customer rating</span>
+                                    <span class="dash-trend-pill up"><i class="material-icons">shield</i> RBAC</span>
+                                    <span class="dash-stat-sub" id="dash-metric-subusers">Customers &amp; Partners</span>
                                 </div>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Unified 8-Domain Catalog Strip (Synced with /api/catalog/domains) -->
+                    <div id="dash-8domains-strip" class="domain-strip-grid"></div>
 
                     <!-- Mid Row: Smooth Wave Chart + Transit Share Donut Chart -->
                     <div class="dash-mid-grid">
@@ -8875,13 +9187,15 @@
                             <form id="form-generate-referral" onsubmit="handleGenerateReferralCode(event)">
                                 <div class="form-grid">
                                     <div class="form-group">
-                                        <label>Assign Operational Role *</label>
+                                        <label>Assign Portal / Operational Role *</label>
                                         <select id="referral-role" required style="font-weight: 600;">
-                                            <option value="manager" selected>Operations Manager</option>
-                                            <option value="admin">Super Admin / Org Admin</option>
-                                            <option value="uploader">Product & Route Uploader</option>
-                                            <option value="accountant">Finance & Payment Officer</option>
-                                            <option value="support">Customer Support Agent</option>
+                                            <option value="ops_manager" selected>Operations Manager</option>
+                                            <option value="super_admin">Super Admin (ADM Code)</option>
+                                            <option value="catalog_editor">Catalog &amp; Route Editor</option>
+                                            <option value="finance_officer">Finance Officer</option>
+                                            <option value="support_agent">Customer Support Agent</option>
+                                            <option value="operator_owner">Partner Operator Owner (PRT Code)</option>
+                                            <option value="corporate_admin">Corporate B2B Admin (CRP Code)</option>
                                         </select>
                                     </div>
 
@@ -8984,13 +9298,15 @@
                                     </div>
 
                                     <div class="form-group">
-                                        <label>Assigned Operational Role *</label>
+                                        <label>Assigned Portal / Operational Role *</label>
                                         <select id="staff-role" required>
-                                            <option value="uploader">Product & Route Uploader</option>
-                                            <option value="manager">Operations Manager</option>
-                                            <option value="accountant">Finance & Payment Officer</option>
-                                            <option value="support">Customer Support Agent</option>
-                                            <option value="admin">Super Admin</option>
+                                            <option value="catalog_editor">Catalog &amp; Route Editor</option>
+                                            <option value="ops_manager">Operations Manager</option>
+                                            <option value="finance_officer">Finance Officer</option>
+                                            <option value="support_agent">Customer Support Agent</option>
+                                            <option value="super_admin">Super Admin</option>
+                                            <option value="operator_owner">Partner Operator Owner</option>
+                                            <option value="corporate_admin">Corporate B2B Admin</option>
                                         </select>
                                     </div>
 
@@ -9032,6 +9348,62 @@
                                     </thead>
                                     <tbody>
                                         <tr><td colspan="6" style="text-align: center; color: #94a3b8; padding: 2rem;">Loading team...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Staff 6-Digit Security PIN & Audit Trail -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <i class="material-icons" style="color: var(--primary);">pin</i>
+                                <span>Staff 6-Digit Gate Security PIN Setup</span>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <form onsubmit="handleSetStaffPin(event)" class="form-grid">
+                                <div class="form-group">
+                                    <label>New 6-Digit Numeric PIN *</label>
+                                    <input type="password" id="staff-pin-new" required pattern="\d{6}" maxlength="6" placeholder="e.g. 482910">
+                                </div>
+                                <div class="form-group">
+                                    <label>Confirm Current Password *</label>
+                                    <input type="password" id="staff-pin-pw" required placeholder="Verify password to save PIN">
+                                </div>
+                                <div class="form-group" style="display:flex;align-items:flex-end;">
+                                    <button type="submit" class="btn btn-primary" style="width:100%;height:42px;">
+                                        <i class="material-icons">lock</i> Save Staff Security PIN
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <i class="material-icons" style="color: var(--primary);">policy</i>
+                                <span>Live Security &amp; RBAC Audit Logs</span>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadSecurityAuditLogs()">Refresh Audit Trail</button>
+                        </div>
+                        <div class="panel-body">
+                            <div class="data-table-wrap">
+                                <table class="data-table" id="audit-logs-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>Actor</th>
+                                            <th>Role</th>
+                                            <th>Action</th>
+                                            <th>Target</th>
+                                            <th>IP Address</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.5rem;">Loading security audit logs...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -10374,26 +10746,10 @@
     <!-- Global Toast Container -->
     <div id="toast-container"></div>
 
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
     <script>
-        // API Base configuration - dynamically detects backend on port 5000 across localhost, 127.0.0.1, LiveServer, LAN, or file protocol
-        const API_BASE = (function() {
-            try {
-                if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') {
-                    return 'http://localhost:5000';
-                }
-                const host = window.location.hostname || '';
-                const port = window.location.port || '';
-                if (port === '5000') return '';
-                if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.startsWith('10.') || host.endsWith('.local')) {
-                    return `http://${host || 'localhost'}:5000`;
-                }
-                const origin = window.location.origin || '';
-                if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
-                    return 'http://localhost:5000';
-                }
-            } catch (e) {}
-            return '';
-        })();
+        const API_BASE = window.API ? window.API.BASE_URL : 'http://localhost:5000';
 
         let currentUser = null;
         let authToken = '';
@@ -10406,115 +10762,124 @@
         let activeTourSlotKey = 'all';
         let activePackageTheme = 'all';
 
-        // Role-Based Access Control (RBAC) definitions
+        // Canonical & Legacy Role-Based Access Control (RBAC) definitions
+        const ALL_ADMIN_TABS = ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings', 'finance', 'staff', 'vehicles', 'excel'];
         const ROLE_PERMISSIONS = {
-            admin: {
-                title: 'Super Admin',
-                badgeClass: 'role-admin',
-                allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings', 'finance', 'staff', 'vehicles', 'excel']
-            },
-            uploader: {
-                title: 'Product Uploader',
-                badgeClass: 'role-uploader',
-                allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'vehicles', 'excel']
-            },
-            moderator: {
-                title: 'Product Uploader',
-                badgeClass: 'role-uploader',
-                allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'vehicles', 'excel']
-            },
-            manager: {
-                title: 'Operations Manager',
-                badgeClass: 'role-manager',
-                allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings', 'vehicles']
-            },
-            accountant: {
-                title: 'Finance & Payment Officer',
-                badgeClass: 'role-accountant',
-                allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'finance', 'bookings']
-            },
-            support: {
-                title: 'Customer Support',
-                badgeClass: 'role-support',
-                allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings']
-            }
+            super_admin: { title: 'Super Admin', badgeClass: 'role-admin', allowedTabs: ALL_ADMIN_TABS },
+            admin: { title: 'Super Admin', badgeClass: 'role-admin', allowedTabs: ALL_ADMIN_TABS },
+            catalog_editor: { title: 'Catalog & Route Editor', badgeClass: 'role-uploader', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'vehicles', 'excel'] },
+            uploader: { title: 'Catalog & Route Editor', badgeClass: 'role-uploader', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'vehicles', 'excel'] },
+            moderator: { title: 'Catalog & Route Editor', badgeClass: 'role-uploader', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'vehicles', 'excel'] },
+            ops_manager: { title: 'Operations Manager', badgeClass: 'role-manager', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings', 'vehicles'] },
+            manager: { title: 'Operations Manager', badgeClass: 'role-manager', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings', 'vehicles'] },
+            finance_officer: { title: 'Finance Officer', badgeClass: 'role-accountant', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'finance', 'bookings'] },
+            accountant: { title: 'Finance Officer', badgeClass: 'role-accountant', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'finance', 'bookings'] },
+            support_agent: { title: 'Customer Support', badgeClass: 'role-support', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings'] },
+            support: { title: 'Customer Support', badgeClass: 'role-support', allowedTabs: ['dashboard', 'travel-planner', 'tour-planner', 'package-creator', 'bookings'] }
         };
 
-        // Theme Initialization
-        (function initTheme() {
-            const saved = localStorage.getItem('travelup_theme');
-            if (saved === 'dark') {
-                document.body.classList.add('dark-theme');
+        // Synced Kroxia Theme Initialization (Qerza Dark default <-> Jobie Light)
+        function applyAdminKroxiaTheme(theme) {
+            const resolved = theme === 'light' ? 'light' : 'dark';
+            localStorage.setItem('travelup_portal_theme', resolved);
+            localStorage.setItem('travelup_theme', resolved);
+            document.documentElement.dataset.theme = resolved;
+            document.body.classList.remove('dark-theme', 'tug-dark-software', 'tug-light-software');
+            if (resolved === 'dark') {
+                document.body.classList.add('dark-theme', 'tug-dark-software');
+            } else {
+                document.body.classList.add('tug-light-software');
             }
-        })();
+        }
+        applyAdminKroxiaTheme(localStorage.getItem('travelup_portal_theme') || localStorage.getItem('travelup_theme') || 'dark');
 
         function toggleTheme() {
-            document.body.classList.toggle('dark-theme');
-            const isDark = document.body.classList.contains('dark-theme');
-            localStorage.setItem('travelup_theme', isDark ? 'dark' : 'light');
+            const isLight = document.body.classList.contains('tug-light-software');
+            applyAdminKroxiaTheme(isLight ? 'dark' : 'light');
         }
 
-        // Init on DOM Load - Strict RBAC Authentication Protection
-        document.addEventListener('DOMContentLoaded', () => {
-            const savedAdminUserStr = localStorage.getItem('travelup_admin_user');
-            const savedUserStr = savedAdminUserStr || localStorage.getItem('travelup_user');
-            const token = localStorage.getItem('travelup_admin_token') || localStorage.getItem('travelup_token');
+        function toggleAdminMobileSidebar(force) {
+            const sb = document.getElementById('admin-sidebar');
+            const bd = document.getElementById('admin-mobile-backdrop');
+            if (!sb) return;
+            const open = force !== undefined ? force : !sb.classList.contains('mobile-open');
+            sb.classList.toggle('mobile-open', open);
+            if (bd) bd.classList.toggle('open', open);
+        }
 
-            if (!token || !savedUserStr) {
-                console.warn('No authentication token or user found. Redirecting to login.html?portal=1');
-                window.location.href = 'login.html?portal=1';
+        function loadStaticShowcaseDashboard() {
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('dash-metric-revenue', '৳ 2,485,600');
+            setTxt('dash-metric-bookings', '1,842');
+            setTxt('dash-metric-operators', '6 Providers / 24 Fleet');
+            setTxt('dash-metric-users', '26');
+            setTxt('dash-metric-subusers', 'GitHub Pages Static Showcase');
+            const strip = document.getElementById('dash-8domains-strip');
+            if (strip) {
+                const showcaseDomains = [
+                    { domain_key: 'transit', name: 'Transit & Fleet', icon: 'directions_bus', item_count: 14, sub: 8 },
+                    { domain_key: 'accommodation', name: 'Accommodation & Stays', icon: 'hotel', item_count: 12, sub: 5 },
+                    { domain_key: 'activities', name: 'Activities & Experiences', icon: 'landscape', item_count: 10, sub: 4 },
+                    { domain_key: 'attractions', name: 'Attractions & Permits', icon: 'confirmation_number', item_count: 11, sub: 5 },
+                    { domain_key: 'dining', name: 'Food & Dining', icon: 'restaurant', item_count: 8, sub: 4 },
+                    { domain_key: 'guide_support', name: 'Guide & Travel Support', icon: 'support_agent', item_count: 6, sub: 4 },
+                    { domain_key: 'cargo_logistics', name: 'Cargo & Baggage Logistics', icon: 'local_shipping', item_count: 5, sub: 3 },
+                    { domain_key: 'packages_b2b', name: 'Tour Packages & Corporate B2B', icon: 'luggage', item_count: 7, sub: 3 }
+                ];
+                strip.innerHTML = showcaseDomains.map(dom => `
+                    <div class="domain-mini-card" onclick="switchTab('${['transit','cargo_logistics'].includes(dom.domain_key) ? 'travel-planner' : 'tour-planner'}')">
+                        <div class="domain-mini-icon"><i class="material-icons">${dom.icon}</i></div>
+                        <div style="min-width:0;">
+                            <div style="font-size:0.78rem;font-weight:700;color:var(--tug-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${dom.name}</div>
+                            <div style="font-size:0.7rem;color:var(--tug-muted);">${dom.item_count} active &bull; ${dom.sub} sub</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Strict Backend-Verified RBAC Guard on DOM Load
+        document.addEventListener('DOMContentLoaded', async () => {
+            const guard = await Auth.requirePortalGuard('admin');
+            if (!guard) return;
+
+            currentUser = guard.user || Auth.getUser();
+            authToken = Auth.getToken() || '';
+            if (!currentUser) {
+                logoutAdmin();
                 return;
             }
 
-            try {
-                currentUser = JSON.parse(savedUserStr);
+            currentUser.role = Auth.normalizeRole(currentUser.role);
+            applyUserPermissions();
+            if (guard.preview) {
+                loadStaticShowcaseDashboard();
+                showToast('Static GitHub Pages Showcase Active — all 9 views interactive.', 'info');
+            } else {
+                loadLiveAdminMetrics();
+                syncLiveFleetToLocalCache();
+            }
 
-                // Auto admin role for Tanvir Parvaj or admin email addresses
-                const emailLower = (currentUser.email || '').toLowerCase();
-                const isAdminEmail = emailLower.includes('admin') || emailLower.includes('tanvir') || emailLower === 'papelali809@gmail.com';
-                if (isAdminEmail) {
-                    currentUser.role = 'admin';
-                }
-
-                const userRole = (currentUser.role || '').toLowerCase();
-                const allowedStaffRoles = ['admin', 'superadmin', 'manager', 'accountant', 'support', 'moderator', 'uploader'];
-
-                if (!allowedStaffRoles.includes(userRole)) {
-                    console.warn(`User role "${currentUser.role}" does not have staff privileges. Redirecting to login.html?portal=1`);
-                    window.location.href = 'login.html?portal=1&error=staff_required';
-                    return;
-                }
-
-                // Ensure admin storage keys are set
-                localStorage.setItem('travelup_admin_token', token);
-                localStorage.setItem('travelup_admin_user', JSON.stringify(currentUser));
-
-                authToken = token;
-                applyUserPermissions();
-
-                // Connect Topbar Search
-                const searchInput = document.getElementById('topbar-search-input');
-                if (searchInput) {
-                    searchInput.addEventListener('input', (e) => {
-                        const q = e.target.value.toLowerCase().trim();
-                        const activeSec = document.querySelector('.view-section.active');
-                        if (activeSec && activeSec.id === 'view-bookings') {
-                            const bInput = document.getElementById('search-bookings-input');
-                            if (bInput) {
-                                bInput.value = q;
-                                filterBookingsTable();
-                            }
-                        } else if (activeSec && activeSec.id === 'view-vehicles') {
-                            const rInput = document.getElementById('search-route-input');
-                            if (rInput) {
-                                rInput.value = q;
-                                filterRoutesTable();
-                            }
-                        }
-                    });
-                }
-            } catch (e) {
-                logoutAdmin();
+            // Connect Topbar Search + Ctrl+K shortcut
+            const searchInput = document.getElementById('topbar-search-input');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    const q = e.target.value.toLowerCase().trim();
+                    const activeSec = document.querySelector('.view-section.active');
+                    if (activeSec && activeSec.id === 'view-bookings') {
+                        const bInput = document.getElementById('search-bookings-input');
+                        if (bInput) { bInput.value = q; filterBookingsTable(); }
+                    } else if (activeSec && activeSec.id === 'view-vehicles') {
+                        const rInput = document.getElementById('search-route-input');
+                        if (rInput) { rInput.value = q; filterRoutesTable(); }
+                    }
+                });
+                document.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                        e.preventDefault();
+                        searchInput.focus();
+                    }
+                });
             }
         });
 
@@ -10523,7 +10888,7 @@
             if (!container) return;
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
-            toast.innerHTML = `<i class="material-icons" style="font-size: 1.15rem;">${type === 'success' ? 'check_circle' : (type === 'error' ? 'error' : 'info')}</i> <span>${message}</span>`;
+            toast.innerHTML = `<i class="material-icons" style="font-size: 1.15rem;">${type === 'success' ? 'check_circle' : (type === 'error' ? 'error' : 'info')}</i> <span>${Auth.escapeHtml(message)}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
@@ -10532,13 +10897,10 @@
         }
 
         function logoutAdmin() {
-            localStorage.removeItem('travelup_admin_token');
-            localStorage.removeItem('travelup_admin_user');
-            localStorage.removeItem('travelup_token');
-            localStorage.removeItem('travelup_user');
+            Auth.clearSession();
             authToken = '';
             currentUser = null;
-            window.location.href = 'index.html';
+            window.location.href = 'staff-login.html';
         }
 
         function toggleAdminProfileMenu(e) {
@@ -10683,37 +11045,79 @@
             }
         }
 
-        // ================= EXECUTIVE DASHBOARD CONTROLLER =================
+        // ================= EXECUTIVE DASHBOARD CONTROLLER (LIVE MYSQL METRICS) =================
+        async function loadLiveAdminMetrics() {
+            try {
+                const [mRes, dRes] = await Promise.all([
+                    API.getAdminMetrics().catch(() => null),
+                    API.getDomains().catch(() => null)
+                ]);
+                if (mRes && mRes.success && mRes.metrics) {
+                    const m = mRes.metrics;
+                    const revEl = document.getElementById('dash-metric-revenue');
+                    const bookEl = document.getElementById('dash-metric-bookings');
+                    const opEl = document.getElementById('dash-metric-operators');
+                    const userEl = document.getElementById('dash-metric-users');
+                    const subUsers = document.getElementById('dash-metric-subusers');
+
+                    if (revEl) {
+                        revEl.textContent = m.total_revenue_bdt !== undefined
+                            ? '৳ ' + Number(m.total_revenue_bdt).toLocaleString()
+                            : 'Restricted (Finance)';
+                    }
+                    if (bookEl) bookEl.textContent = Number(m.total_bookings || 0).toLocaleString();
+                    if (opEl) opEl.textContent = `${Number(m.total_operators || 0)} Providers / ${Number(m.live_fleet_count || 0)} Fleet`;
+                    if (userEl) {
+                        const tot = (Number(m.total_customers || 0) + Number(m.total_partners || 0) + Number(m.total_staff || 0));
+                        userEl.textContent = tot > 0 ? tot.toLocaleString() : 'Live RBAC';
+                    }
+                    if (subUsers && m.total_staff !== undefined) {
+                        subUsers.textContent = `${m.total_customers || 0} Travelers • ${m.total_partners || 0} Partners • ${m.total_staff || 0} Staff`;
+                    }
+                }
+
+                const strip = document.getElementById('dash-8domains-strip');
+                if (strip && dRes && dRes.success && Array.isArray(dRes.domains)) {
+                    const esc = Auth.escapeHtml;
+                    strip.innerHTML = dRes.domains.map(dom => `
+                        <div class="domain-mini-card" onclick="switchTab('${['transit','cargo_logistics'].includes(dom.domain_key) ? 'travel-planner' : 'tour-planner'}')">
+                            <div class="domain-mini-icon"><i class="material-icons">${esc(dom.icon || 'category')}</i></div>
+                            <div style="min-width:0;">
+                                <div style="font-size:0.78rem;font-weight:700;color:var(--tug-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(dom.name)}</div>
+                                <div style="font-size:0.7rem;color:var(--tug-muted);">${Number(dom.item_count || 0)} active &bull; ${(dom.subcategories || []).length} sub</div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                console.warn('Live dashboard metrics skipped:', e);
+            }
+        }
+
+        async function syncLiveFleetToLocalCache() {
+            try {
+                const res = await API.getFleet();
+                if (res && res.success && Array.isArray(res.vehicles)) {
+                    const map = {};
+                    res.vehicles.forEach(v => {
+                        const key = v.operator || 'TravelUp Fleet';
+                        if (!map[key]) map[key] = [];
+                        map[key].push(v);
+                    });
+                    if (Object.keys(map).length > 0) {
+                        saveStoredProductsMap(map);
+                    }
+                }
+            } catch {}
+        }
+
         function switchDashTimeRange(range, btn) {
             if (btn && btn.parentElement) {
                 btn.parentElement.querySelectorAll('.dash-pill-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
             }
-
-            const revEl = document.getElementById('dash-metric-revenue');
-            const bookEl = document.getElementById('dash-metric-bookings');
-            const opEl = document.getElementById('dash-metric-operators');
-            const userEl = document.getElementById('dash-metric-users');
-
-            if (range === 'today') {
-                if (revEl) revEl.textContent = '৳ 2,485,600';
-                if (bookEl) bookEl.textContent = '18,450';
-                if (opEl) opEl.textContent = '124 Providers';
-                if (userEl) userEl.textContent = '94,200';
-                showToast('Viewing metrics for Today', 'info');
-            } else if (range === 'week') {
-                if (revEl) revEl.textContent = '৳ 16,840,000';
-                if (bookEl) bookEl.textContent = '118,200';
-                if (opEl) opEl.textContent = '124 Providers';
-                if (userEl) userEl.textContent = '96,500';
-                showToast('Viewing metrics for Past 7 Days', 'info');
-            } else if (range === 'month') {
-                if (revEl) revEl.textContent = '৳ 68,950,000';
-                if (bookEl) bookEl.textContent = '482,000';
-                if (opEl) opEl.textContent = '124 Providers';
-                if (userEl) userEl.textContent = '102,400';
-                showToast('Viewing metrics for Past 30 Days', 'info');
-            }
+            loadLiveAdminMetrics();
+            showToast(`Refreshed live MySQL metrics (${range})`, 'info');
         }
 
         function filterDashTable(cat, btn) {
@@ -10735,6 +11139,7 @@
 
         // 1. Navigation & View Controller
         function switchTab(tabId) {
+            toggleAdminMobileSidebar(false);
             if (!currentUser) return;
             const roleCfg = ROLE_PERMISSIONS[currentUser.role] || ROLE_PERMISSIONS['support'];
             
@@ -10914,7 +11319,63 @@
         let tpCategories = getStoredTpCategories();
         let activeCategoryActionId = null;
 
+        function closeAddProductModal(e) {
+            if (e && e.target !== e.currentTarget && !e.target.closest('.tp-modal-close')) return;
+            const m = document.getElementById('cat-product-add-modal');
+            if (m) m.classList.remove('show');
+            if (m) m.style.display = 'none';
+        }
+
+        function handleSaveNewCatProduct(e) {
+            e.preventDefault();
+            const catName = (activeDetailCategory && activeDetailCategory.name) || 'Transit';
+            const name = document.getElementById('p-prod-name')?.value.trim();
+            const subcat = document.getElementById('p-prod-subcat')?.value.trim();
+            const op = document.getElementById('p-prod-operator')?.value.trim();
+            const loc = document.getElementById('p-prod-location')?.value.trim();
+            const specs = document.getElementById('p-prod-specs')?.value.trim();
+            const price = parseFloat(document.getElementById('p-prod-price')?.value) || 1200;
+            if (!name) return;
+
+            const prodMap = getStoredProductsMap();
+            if (!prodMap[op || 'TravelUp']) prodMap[op || 'TravelUp'] = [];
+            prodMap[op || 'TravelUp'].unshift({
+                id: 'prod-' + Date.now(),
+                name,
+                operator: op || 'TravelUp',
+                from: loc || 'Dhaka',
+                to: catName,
+                specs: specs || subcat || 'Standard',
+                fare: price,
+                photo: 'images/categories/cat_transit.png'
+            });
+            saveStoredProductsMap(prodMap);
+            closeAddProductModal();
+            showToast(`Product "${name}" added!`, 'success');
+            if (typeof renderOperatorProducts === 'function') {
+                renderOperatorProducts((activeDetailCategory && activeDetailCategory.sectionType) || 'travel-planner');
+            }
+        }
+
+        function ensurePlannerTopVisible(prefix) {
+            const detail = document.getElementById(`${prefix}-category-detail-view`);
+            const opDetail = document.getElementById(`${prefix}-operator-detail-view`);
+            const profDetail = document.getElementById(`${prefix}-operator-profile-view`);
+            const prodDetail = document.getElementById(`${prefix}-operator-products-view`);
+            const anyDrillOpen = [detail, opDetail, profDetail, prodDetail].some(el => el && el.style.display === 'block');
+            if (!anyDrillOpen) {
+                const navTabs = document.getElementById(`${prefix}-nav-tabs`);
+                if (navTabs) navTabs.style.display = 'flex';
+                const loc = document.getElementById(`${prefix}-location-container`);
+                const tbl = document.getElementById(`${prefix}-table-container`);
+                if (!loc || loc.style.display !== 'block') {
+                    if (tbl) tbl.style.display = 'block';
+                }
+            }
+        }
+
         function loadTravelPlanner() {
+            ensurePlannerTopVisible('tp');
             tpCategories = getStoredTpCategories();
             renderTpCategoriesTable(tpCategories);
         }
@@ -11160,6 +11621,7 @@
         let activeTourCategoryActionId = null;
 
         function loadTourPlanner() {
+            ensurePlannerTopVisible('tour');
             tourCategories = getStoredTourCategories();
             renderTourCategoriesTable(tourCategories);
         }
@@ -11254,35 +11716,6 @@
                     sectionType: 'tour-planner',
                     catId: activeTourCategoryActionId
                 });
-            }
-        }
-
-        function handleTourCategoryToggleStatus() {
-            const menu = document.getElementById('tour-action-dropdown-menu');
-            if (menu) menu.classList.remove('show');
-
-            const cat = tourCategories.find(c => c.id === activeTourCategoryActionId);
-            if (cat) {
-                cat.status = cat.status === 'Active' ? 'Inactive' : 'Active';
-                saveStoredTourCategories();
-                renderTourCategoriesTable(tourCategories);
-                showToast(`Category "${cat.name}" status changed to ${cat.status}`, 'info');
-            }
-        }
-
-        function handleTourCategoryDelete() {
-            const menu = document.getElementById('tour-action-dropdown-menu');
-            if (menu) menu.classList.remove('show');
-
-            const catIndex = tourCategories.findIndex(c => c.id === activeTourCategoryActionId);
-            if (catIndex !== -1) {
-                const catName = tourCategories[catIndex].name;
-                if (confirm(`Are you sure you want to delete the category "${catName}"?`)) {
-                    tourCategories.splice(catIndex, 1);
-                    saveStoredTourCategories();
-                    renderTourCategoriesTable(tourCategories);
-                    showToast(`Category "${catName}" has been deleted.`, 'warning');
-                }
             }
         }
 
@@ -12967,7 +13400,7 @@
 
         function getStoredProductsMap() {
             try {
-                const stored = localStorage.getItem('travelup_stored_products_v1');
+                const stored = localStorage.getItem('travelup_stored_products_v1') || localStorage.getItem('travelup_stored_products_map_v1');
                 if (stored) {
                     const parsed = JSON.parse(stored);
                     if (typeof parsed === 'object' && parsed !== null) return parsed;
@@ -12977,13 +13410,16 @@
             }
             try {
                 localStorage.setItem('travelup_stored_products_v1', JSON.stringify(DEFAULT_PRODUCTS));
+                localStorage.setItem('travelup_stored_products_map_v1', JSON.stringify(DEFAULT_PRODUCTS));
             } catch (err) {}
             return JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
         }
 
         function saveStoredProductsMap(map) {
             try {
-                localStorage.setItem('travelup_stored_products_v1', JSON.stringify(map));
+                const raw = JSON.stringify(map);
+                localStorage.setItem('travelup_stored_products_v1', raw);
+                localStorage.setItem('travelup_stored_products_map_v1', raw);
             } catch (err) {
                 console.error('Failed to save products:', err);
             }
@@ -14627,7 +15063,7 @@
         async function loadUpazilasCache() {
             if (upazilasCache && upazilasCache.length > 0) return upazilasCache;
             try {
-                const res = await fetch('/api/tour-planner/locations/upazilas');
+                const res = await fetch(`${API_BASE}/api/tour-planner/locations/upazilas`);
                 const data = await res.json();
                 if (data && data.success && Array.isArray(data.upazilas) && data.upazilas.length > 0) {
                     upazilasCache = data.upazilas.sort((a, b) => (a.name_en || '').localeCompare(b.name_en || ''));
@@ -15450,23 +15886,30 @@
             };
 
             if (pId) {
-                // Update existing
-                const idx = prodMap[targetKey].findIndex(item => item.id === pId || item.name === pId);
+                // Persist update to MySQL Live Fleet API if numeric ID
+                if (/^\d+$/.test(String(pId)) && window.API && !API.isOfflinePreviewMode()) {
+                    API.updateFleetVehicle(pId, productPayload).catch(err => console.warn('Fleet API update fallback:', err.message));
+                }
+                const idx = prodMap[targetKey].findIndex(item => String(item.id) === String(pId) || item.name === pId);
                 if (idx !== -1) {
-                    prodMap[targetKey][idx] = {
-                        ...prodMap[targetKey][idx],
-                        ...productPayload,
-                        id: pId
-                    };
+                    prodMap[targetKey][idx] = { ...prodMap[targetKey][idx], ...productPayload, id: pId };
                 } else {
                     productPayload.id = pId;
                     prodMap[targetKey].unshift(productPayload);
                 }
-                showToast(`Schedule "${name}" updated successfully!`, 'success');
+                showToast(`Schedule "${name}" updated & synced!`, 'success');
             } else {
-                // Add new
                 productPayload.id = `prod-${Date.now()}`;
                 prodMap[targetKey].unshift(productPayload);
+                if (window.API && !API.isOfflinePreviewMode()) {
+                    API.createFleetVehicle(productPayload).then(res => {
+                        if (res && res.id) {
+                            productPayload.id = res.id;
+                            saveStoredProductsMap(prodMap);
+                            renderOperatorProducts(sectionType);
+                        }
+                    }).catch(err => console.warn('Fleet API create fallback:', err.message));
+                }
                 showToast(`Schedule "${name}" created with ${stoppages.length} stops & ${stageFares.length} stage fares!`, 'success');
             }
 
@@ -15480,6 +15923,10 @@
             const opName = op.name;
             if (!confirm('Are you sure you want to delete this trip schedule?')) return;
 
+            if (/^\d+$/.test(String(productId)) && window.API && !API.isOfflinePreviewMode()) {
+                API.deleteFleetVehicle(productId).catch(err => console.warn('Fleet API delete error:', err.message));
+            }
+
             const prodMap = getStoredProductsMap();
             let targetKey = opName;
             if (!prodMap[targetKey]) {
@@ -15488,7 +15935,7 @@
             }
 
             if (prodMap[targetKey]) {
-                prodMap[targetKey] = prodMap[targetKey].filter(item => item.id !== productId && item.name !== productId);
+                prodMap[targetKey] = prodMap[targetKey].filter(item => String(item.id) !== String(productId) && item.name !== productId);
             }
 
             saveStoredProductsMap(prodMap);
@@ -16516,7 +16963,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/tour-planner/locations/destination/${encodeURIComponent(id)}/status`, {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` }
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -16791,7 +17238,7 @@
 
                 const res = await fetch(url, {
                     method,
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
                     body: JSON.stringify(payload)
                 });
                 const data = await res.json();
@@ -16823,7 +17270,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/tour-planner/locations/${type}/${encodeURIComponent(id)}/status`, {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
                     body: JSON.stringify({ status: newStatus })
                 });
                 const data = await res.json();
@@ -16849,7 +17296,8 @@
 
             try {
                 const res = await fetch(`${API_BASE}/api/tour-planner/locations/${type}/${encodeURIComponent(id)}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -16942,7 +17390,7 @@
 
                 const res = await fetch(url, {
                     method: method,
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
                     body: JSON.stringify(body)
                 });
                 const data = await res.json();
@@ -16966,7 +17414,8 @@
 
             try {
                 const res = await fetch(`${API_BASE}/api/tour-planner/destinations/${encodeURIComponent(id)}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -17003,18 +17452,27 @@
         }
 
         async function loadAdminPackages() {
+            const tbody = document.querySelector('#crm-packages-table tbody');
+            if (API.isOfflinePreviewMode()) {
+                cachedAdminPackages = [
+                    { id: 1, title_en: "Cox's Bazar Signature Marine Escape", title_bn: 'কক্সবাজার প্যাকেজ', destination_name: "Cox's Bazar", duration_days: 3, price_bdt: 12500, discount_percent: 10, included_services: 'AC Sleeper, Sea-View Hotel, Breakfast', is_active: 1 },
+                    { id: 2, title_en: 'Sajek Cloud Ridge 4WD Retreat', title_bn: 'সাজেক ভ্যালি ট্যুর', destination_name: 'Sajek Valley', duration_days: 3, price_bdt: 9800, discount_percent: 5, included_services: 'Coach, Chander Gari, Eco Cottage', is_active: 1 }
+                ];
+                renderPackagesTable(cachedAdminPackages);
+                return;
+            }
             try {
                 const res = await fetch(`${API_BASE}/api/admin/packages`, {
                     headers: { 'Authorization': `Bearer ${authToken}` }
                 });
-                if (!res.ok) return;
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (data.success && data.packages) {
                     cachedAdminPackages = data.packages;
                     renderPackagesTable(cachedAdminPackages);
                 }
             } catch (err) {
-                console.error(err);
+                if (tbody) tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:2rem;">Could not load packages (${Auth.escapeHtml(err.message)}).</td></tr>`;
             }
         }
 
@@ -17140,21 +17598,27 @@
         // ================= TRANSIT ROUTES ================= //
 
         async function loadTransitRoutes() {
+            const tbody = document.querySelector('#all-routes-table tbody');
+            if (API.isOfflinePreviewMode()) {
+                cachedRoutes = [
+                    { id: 1, operator_name: 'Ena Transport', vehicle_type: 'Bus', service_class: 'AC Sleeper', origin_district: 'Dhaka', origin_point: 'Arambagh', destination_district: "Cox's Bazar", destination_point: 'Kolatoli', departure_time: '10:30 PM', arrival_time: '06:45 AM', available_seats: 28, total_seats: 32, base_fare: 2200, tier_tag: 'VIP Showcase' },
+                    { id: 2, operator_name: 'Green Line Paribahan', vehicle_type: 'Bus', service_class: 'Volvo Double-Decker', origin_district: 'Dhaka', origin_point: 'Rajarbagh', destination_district: "Cox's Bazar", destination_point: 'Kolatoli', departure_time: '10:00 PM', arrival_time: '06:30 AM', available_seats: 26, total_seats: 30, base_fare: 2000, tier_tag: 'Comfort' }
+                ];
+                renderRoutesTable(cachedRoutes);
+                return;
+            }
             try {
                 const res = await fetch(`${API_BASE}/api/admin/transit/routes?limit=100`, {
                     headers: { 'Authorization': `Bearer ${authToken}` }
                 });
-                if (!res.ok) {
-                    showToast('Failed to load transit routes', 'error');
-                    return;
-                }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (data.success && data.routes) {
                     cachedRoutes = data.routes;
                     renderRoutesTable(cachedRoutes);
                 }
             } catch (err) {
-                showToast(err.message, 'error');
+                if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:2rem;">Could not load routes (${Auth.escapeHtml(err.message)}).</td></tr>`;
             }
         }
 
@@ -17316,18 +17780,27 @@
         // ================= BOOKINGS LEDGER ================= //
 
         async function loadBookings() {
+            const tbody = document.querySelector('#all-bookings-table tbody');
+            if (API.isOfflinePreviewMode()) {
+                cachedBookings = [
+                    { id: 1, booking_ref: 'TB-DEMO-904', customer_name: 'Tanvir Parvaj', customer_phone: '+880 1711-000101', start_date: '2026-12-05', travelers_count: 4, total_price: 14000, status: 'confirmed' },
+                    { id: 2, booking_ref: 'TB-DEMO-912', customer_name: 'Fahima Suborna', customer_phone: '+880 1819-000205', start_date: '2026-12-12', travelers_count: 2, total_price: 9200, status: 'pending' }
+                ];
+                renderBookingsTable(cachedBookings);
+                return;
+            }
             try {
                 const res = await fetch(`${API_BASE}/api/admin/bookings?limit=100`, {
                     headers: { 'Authorization': `Bearer ${authToken}` }
                 });
-                if (!res.ok) return;
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (data.success && data.bookings) {
                     cachedBookings = data.bookings;
                     renderBookingsTable(cachedBookings);
                 }
             } catch (err) {
-                console.error(err);
+                if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:2rem;">Could not load bookings (${Auth.escapeHtml(err.message)}).</td></tr>`;
             }
         }
 
@@ -17395,89 +17868,115 @@
         // ================= PAYMENTS & FINANCE ================= //
 
         async function loadFinance() {
+            const tbody = document.querySelector('#finance-table tbody');
+            if (API.isOfflinePreviewMode()) {
+                document.getElementById('fin-collected').textContent = 'BDT 14,000';
+                document.getElementById('fin-pending').textContent = 'BDT 9,200';
+                if (tbody) {
+                    tbody.innerHTML = `
+                        <tr><td><strong>TB-DEMO-904</strong></td><td>Tanvir Parvaj</td><td><strong style="color:#059669;">BDT 14000</strong></td><td><span class="tug-badge tug-badge-success">PAID</span></td><td>2026-11-27</td></tr>
+                        <tr><td><strong>TB-DEMO-912</strong></td><td>Fahima Suborna</td><td><strong style="color:#f59e0b;">BDT 9200</strong></td><td><span class="tug-badge tug-badge-warn">PENDING</span></td><td>2026-11-27</td></tr>
+                    `;
+                }
+                return;
+            }
             try {
                 const res = await fetch(`${API_BASE}/api/admin/finance/transactions`, {
                     headers: { 'Authorization': `Bearer ${authToken}` }
                 });
-                if (!res.ok) return;
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (data.success) {
                     if (data.summary) {
                         document.getElementById('fin-collected').textContent = `BDT ${data.summary.total_collected.toLocaleString()}`;
                         document.getElementById('fin-pending').textContent = `BDT ${data.summary.pending_collection.toLocaleString()}`;
                     }
-
-                    const tbody = document.querySelector('#finance-table tbody');
                     if (tbody && data.transactions) {
-                        tbody.innerHTML = data.transactions.map(t => `
-                            <tr>
-                                <td><strong>${t.booking_ref}</strong></td>
-                                <td>${t.customer_name || 'Customer'}</td>
-                                <td><strong style="color: #059669;">BDT ${t.total_price}</strong></td>
-                                <td>
-                                    <span class="user-role-tag" style="background: ${t.status === 'confirmed' ? '#d1fae5' : '#fef3c7'}; color: ${t.status === 'confirmed' ? '#047857' : '#b45309'};">
-                                        ${t.status === 'confirmed' ? 'PAID' : 'PENDING'}
-                                    </span>
-                                </td>
-                                <td>${t.created_at ? t.created_at.split('T')[0] : 'N/A'}</td>
-                            </tr>
-                        `).join('');
+                        tbody.innerHTML = data.transactions.length === 0
+                            ? '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:2rem;">No financial transactions recorded yet.</td></tr>'
+                            : data.transactions.map(t => `
+                                <tr>
+                                    <td><strong>${Auth.escapeHtml(t.booking_ref)}</strong></td>
+                                    <td>${Auth.escapeHtml(t.customer_name || 'Customer')}</td>
+                                    <td><strong style="color: #059669;">BDT ${Number(t.total_price || 0).toLocaleString()}</strong></td>
+                                    <td>
+                                        <span class="user-role-tag" style="background: ${t.status === 'confirmed' ? '#d1fae5' : '#fef3c7'}; color: ${t.status === 'confirmed' ? '#047857' : '#b45309'};">
+                                            ${t.status === 'confirmed' ? 'PAID' : 'PENDING'}
+                                        </span>
+                                    </td>
+                                    <td>${t.created_at ? Auth.escapeHtml(String(t.created_at).split('T')[0]) : 'N/A'}</td>
+                                </tr>
+                            `).join('');
                     }
                 }
             } catch (err) {
-                console.error(err);
+                if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:2rem;">Could not load ledger (${Auth.escapeHtml(err.message)}).</td></tr>`;
             }
         }
 
-        // ================= STAFF & ROLES (SUPER ADMIN ONLY) ================= //
-
+        // ================= STAFF, ROLES, SECURITY PIN & AUDIT LOGS (SUPER ADMIN ONLY) ================= //
         async function loadStaff() {
+            loadActiveInviteCodes();
+            loadSecurityAuditLogs();
+
+            const tbody = document.querySelector('#all-staff-table tbody');
+            if (API.isOfflinePreviewMode()) {
+                if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.5rem;">Live Staff RBAC requires active Express backend.</td></tr>';
+                return;
+            }
+
             try {
-                const res = await fetch(`${API_BASE}/api/admin/staff`, {
-                    headers: { 'Authorization': `Bearer ${authToken}` }
-                });
-                if (!res.ok) return;
-                const data = await res.json();
+                const data = await API.getStaffList();
                 if (data.success && data.staff) {
                     cachedStaff = data.staff;
                     renderStaffTable(cachedStaff);
-                    loadActiveInviteCodes();
                 }
             } catch (err) {
-                console.error(err);
+                if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#f43f5e;padding:1.5rem;">${Auth.escapeHtml(err.message)}</td></tr>`;
             }
         }
 
         function renderStaffTable(staffList) {
             const tbody = document.querySelector('#all-staff-table tbody');
             if (!tbody) return;
+            const esc = Auth.escapeHtml;
 
-            tbody.innerHTML = staffList.map(s => `
-                <tr>
-                    <td><strong>${s.name}</strong></td>
-                    <td><code>${s.email}</code></td>
-                    <td>
-                        <span class="user-role-tag ${ROLE_PERMISSIONS[s.role]?.badgeClass || 'role-support'}">
-                            ${ROLE_PERMISSIONS[s.role]?.title || s.role}
-                        </span>
-                    </td>
-                    <td>
-                        <span style="font-weight: 700; color: ${s.status === 'active' ? '#059669' : '#dc2626'};">
-                            ● ${s.status}
-                        </span>
-                    </td>
-                    <td>${s.created_at ? s.created_at.split('T')[0] : 'N/A'}</td>
-                    <td>
-                        <select onchange="changeStaffRole(${s.id}, this.value)" style="padding: 0.35rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.8rem; font-weight: 600;">
-                            <option value="admin" ${s.role === 'admin' ? 'selected' : ''}>Super Admin</option>
-                            <option value="uploader" ${s.role === 'uploader' || s.role === 'moderator' ? 'selected' : ''}>Product Uploader</option>
-                            <option value="manager" ${s.role === 'manager' ? 'selected' : ''}>Operations Manager</option>
-                            <option value="accountant" ${s.role === 'accountant' ? 'selected' : ''}>Finance Officer</option>
-                            <option value="support" ${s.role === 'support' ? 'selected' : ''}>Customer Support</option>
-                        </select>
-                    </td>
-                </tr>
-            `).join('');
+            if (!staffList || staffList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.5rem;">No managed portal accounts found.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = staffList.map(s => {
+                const normRole = Auth.normalizeRole(s.role);
+                const badgeCfg = ROLE_PERMISSIONS[normRole] || { badgeClass: 'role-support', title: normRole.replace('_', ' ').toUpperCase() };
+                return `
+                    <tr>
+                        <td>
+                            <strong>${esc(s.name)}</strong>
+                            ${s.organization ? `<div style="font-size:0.72rem;color:#9da4b2;">${esc(s.organization)}</div>` : ''}
+                        </td>
+                        <td><code>${esc(s.email)}</code></td>
+                        <td><span class="user-role-tag ${badgeCfg.badgeClass}">${esc(badgeCfg.title)}</span></td>
+                        <td>
+                            <span style="font-weight:700;color:${s.status === 'active' ? '#22c55e' : '#f43f5e'};">
+                                &#9679; ${esc(s.status || 'active')}
+                            </span>
+                        </td>
+                        <td>${s.created_at ? esc(String(s.created_at).split('T')[0]) : 'N/A'}</td>
+                        <td>
+                            <select onchange="changeStaffRole(${Number(s.id)}, this.value)" style="padding:0.35rem 0.5rem;border-radius:6px;font-size:0.8rem;font-weight:600;">
+                                <option value="super_admin" ${normRole === 'super_admin' ? 'selected' : ''}>Super Admin</option>
+                                <option value="ops_manager" ${normRole === 'ops_manager' ? 'selected' : ''}>Operations Manager</option>
+                                <option value="catalog_editor" ${normRole === 'catalog_editor' ? 'selected' : ''}>Catalog &amp; Route Editor</option>
+                                <option value="finance_officer" ${normRole === 'finance_officer' ? 'selected' : ''}>Finance Officer</option>
+                                <option value="support_agent" ${normRole === 'support_agent' ? 'selected' : ''}>Customer Support</option>
+                                <option value="operator_owner" ${normRole === 'operator_owner' ? 'selected' : ''}>Partner Operator Owner</option>
+                                <option value="corporate_admin" ${normRole === 'corporate_admin' ? 'selected' : ''}>Corporate B2B Admin</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         async function handleInviteStaff(e) {
@@ -17488,37 +17987,23 @@
             const phone = document.getElementById('staff-phone').value.trim();
 
             try {
-                const res = await fetch(`${API_BASE}/api/admin/staff/invite`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
-                    },
-                    body: JSON.stringify({ email, name, role, phone })
-                });
-
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    showToast(data.message, 'success');
-                    document.getElementById('form-invite-staff').reset();
-                    loadStaff();
-                } else {
-                    showToast(data.message || 'Failed to grant access', 'error');
-                }
+                const data = await API.inviteStaff({ email, name, role, phone });
+                showToast(data.message || `Access granted to ${email}`, 'success');
+                document.getElementById('form-invite-staff').reset();
+                loadStaff();
             } catch (err) {
-                showToast(err.message, 'error');
+                showToast(err.message || 'Failed to grant access', 'error');
             }
         }
 
-        
-        // Dynamic Referral Code Generator Logic
+        // ================= Dynamic Referral Code Generator Logic ================= //
         let activeReferralTimer = null;
         let lastGeneratedCode = '';
 
         async function handleGenerateReferralCode(e) {
             e.preventDefault();
             const role = document.getElementById('referral-role').value;
-            const validity_minutes = document.getElementById('referral-validity').value;
+            const validity_minutes = parseInt(document.getElementById('referral-validity').value, 10) || 30;
             const organization = document.getElementById('referral-org').value.trim();
             const btn = document.getElementById('btn-generate-code');
 
@@ -17526,52 +18011,43 @@
             btn.innerHTML = '<i class="material-icons" style="animation: spin 1s linear infinite;">refresh</i> Generating...';
 
             try {
-                const res = await fetch(`${API_BASE}/api/admin/staff/generate-code`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
-                    },
-                    body: JSON.stringify({ role, validity_minutes, organization })
-                });
-
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    showToast(data.message, 'success');
-                    lastGeneratedCode = data.invite.invite_code;
-                    document.getElementById('display-invite-code').textContent = data.invite.invite_code;
-                    document.getElementById('display-invite-role').textContent = 'Role: ' + data.invite.role.toUpperCase() + (data.invite.organization ? ' (' + data.invite.organization + ')' : ' (Universal)');
-                    document.getElementById('generated-code-box').style.display = 'block';
-
-                    startReferralCountdown(new Date(data.invite.expires_at).getTime());
-                    loadActiveInviteCodes();
+                const data = await API.generateInviteCode({ role, validity_minutes, organization });
+                if (data.success && data.invite) {
+                    applyGeneratedCodeUI(data.invite, validity_minutes);
                 } else {
                     showToast(data.message || 'Failed to generate code', 'error');
                 }
             } catch (err) {
-                showToast(err.message, 'error');
+                showToast(err.message || 'Backend required to mint secure invite codes.', 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="material-icons">bolt</i> Generate Dynamic Code';
             }
         }
 
+        function applyGeneratedCodeUI(invite, minutes) {
+            lastGeneratedCode = invite.invite_code;
+            document.getElementById('display-invite-code').textContent = invite.invite_code;
+            document.getElementById('display-invite-role').textContent = 'Role: ' + String(invite.role).toUpperCase() + (invite.organization ? ' (' + invite.organization + ')' : ' (Universal)');
+            document.getElementById('generated-code-box').style.display = 'block';
+
+            startReferralCountdown(new Date(invite.expires_at).getTime());
+            showToast(`Referral Code '${invite.invite_code}' generated (${minutes} mins)!`, 'success');
+            loadActiveInviteCodes();
+        }
+
         function copyReferralCode() {
             if (!lastGeneratedCode) return;
             navigator.clipboard.writeText(lastGeneratedCode).then(() => {
-                showToast('Referral Code ' + lastGeneratedCode + ' copied to clipboard!', 'success');
-            }).catch(() => {
-                showToast('Code: ' + lastGeneratedCode, 'info');
-            });
+                showToast('Referral Code ' + lastGeneratedCode + ' copied!', 'success');
+            }).catch(() => showToast('Code: ' + lastGeneratedCode, 'info'));
         }
 
         function startReferralCountdown(targetTimestamp) {
             if (activeReferralTimer) clearInterval(activeReferralTimer);
             const countdownEl = document.getElementById('referral-countdown');
-
             function update() {
-                const now = Date.now();
-                const diff = targetTimestamp - now;
+                const diff = targetTimestamp - Date.now();
                 if (diff <= 0) {
                     countdownEl.textContent = 'EXPIRED';
                     countdownEl.style.color = '#94a3b8';
@@ -17581,9 +18057,8 @@
                 const mins = Math.floor(diff / 60000);
                 const secs = Math.floor((diff % 60000) / 1000);
                 countdownEl.textContent = mins.toString().padStart(2, '0') + ':' + secs.toString().padStart(2, '0');
-                countdownEl.style.color = mins < 5 ? '#ef4444' : '#00966d';
+                countdownEl.style.color = mins < 5 ? '#f43f5e' : '#5BCFC5';
             }
-
             update();
             activeReferralTimer = setInterval(update, 1000);
         }
@@ -17591,92 +18066,101 @@
         async function loadActiveInviteCodes() {
             const tbody = document.querySelector('#invite-codes-table tbody');
             if (!tbody) return;
+            const esc = Auth.escapeHtml;
 
             try {
-                const res = await fetch(`${API_BASE}/api/admin/staff/active-codes`, {
-                    headers: { 'Authorization': `Bearer ${authToken}` }
-                });
-                if (!res.ok) return;
-                const data = await res.json();
-                if (!data.success || !data.codes || data.codes.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 1.5rem;">No active referral codes generated yet.</td></tr>';
+                const data = await API.getInviteCodes();
+                const codes = data.codes || [];
+                if (codes.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:1.5rem;">No invite codes minted yet.</td></tr>';
                     return;
                 }
-
-                tbody.innerHTML = data.codes.map(c => {
-                    let badge = '';
-                    if (c.calculated_status === 'used') {
-                        badge = '<span class="badge" style="background: #e2e8f0; color: #475569; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">Claimed / Used</span>';
-                    } else if (c.calculated_status === 'expired') {
-                        badge = '<span class="badge" style="background: #fee2e2; color: #b91c1c; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">Expired</span>';
-                    } else {
-                        badge = '<span class="badge" style="background: #dcfce7; color: #15803d; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">🟢 Active</span>';
-                    }
+                tbody.innerHTML = codes.map(c => {
+                    const isExpired = c.expires_at && new Date(c.expires_at).getTime() < Date.now();
+                    const calcStatus = c.calculated_status || (c.is_used ? 'used' : (isExpired ? 'expired' : 'active'));
+                    let badge = '<span class="tug-badge tug-badge-success">Active</span>';
+                    if (calcStatus === 'used') badge = '<span class="tug-badge">Claimed</span>';
+                    else if (calcStatus === 'revoked') badge = '<span class="tug-badge tug-badge-danger">Revoked</span>';
+                    else if (calcStatus === 'expired') badge = '<span class="tug-badge tug-badge-warn">Expired</span>';
 
                     const expiresDate = c.expires_at ? new Date(c.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }) : 'Never';
-                    const claimedInfo = c.used_by_name ? '<strong>' + c.used_by_name + '</strong><br><small style="color: #64748b;">' + (c.used_by_email || '') + '</small>' : '<span style="color: #94a3b8;">Unclaimed</span>';
-
-                    const canRevoke = c.calculated_status === 'active';
-                    const revokeBtn = canRevoke 
-                        ? '<button class="btn btn-danger btn-sm" onclick="revokeReferralCode(' + c.id + ')" style="padding: 2px 8px; font-size: 0.75rem;">Revoke</button>'
-                        : '<span style="color: #cbd5e1;">-</span>';
+                    const claimedInfo = c.used_by_name ? `<strong>${esc(c.used_by_name)}</strong><br><small>${esc(c.used_by_email || '')}</small>` : '<span style="color:#94a3b8;">Unclaimed</span>';
+                    const revokeBtn = calcStatus === 'active'
+                        ? `<button class="btn btn-danger btn-sm" onclick="revokeReferralCode(${Number(c.id)})" style="padding:2px 8px;font-size:0.75rem;">Revoke</button>`
+                        : '<span style="color:#64748b;">-</span>';
 
                     return `
                         <tr>
-                            <td><strong style="font-family: monospace; font-size: 0.95rem; letter-spacing: 1px; color: #0f2942;">${c.invite_code}</strong></td>
-                            <td><span style="font-weight: 600; text-transform: capitalize;">${c.role}</span></td>
-                            <td>${c.organization || '<em style="color: #94a3b8;">Universal</em>'}</td>
+                            <td><strong style="font-family:monospace;font-size:0.92rem;letter-spacing:1px;">${esc(c.invite_code)}</strong></td>
+                            <td><span style="font-weight:600;text-transform:capitalize;">${esc(c.role)}</span></td>
+                            <td>${c.organization ? esc(c.organization) : '<em style="color:#94a3b8;">Universal</em>'}</td>
                             <td>${badge}</td>
-                            <td><small>${expiresDate}</small></td>
+                            <td><small>${esc(expiresDate)}</small></td>
                             <td>${claimedInfo}</td>
                             <td>${revokeBtn}</td>
                         </tr>
                     `;
                 }).join('');
             } catch (err) {
-                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:1.5rem;">${esc(err.message)}</td></tr>`;
             }
         }
 
         async function revokeReferralCode(id) {
-            if (!confirm('Are you sure you want to revoke this referral code immediately?')) return;
+            if (!confirm('Revoke this invitation code immediately?')) return;
             try {
-                const res = await fetch(`${API_BASE}/api/admin/staff/code/${id}`, {
-                    method: 'DELETE',
-                    headers: { 'Authorization': `Bearer ${authToken}` }
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    showToast('Referral code successfully revoked.', 'success');
-                    loadActiveInviteCodes();
-                } else {
-                    showToast(data.message || 'Failed to revoke code', 'error');
-                }
+                await API.revokeInviteCode(id);
+                showToast('Invitation code revoked.', 'success');
+                loadActiveInviteCodes();
             } catch (err) {
-                showToast(err.message, 'error');
+                showToast(err.message || 'Revoke failed', 'error');
             }
         }
 
         async function changeStaffRole(id, newRole) {
             try {
-                const res = await fetch(`${API_BASE}/api/admin/staff/${id}/role`, {
-                    method: 'PATCH',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
-                    },
-                    body: JSON.stringify({ role: newRole })
-                });
-
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    showToast(`Staff role successfully updated to ${newRole}`, 'success');
-                    loadStaff();
-                } else {
-                    showToast(data.message, 'error');
-                }
+                const data = await API.updateStaffRole(id, { role: newRole });
+                showToast(data.message || `Updated role to ${newRole}`, 'success');
+                loadStaff();
             } catch (err) {
-                showToast(err.message, 'error');
+                showToast(err.message || 'Role update failed', 'error');
+            }
+        }
+
+        async function handleSetStaffPin(e) {
+            e.preventDefault();
+            try {
+                const pin = document.getElementById('staff-pin-new').value.trim();
+                const pw = document.getElementById('staff-pin-pw').value;
+                const res = await API.setSecurityPin(pin, pw);
+                showToast(res.message || '6-digit Security PIN saved.', 'success');
+                e.target.reset();
+            } catch (err) {
+                showToast(err.message || 'Failed to save PIN', 'error');
+            }
+        }
+
+        async function loadSecurityAuditLogs() {
+            const tbody = document.querySelector('#audit-logs-table tbody');
+            if (!tbody) return;
+            const esc = Auth.escapeHtml;
+            try {
+                const res = await API.getAuditLogs();
+                const logs = res.logs || [];
+                tbody.innerHTML = logs.length === 0
+                    ? '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.5rem;">No audit events recorded yet.</td></tr>'
+                    : logs.map(l => `
+                        <tr>
+                            <td><small>${esc(new Date(l.created_at).toLocaleString())}</small></td>
+                            <td>${esc(l.actor_email || 'system')}</td>
+                            <td><span class="tug-badge">${esc(l.actor_role || '-')}</span></td>
+                            <td><code style="font-size:0.75rem;">${esc(l.action)}</code></td>
+                            <td>${esc((l.target_type || '') + (l.target_id ? ' #' + l.target_id : ''))}</td>
+                            <td><small class="tug-mono">${esc(l.ip_address || '-')}</small></td>
+                        </tr>
+                    `).join('');
+            } catch {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.5rem;">Audit logs available for Super Admin online session.</td></tr>';
             }
         }
     </script>

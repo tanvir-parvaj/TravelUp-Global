@@ -1,36 +1,36 @@
 const express = require('express');
 const router = express.Router();
 const tourPlannerController = require('../controllers/tourPlannerController');
+const { verifyToken, optionalAuth, requireCatalogStaff } = require('../middleware/authMiddleware');
 
-// 1. Get Live Inventory from MySQL (query params: destination, slot_key)
+// 1. Live Inventory & Concurrency Endpoints (Public Read)
 router.get('/inventory', tourPlannerController.getInventory);
+router.get('/held-seats', tourPlannerController.getHeldSeats);
 
-// 2. Save Itinerary / Confirm Booking to MySQL
-router.post('/save-trip', tourPlannerController.saveTrip);
-
-// 3. Retrieve Stored Trip by PNR Code
+// 2. Save Itinerary / Booking & Retrieve Trips
+router.post('/save-trip', optionalAuth, tourPlannerController.saveTrip);
+router.get('/my-trips', verifyToken, tourPlannerController.getMyTrips);
 router.get('/trip/:tripCode', tourPlannerController.getTripByCode);
 
-// 4. Temporary 10-Minute Seat Hold (Scenario 6 Concurrency)
-router.post('/hold-seat', tourPlannerController.holdSeat);
+// 3. Temporary 10-Minute Seat Hold
+router.post('/hold-seat', optionalAuth, tourPlannerController.holdSeat);
 
-// 5. Bangladesh Cascading Location Hierarchy (Country -> Division -> District -> Upazila)
+// 4. Bangladesh Cascading Location Hierarchy (Public Read, Catalog Staff Write)
 router.get('/locations/summary', tourPlannerController.getLocationSummary);
 router.get('/locations/divisions', tourPlannerController.getDivisions);
 router.get('/locations/districts', tourPlannerController.getDistricts);
 router.get('/locations/upazilas', tourPlannerController.getUpazilas);
 router.get('/locations/search', tourPlannerController.searchLocations);
-router.post('/locations', tourPlannerController.createLocation);
-router.put('/locations/:type/:id', tourPlannerController.updateLocation);
-router.delete('/locations/:type/:id', tourPlannerController.deleteLocation);
-router.patch('/locations/:type/:id/status', tourPlannerController.toggleLocationStatus);
+router.post('/locations', verifyToken, requireCatalogStaff, tourPlannerController.createLocation);
+router.put('/locations/:type/:id', verifyToken, requireCatalogStaff, tourPlannerController.updateLocation);
+router.delete('/locations/:type/:id', verifyToken, requireCatalogStaff, tourPlannerController.deleteLocation);
+router.patch('/locations/:type/:id/status', verifyToken, requireCatalogStaff, tourPlannerController.toggleLocationStatus);
 
-// 6. Tour Destination Places (Country -> Division -> District -> Tourist Destinations)
+// 5. Tour Destination Places (Public Read, Catalog Staff Write)
 router.get('/destinations', tourPlannerController.getTourDestinations);
 router.get('/destinations/places', tourPlannerController.getTourDestinations);
 router.get('/destinations/search', tourPlannerController.searchTourDestinations);
-router.post('/destinations', tourPlannerController.createTourDestination);
-router.delete('/destinations/:id', tourPlannerController.deleteTourDestination);
+router.post('/destinations', verifyToken, requireCatalogStaff, tourPlannerController.createTourDestination);
+router.delete('/destinations/:id', verifyToken, requireCatalogStaff, tourPlannerController.deleteTourDestination);
 
 module.exports = router;
-

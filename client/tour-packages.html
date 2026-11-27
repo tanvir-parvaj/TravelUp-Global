@@ -1056,6 +1056,7 @@
     </footer>
 
     <!-- Scripts -->
+    <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script>
         // Master Tour Packages Catalog (With Real-World Operational Metadata)
@@ -1574,19 +1575,43 @@
             document.getElementById('bill-per-person').textContent = `BDT ${perPerson.toLocaleString()} / person (Scenario 5 Decomposed)`;
         }
 
-        function handleQuickBookingSubmit(e) {
+        async function handleQuickBookingSubmit(e) {
             e.preventDefault();
             if (!currentBookingPackage) return;
 
-            const travelers = document.getElementById('book-travelers').value;
+            const travelers = parseInt(document.getElementById('book-travelers').value, 10) || 1;
             const date = document.getElementById('book-dept-date').value;
-            const leadName = document.getElementById('book-lead-name').value;
-            const phone = document.getElementById('book-phone').value;
-            const total = document.getElementById('bill-total').textContent;
+            const leadName = document.getElementById('book-lead-name').value.trim();
+            const phone = document.getElementById('book-phone').value.trim();
+            const email = document.getElementById('book-email') ? document.getElementById('book-email').value.trim() : '';
+            const totalNumeric = parseInt(String(document.getElementById('bill-total').textContent).replace(/[^\d]/g, ''), 10) || (currentBookingPackage.priceBdt * travelers);
 
-            alert(`🎉 Booking Reservation Successful!\n\nPackage: ${currentBookingPackage.title}\nLead Guest: ${leadName}\nDeparture Date: ${date}\nTravelers: ${travelers} Pax\nTotal Price: ${total}\nConfirmation SMS sent to: ${phone}\n\nThank you for choosing TravelUp Global!`);
+            if (window.Auth && Auth.isLoggedIn() && window.API && !API.isOfflinePreviewMode()) {
+                try {
+                    const res = await API.createBooking({
+                        destination_id: currentBookingPackage.destId || 1,
+                        package_id: typeof currentBookingPackage.id === 'number' ? currentBookingPackage.id : null,
+                        start_date: date,
+                        travelers_count: travelers,
+                        total_price: totalNumeric,
+                        currency: 'BDT',
+                        special_notes: `Package: ${currentBookingPackage.title} | Lead: ${leadName} (${phone}${email ? ', ' + email : ''})`,
+                        is_split_bill: travelers > 1
+                    });
+                    alert(`Booking Confirmed in MySQL!\n\nBooking Ref: ${res.booking_ref}\nPackage: ${currentBookingPackage.title}\nLead Guest: ${leadName}\nTravelers: ${travelers} Pax\nTotal: BDT ${totalNumeric.toLocaleString()}\n\nView your electronic voucher inside Traveler Portal!`);
+                    closeBookingModal();
+                    return;
+                } catch (err) {
+                    alert('Booking check failed: ' + err.message);
+                    return;
+                }
+            }
 
-            closeBookingModal();
+            if (confirm(`Sign in as a Traveler to persist this reservation & receive a QR voucher in MySQL?\n\nPackage: ${currentBookingPackage.title}\nTotal: BDT ${totalNumeric.toLocaleString()}`)) {
+                window.location.href = 'login.html?portal=customer';
+            } else {
+                closeBookingModal();
+            }
         }
 
         // Close modal on Escape or backdrop click
@@ -1606,18 +1631,57 @@
             });
         });
 
-        // Initialize on DOM Ready
-        document.addEventListener('DOMContentLoaded', () => {
-            // Check if any query param exists
+        async function hydrateDbPackages() {
+            try {
+                if (!window.API) return;
+                const res = await API.getPackages();
+                const dbPkgs = res.packages || res.data || [];
+                if (Array.isArray(dbPkgs) && dbPkgs.length > 0) {
+                    dbPkgs.forEach(p => {
+                        if (!MASTER_PACKAGES.some(m => String(m.title).toLowerCase() === String(p.title_en).toLowerCase())) {
+                            MASTER_PACKAGES.unshift({
+                                id: 1000 + (p.id || 0),
+                                destId: p.destination_id || 1,
+                                title: p.title_en,
+                                category: p.category || 'beach',
+                                durationDays: p.duration_days || 3,
+                                durationLabel: `${p.duration_days || 3} Days, ${Math.max(1, (p.duration_days || 3) - 1)} Nights`,
+                                priceBdt: parseFloat(p.price_bdt) || 10000,
+                                img: p.image_url || p.destination_image || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+                                badge: 'Live Catalog',
+                                highlights: p.included_services || 'Verified Package',
+                                itinerary: ['Day 1: Arrival & Check-in', 'Day 2: Guided Local Exploration', 'Day 3: Return Transit'],
+                                included: (p.included_services || 'Transport, Stay, Guide').split(',').map(s => s.trim()),
+                                excluded: ['Personal Expenses']
+                            });
+                        }
+                    });
+                }
+            } catch {}
+        }
+
+        // Initialize on DOM Ready (?search=, ?cat=, ?category=)
+        document.addEventListener('DOMContentLoaded', async () => {
+            await hydrateDbPackages();
             const urlParams = new URLSearchParams(window.location.search);
-            const catParam = urlParams.get('category');
+            const searchParam = urlParams.get('search') || urlParams.get('q');
+            const catParam = urlParams.get('cat') || urlParams.get('category');
+
+            if (searchParam) {
+                const searchEl = document.getElementById('package-search-input');
+                if (searchEl) searchEl.value = searchParam;
+            }
+
             if (catParam) {
                 const targetBtn = Array.from(document.querySelectorAll('.cat-pill')).find(b => b.getAttribute('onclick')?.includes(catParam));
                 if (targetBtn) {
                     setCategoryFilter(catParam, targetBtn);
-                } else {
-                    renderPackages(MASTER_PACKAGES);
+                    return;
                 }
+            }
+
+            if (searchParam && typeof filterPackages === 'function') {
+                filterPackages();
             } else {
                 renderPackages(MASTER_PACKAGES);
             }

@@ -4052,17 +4052,18 @@
                         ? `<div style="font-size: 0.72rem; color: #16a34a; font-weight: 700; margin-top: 2px;">BDT ${Math.round(item.price / travelers).toLocaleString()} / traveler</div>`
                         : '';
 
-                    const detailsBtn = `<button type="button" class="btn-item-details" onclick="showItemDetails('${slotName}', ${item.id})"><i class="material-icons" style="font-size: 14px;">info</i> Details</button>`;
+                    const safeId = String(item.id).replace(/'/g, "\\'");
+                    const detailsBtn = `<button type="button" class="btn-item-details" onclick="showItemDetails('${slotName}', '${safeId}')"><i class="material-icons" style="font-size: 14px;">info</i> Details</button>`;
 
-                    let actionBtn = `<button class="btn-choose" onclick="selectComponent('${slotName}', ${item.id})">Select</button>`;
+                    let actionBtn = `<button class="btn-choose" onclick="selectComponent('${slotName}', '${safeId}')">Select</button>`;
                     if (item.hasSeats || slotName === 'bus' || slotName === 'coach') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openSeatPicker('${slotName}', ${item.id})"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">airline_seat_recline_extra</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openSeatPicker('${slotName}', '${safeId}')"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">airline_seat_recline_extra</i></button>`;
                     } else if (item.hasFlightSeats || slotName === 'flight') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openFlightSeatPicker('${slotName}', ${item.id})"><span>Flight Seats</span> <i class="material-icons" style="font-size: 14px;">flight</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openFlightSeatPicker('${slotName}', '${safeId}')"><span>Flight Seats</span> <i class="material-icons" style="font-size: 14px;">flight</i></button>`;
                     } else if (item.hasTrainSeats || slotName === 'train') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', ${item.id})"><span>Train Seats</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', '${safeId}')"><span>Train Seats</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
                     } else if (item.hasSpecs) {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openVehicleSpecsPicker('${slotName}', ${item.id})"><span>Vehicle Specs</span> <i class="material-icons" style="font-size: 14px;">tune</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openVehicleSpecsPicker('${slotName}', '${safeId}')"><span>Vehicle Specs</span> <i class="material-icons" style="font-size: 14px;">tune</i></button>`;
                     }
 
                     return `
@@ -4595,28 +4596,67 @@
             }
         }
 
-        // Actions: Split-Bill, B2B Quote, Print & Checkout
-        function openShareModal() {
+        // Actions: Split-Bill, B2B Quote, Print & Checkout (Wired to Live MySQL API)
+        async function openShareModal() {
             if (!validateSearchFields(true)) return;
             const hasAny = Object.values(currentTour).some(x => x !== null);
             if (!hasAny) {
                 alert('Please select at least one vehicle or transit component before generating a split-bill link.');
                 return;
             }
-            const total = document.getElementById('total-amount').textContent;
+            const totalNumeric = parseInt(String(document.getElementById('total-amount').textContent).replace(/[^\d]/g, ''), 10) || 2000;
             const travelers = getTravelerCount();
-            const share = document.getElementById('per-person-amount').textContent;
-            alert(`Scenario 12: Split-Bill Shareable Link Generated!\n\nTransit Total: ${total}\nCohort: ${travelers} Passengers\nShare Per Traveler: ${share}\n\nShareable link copied to clipboard:\nhttp://localhost:5000/travel-planner.html?split=true&total=${total.replace(/[^\d]/g, '')}`);
+            const origin = document.getElementById('origin-select').value;
+            const dest = document.getElementById('destination-select').value;
+            const date = document.getElementById('dept-date').value;
+
+            if (window.Auth && Auth.isLoggedIn() && window.API && !API.isOfflinePreviewMode()) {
+                try {
+                    const res = await API.createBooking({
+                        destination_id: 1,
+                        start_date: date,
+                        travelers_count: travelers,
+                        total_price: totalNumeric,
+                        currency: 'BDT',
+                        special_notes: `Transit Split-Bill: ${origin} -> ${dest}`,
+                        is_split_bill: true
+                    });
+                    const link = `${window.location.origin}/traveler-portal.html?split=${encodeURIComponent(res.booking_ref)}`;
+                    if (navigator.clipboard) navigator.clipboard.writeText(link).catch(() => {});
+                    alert(`Split-Bill Ledger Created in MySQL!\n\nRef: ${res.booking_ref}\nShareable Link (copied):\n${link}`);
+                    return;
+                } catch (err) {
+                    alert('Split-Bill Error: ' + err.message);
+                    return;
+                }
+            }
+            alert('Please sign in first so your Split-Bill Ledger can be tracked in MySQL.');
+            window.location.href = 'login.html?portal=customer';
         }
 
-        function openQuoteModal() {
+        async function openQuoteModal() {
             if (!validateSearchFields(true)) return;
             const hasAny = Object.values(currentTour).some(x => x !== null);
             if (!hasAny) {
                 alert('Please select at least one vehicle or transit component before generating a B2B quote.');
                 return;
             }
-            alert('Scenario 11: Multimodal B2B Corporate Transit Quotation Generated!\nIncludes 15% NBR VAT, 5% AIT and corporate invoice breakdown.');
+            const dest = document.getElementById('destination-select').value;
+            const count = getTravelerCount();
+            try {
+                if (window.API) {
+                    const res = await API.generateQuotation({
+                        company_name: (window.Auth && Auth.getUser()?.organization) || 'Corporate Transit Client',
+                        destination: dest,
+                        delegates_count: Math.max(5, count),
+                        duration_days: 2
+                    });
+                    const f = res.financial_breakdown;
+                    alert(`Corporate B2B Quotation Saved (${res.quotation_ref})!\n\nDestination: ${dest}\nTaxable Base: BDT ${Number(f.net_taxable_base).toLocaleString()}\nNBR VAT (15%): BDT ${Number(f.nbr_vat_15_percent).toLocaleString()}\nAIT (5%): BDT ${Number(f.advance_income_tax_ait_5_percent).toLocaleString()}\nGrand Total: BDT ${Number(f.grand_total_bdt).toLocaleString()}`);
+                }
+            } catch (err) {
+                alert('Quote Error: ' + err.message);
+            }
         }
 
         function handlePrintItinerary() {
@@ -4629,7 +4669,7 @@
             window.print();
         }
 
-        function confirmTransitBooking() {
+        async function confirmTransitBooking() {
             if (!validateSearchFields(true)) return;
             const configuredSlots = Object.keys(currentTour).filter(k => currentTour[k] !== null);
             if (configuredSlots.length === 0) {
@@ -4641,10 +4681,28 @@
             const dest = document.getElementById('destination-select').value;
             const date = document.getElementById('dept-date').value;
             const travelers = getTravelerCount();
-            const total = document.getElementById('total-amount').textContent;
-            const perPerson = document.getElementById('per-person-amount').textContent;
+            const totalNumeric = parseInt(String(document.getElementById('total-amount').textContent).replace(/[^\d]/g, ''), 10) || 1500;
+            const user = window.Auth && Auth.getUser();
 
-            alert(`Multimodal Transit Booking Confirmed!\n\nRoute: ${origin} ➔ ${dest}\nDeparture Date: ${date}\nPassengers: ${travelers}\nVehicles Booked: ${configuredSlots.length}\nTotal Transit Cost: ${total}\nPer Passenger Share: ${perPerson}\n\nYour automated tickets, driver contacts, and GPS tokens have been generated.`);
+            try {
+                const res = await API.saveCustomTrip({
+                    trip_type: 'one_way',
+                    origin_upazila: origin,
+                    destination_slug: dest,
+                    departure_date: date,
+                    travelers_count: travelers,
+                    adults_count: travelers,
+                    grand_total: totalNumeric,
+                    per_person_cost: Math.round(totalNumeric / Math.max(1, travelers)),
+                    lead_name: user ? user.name : 'Valued Traveler',
+                    lead_email: user ? user.email : 'traveler@travelupglobal.com',
+                    lead_phone: (user && user.phone) || '+880 1700-000000',
+                    components_data: currentTour
+                });
+                alert(`Multimodal Transit Booking Saved!\n\nPNR Code: ${res.trip_code}\nRoute: ${origin} ➔ ${dest}\nDeparture Date: ${date}\nPassengers: ${travelers}\nTotal: BDT ${totalNumeric.toLocaleString()}`);
+            } catch (err) {
+                alert('Booking save failed: ' + err.message);
+            }
         }
 
 

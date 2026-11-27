@@ -1,0 +1,367 @@
+const { pool } = require('../config/db');
+const { normalizeRole, logSecurityAudit, getClientIp } = require('../utils/security');
+
+// 1. Get Canonical 8 Domains + Subcategories + Live Counts
+exports.getDomains = async (req, res) => {
+    try {
+        const [cats] = await pool.query('SELECT * FROM catalog_categories ORDER BY sort_order ASC, id ASC');
+        const [subs] = await pool.query('SELECT * FROM catalog_subcategories ORDER BY id ASC');
+        const [invCounts] = await pool.query(
+            'SELECT domain_key, COUNT(*) AS cnt FROM tour_planner_inventory WHERE is_active = 1 GROUP BY domain_key'
+        );
+        const [[vehCount]] = await pool.query('SELECT COUNT(*) AS cnt FROM transit_vehicles WHERE is_active = 1');
+
+        const countMap = Object.fromEntries(invCounts.map(r => [r.domain_key, Number(r.cnt)]));
+        countMap.transit = (countMap.transit || 0) + Number(vehCount.cnt || 0);
+
+        const domains = cats.map(c => ({
+            ...c,
+            item_count: countMap[c.domain_key] || 0,
+            subcategories: subs.filter(s => s.domain_key === c.domain_key)
+        }));
+
+        return res.json({ success: true, domains });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to load catalog domains', error: err.message });
+    }
+};
+
+// 2. Create / Toggle Domain Category (Catalog Staff)
+exports.upsertDomain = async (req, res) => {
+    try {
+        const { domain_key, name, subtitle, badge_type = 'Service', icon = 'category', image_url, is_active = 1 } = req.body || {};
+        if (!domain_key || !name) {
+            return res.status(400).json({ success: false, message: 'domain_key and name are required.' });
+        }
+        await pool.query(
+            `INSERT INTO catalog_categories (domain_key, name, subtitle, badge_type, icon, image_url, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+                name = VALUES(name), subtitle = VALUES(subtitle), badge_type = VALUES(badge_type),
+                icon = VALUES(icon), image_url = COALESCE(VALUES(image_url), image_url), is_active = VALUES(is_active)`,
+            [domain_key.trim().toLowerCase(), name.trim(), subtitle || null, badge_type, icon, image_url || null, is_active ? 1 : 0]
+        );
+        return res.json({ success: true, message: `Domain '${name}' saved.` });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to save domain', error: err.message });
+    }
+};
+
+// 3. Get Operators (optionally filtered by domain or verification status)
+exports.getOperators = async (req, res) => {
+    try {
+        const { domain_key, status } = req.query;
+        let sql = 'SELECT * FROM transit_operators WHERE 1=1';
+        const params = [];
+        if (domain_key) {
+            sql += ' AND domain_key = ?';
+            params.push(domain_key);
+        }
+        if (status) {
+            sql += ' AND status = ?';
+            params.push(status);
+        }
+        sql += ' ORDER BY verified DESC, rating DESC, name ASC';
+        const [rows] = await pool.query(sql, params);
+        return res.json({ success: true, count: rows.length, operators: rows });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to load operators', error: err.message });
+    }
+};
+
+// 4. Create Operator (Admin / Catalog Staff)
+exports.createOperator = async (req, res) => {
+    try {
+        const { name, domain_key = 'transit', subcategory_slug = 'bus', logo_url, banner_url, contact_phone, contact_email, about } = req.body || {};
+        if (!name) return res.status(400).json({ success: false, message: 'Operator name is required.' });
+
+        const [ins] = await pool.query(
+            `INSERT INTO transit_operators (name, domain_key, subcategory_slug, logo_url, banner_url, contact_phone, contact_email, about, verified, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'active')`,
+            [name.trim(), domain_key, subcategory_slug, logo_url || null, banner_url || null, contact_phone || null, contact_email || null, about || null]
+        );
+        return res.status(201).json({ success: true, message: 'Operator created', id: ins.insertId });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to create operator', error: err.message });
+    }
+};
+
+// 5. Update Operator Status (Verify / Suspend)
+exports.updateOperatorStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status, verified } = req.body || {};
+        await pool.query(
+            `UPDATE transit_operators SET status = COALESCE(?, status), verified = COALESCE(?, verified) WHERE id = ?`,
+            [status || null, verified !== undefined ? (verified ? 1 : 0) : null, id]
+        );
+        await logSecurityAudit(pool, {
+            userId: req.user.id,
+            email: req.user.email,
+            role: req.user.role,
+            action: 'OPERATOR_STATUS_UPDATED',
+            targetType: 'transit_operator',
+            targetId: id,
+            ip: getClientIp(req),
+            metadata: { status, verified }
+        });
+        return res.json({ success: true, message: 'Operator status updated.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to update operator', error: err.message });
+    }
+};
+
+function formatVehicleRow(v) {
+    let seatMap = {};
+    let stoppages = [];
+    let stageFares = [];
+    try { if (v.seat_map_json) seatMap = JSON.parse(v.seat_map_json); } catch {}
+    try { if (v.stoppages_json) stoppages = JSON.parse(v.stoppages_json); } catch {}
+    try { if (v.stage_fares_json) stageFares = JSON.parse(v.stage_fares_json); } catch {}
+
+    const seatValues = Object.values(seatMap || {});
+    const femaleSeats = seatValues.filter(x => x === 'female').length;
+    const vipSeats = seatValues.filter(x => x === 'vip').length;
+    const blockedSeats = seatValues.filter(x => x === 'blocked').length;
+
+    return {
+        id: v.id,
+        operator_id: v.operator_id,
+        operator: v.operator_name,
+        name: v.coach_name,
+        regNo: v.reg_no || '',
+        modeType: v.mode_type || 'bus',
+        specs: v.class_type || 'AC Chair',
+        categoryType: v.class_type || 'AC Chair',
+        fare: parseFloat(v.base_fare) || 0,
+        duration: v.duration || '8h 00m',
+        originUpazila: v.origin_upazila || '',
+        destUpazila: v.dest_upazila || '',
+        from: v.origin_terminal,
+        to: v.dest_terminal,
+        depTime: v.dep_time || '',
+        arrTime: v.arr_time || '',
+        linkedDestination: v.linked_destination || '',
+        photo: v.photo_url || 'images/operators/bus_ena_sleeper_exact.png',
+        stoppages,
+        stageFares,
+        seatPlan: {
+            preset: v.seat_preset || '2x2-40',
+            totalSeats: Number(v.total_seats) || 40,
+            availableSeats: Math.max(0, (Number(v.total_seats) || 40) - blockedSeats),
+            femaleSeats,
+            vipSeats,
+            blockedSeats,
+            seatMap
+        },
+        isActive: Boolean(v.is_active)
+    };
+}
+
+// 6. Get Persistent Live Transit Fleet (Public for Tour & Travel Planners, or scoped for Partner)
+exports.getLiveFleet = async (req, res) => {
+    try {
+        const { mode, destination, operator_id, include_inactive } = req.query;
+        let sql = 'SELECT * FROM transit_vehicles WHERE 1=1';
+        const params = [];
+
+        if (include_inactive !== '1') {
+            sql += ' AND is_active = 1';
+        }
+        if (mode && mode !== 'all') {
+            sql += ' AND mode_type = ?';
+            params.push(mode.toLowerCase());
+        }
+        if (destination && destination !== 'all') {
+            sql += ' AND (linked_destination = ? OR linked_destination = "all" OR linked_destination IS NULL)';
+            params.push(destination);
+        }
+        if (operator_id) {
+            sql += ' AND operator_id = ?';
+            params.push(operator_id);
+        }
+
+        sql += ' ORDER BY id DESC';
+        const [rows] = await pool.query(sql, params);
+        return res.json({ success: true, count: rows.length, vehicles: rows.map(formatVehicleRow) });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to load live fleet', error: err.message });
+    }
+};
+
+// Shared Save Logic (Admin Catalog Staff OR Partner Owner for their own org)
+async function saveVehicleInternal(req, res, existingId = null) {
+    const conn = await pool.getConnection();
+    try {
+        const b = req.body || {};
+        const role = normalizeRole(req.user.role);
+        const isPartner = role === 'operator_owner' || role === 'operator_staff';
+
+        let operatorId = b.operator_id || null;
+        let operatorName = (b.operator || b.operator_name || '').trim();
+
+        if (isPartner) {
+            if (!req.user.organization_id && !req.user.organization) {
+                return res.status(403).json({ success: false, message: 'Partner account is not linked to an operator organization.' });
+            }
+            operatorId = req.user.organization_id;
+            operatorName = req.user.organization || operatorName;
+        }
+
+        if (!operatorName && operatorId) {
+            const [[opRow]] = await conn.query('SELECT id, name FROM transit_operators WHERE id = ?', [operatorId]);
+            if (opRow) operatorName = opRow.name;
+        }
+        if (!operatorId && operatorName) {
+            const [opRows] = await conn.query('SELECT id FROM transit_operators WHERE LOWER(name) = LOWER(?) LIMIT 1', [operatorName]);
+            if (opRows.length > 0) operatorId = opRows[0].id;
+            else {
+                const [newOp] = await conn.query(
+                    `INSERT INTO transit_operators (name, domain_key, subcategory_slug, verified, status) VALUES (?, 'transit', 'bus', 1, 'active')`,
+                    [operatorName]
+                );
+                operatorId = newOp.insertId;
+            }
+        }
+
+        const coachName = (b.name || b.coach_name || '').trim();
+        const originTerminal = (b.from || b.origin_terminal || '').trim();
+        const destTerminal = (b.to || b.dest_terminal || '').trim();
+
+        if (!coachName || !originTerminal || !destTerminal || !operatorName) {
+            return res.status(400).json({ success: false, message: 'operator, coach name, origin terminal, and destination terminal are required.' });
+        }
+
+        const stoppages = Array.isArray(b.stoppages) ? b.stoppages : [];
+        const stageFares = Array.isArray(b.stageFares) ? b.stageFares : [];
+        const seatPlan = b.seatPlan && typeof b.seatPlan === 'object' ? b.seatPlan : { preset: '2x2-40', totalSeats: 40, seatMap: {} };
+        const seatMap = seatPlan.seatMap || {};
+        const blockedCount = Object.values(seatMap).filter(v => v === 'blocked').length;
+        const totalSeats = Number(seatPlan.totalSeats) || 40;
+        const availableSeats = Math.max(0, totalSeats - blockedCount);
+
+        let modeType = (b.modeType || b.mode_type || 'bus').toLowerCase();
+        const specsLower = (b.specs || b.class_type || '').toLowerCase();
+        if (specsLower.includes('train')) modeType = 'train';
+        else if (specsLower.includes('flight') || specsLower.includes('air')) modeType = 'flight';
+        else if (specsLower.includes('launch') || specsLower.includes('ship') || specsLower.includes('ferry')) modeType = 'launch';
+        else if (specsLower.includes('jeep') || specsLower.includes('chander')) modeType = 'jeep';
+        else if (specsLower.includes('micro') || specsLower.includes('hiace')) modeType = 'microbus';
+
+        await conn.beginTransaction();
+
+        let vehId = existingId;
+        if (existingId) {
+            const [[existing]] = await conn.query('SELECT id, operator_id FROM transit_vehicles WHERE id = ? LIMIT 1', [existingId]);
+            if (!existing) {
+                await conn.rollback();
+                return res.status(404).json({ success: false, message: 'Vehicle not found' });
+            }
+            if (isPartner && Number(existing.operator_id) !== Number(req.user.organization_id)) {
+                await conn.rollback();
+                return res.status(403).json({ success: false, message: 'Forbidden: You can only edit vehicles belonging to your own operator.' });
+            }
+
+            await conn.query(`
+                UPDATE transit_vehicles SET
+                    operator_id = ?, operator_name = ?, coach_name = ?, reg_no = ?, mode_type = ?, class_type = ?,
+                    base_fare = ?, duration = ?, origin_upazila = ?, dest_upazila = ?, origin_terminal = ?, dest_terminal = ?,
+                    dep_time = ?, arr_time = ?, linked_destination = ?, photo_url = ?, seat_preset = ?,
+                    total_seats = ?, available_seats = ?, seat_map_json = ?, stoppages_json = ?, stage_fares_json = ?
+                WHERE id = ?
+            `, [
+                operatorId, operatorName, coachName, b.regNo || null, modeType, b.specs || b.categoryType || 'AC Chair',
+                parseFloat(b.fare) || 0, b.duration || '8h 00m', b.originUpazila || null, b.destUpazila || null,
+                originTerminal, destTerminal, b.depTime || '10:30 PM', b.arrTime || '06:30 AM',
+                b.linkedDestination || 'all', b.photo || 'images/operators/bus_ena_sleeper_exact.png',
+                seatPlan.preset || '2x2-40', totalSeats, availableSeats, JSON.stringify(seatMap),
+                JSON.stringify(stoppages), JSON.stringify(stageFares), existingId
+            ]);
+            await conn.query('DELETE FROM transit_stoppages WHERE vehicle_id = ?', [existingId]);
+            await conn.query('DELETE FROM transit_stage_fares WHERE vehicle_id = ?', [existingId]);
+            await conn.query('DELETE FROM transit_seats WHERE vehicle_id = ?', [existingId]);
+        } else {
+            const [ins] = await conn.query(`
+                INSERT INTO transit_vehicles
+                (operator_id, operator_name, coach_name, reg_no, mode_type, class_type, base_fare, duration,
+                 origin_upazila, dest_upazila, origin_terminal, dest_terminal, dep_time, arr_time,
+                 linked_destination, photo_url, seat_preset, total_seats, available_seats,
+                 seat_map_json, stoppages_json, stage_fares_json, is_active, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            `, [
+                operatorId, operatorName, coachName, b.regNo || null, modeType, b.specs || b.categoryType || 'AC Chair',
+                parseFloat(b.fare) || 0, b.duration || '8h 00m', b.originUpazila || null, b.destUpazila || null,
+                originTerminal, destTerminal, b.depTime || '10:30 PM', b.arrTime || '06:30 AM',
+                b.linkedDestination || 'all', b.photo || 'images/operators/bus_ena_sleeper_exact.png',
+                seatPlan.preset || '2x2-40', totalSeats, availableSeats, JSON.stringify(seatMap),
+                JSON.stringify(stoppages), JSON.stringify(stageFares), req.user.id
+            ]);
+            vehId = ins.insertId;
+        }
+
+        for (let i = 0; i < stoppages.length; i++) {
+            const st = stoppages[i];
+            await conn.query(
+                `INSERT INTO transit_stoppages (vehicle_id, stop_order, upazila, terminal_name, arr_time, dep_time, halt_mins, stop_type)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                [vehId, i + 1, st.upazila || null, st.name || st.upazila || 'Stop', st.arrTime || null, st.depTime || null, parseInt(st.halt) || 5, st.stopType || 'Both']
+            );
+        }
+
+        for (const sf of stageFares) {
+            if (sf.from && sf.to) {
+                await conn.query(
+                    `INSERT INTO transit_stage_fares (vehicle_id, from_terminal, to_terminal, stage_type, fare)
+                     VALUES (?, ?, ?, ?, ?)`,
+                    [vehId, sf.from, sf.to, sf.stageType || 'segment', parseFloat(sf.fare) || 0]
+                );
+            }
+        }
+
+        for (const [seatNum, cat] of Object.entries(seatMap)) {
+            if (['standard', 'female', 'vip', 'blocked'].includes(cat)) {
+                await conn.query(
+                    `INSERT INTO transit_seats (vehicle_id, seat_number, category, is_blocked) VALUES (?, ?, ?, ?)`,
+                    [vehId, seatNum, cat, cat === 'blocked' ? 1 : 0]
+                );
+            }
+        }
+
+        await conn.commit();
+        const [[savedRow]] = await conn.query('SELECT * FROM transit_vehicles WHERE id = ?', [vehId]);
+        return res.status(existingId ? 200 : 201).json({
+            success: true,
+            message: existingId ? 'Vehicle & schedule updated in MySQL!' : 'Vehicle & schedule created in MySQL!',
+            vehicle: formatVehicleRow(savedRow)
+        });
+    } catch (err) {
+        await conn.rollback();
+        console.error('saveVehicleInternal error:', err);
+        return res.status(500).json({ success: false, message: 'Failed to save vehicle', error: err.message });
+    } finally {
+        conn.release();
+    }
+}
+
+exports.createFleetVehicle = (req, res) => saveVehicleInternal(req, res, null);
+exports.updateFleetVehicle = (req, res) => saveVehicleInternal(req, res, req.params.id);
+
+exports.deleteFleetVehicle = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const role = normalizeRole(req.user.role);
+        const [[existing]] = await pool.query('SELECT id, operator_id FROM transit_vehicles WHERE id = ? LIMIT 1', [id]);
+        if (!existing) return res.status(404).json({ success: false, message: 'Vehicle not found' });
+
+        if ((role === 'operator_owner' || role === 'operator_staff') && Number(existing.operator_id) !== Number(req.user.organization_id)) {
+            return res.status(403).json({ success: false, message: 'Forbidden: You can only delete your own organization vehicles.' });
+        }
+
+        await pool.query('DELETE FROM transit_vehicles WHERE id = ?', [id]);
+        return res.json({ success: true, message: 'Vehicle removed from MySQL fleet.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to delete vehicle', error: err.message });
+    }
+};
+
+exports.formatVehicleRow = formatVehicleRow;

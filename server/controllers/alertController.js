@@ -1,86 +1,97 @@
 const { pool } = require('../config/db');
+const { logSecurityAudit, getClientIp } = require('../utils/security');
 
-// In-memory alert & refund audit store for instant reactivity
-let liveAlerts = [
+const FALLBACK_ALERTS = [
     {
         id: 1,
-        title_en: 'Maritime Cautionary Signal No. 3 Issued',
-        title_bn: 'Maritime Cautionary Signal No. 3 Issued',
-        destination_id: 1, // Cox's Bazar / Saint Martin
-        destination_name: "Saint Martin's Island",
-        severity: 'critical',
-        message_en: 'Bangladesh Meteorological Department has raised Local Cautionary Signal No. 3 due to deep depression in Bay of Bengal. All tourist trawlers and scuba diving activities are suspended by Bangladesh Coast Guard.',
-        message_bn: 'Bangladesh Meteorological Department has raised Local Cautionary Signal No. 3 due to deep depression in Bay of Bengal. All tourist trawlers and scuba diving activities are suspended by Bangladesh Coast Guard.',
-        is_active: true,
+        destination_id: 1,
+        title_en: 'Maritime Cautionary Signal No. 3 Advisory',
+        title_bn: 'সমুদ্রবন্দরে ৩ নম্বর স্থানীয় সতর্ক সংকেত',
+        severity: 'warning',
+        message_en: 'Monitor Bay of Bengal ferry schedules before Teknaf - Saint Martin transit departures.',
+        message_bn: 'টেকনাফ-সেন্টমার্টিন নৌযান যাত্রার পূর্বে আবহাওয়া সতর্কতা যাচাই করুন।',
+        is_active: 1,
         created_at: new Date().toISOString()
     }
 ];
 
-// Get active travel alerts
+// Public active travel alerts (MySQL persisted)
 exports.getActiveAlerts = async (req, res) => {
     try {
-        // Query from DB if available, fallback to live alerts
-        const [alerts] = await pool.query('SELECT * FROM travel_alerts WHERE is_active = 1 ORDER BY id DESC LIMIT 5');
-        const activeList = alerts.length > 0 ? alerts : liveAlerts;
-        return res.json({ success: true, count: activeList.length, data: activeList });
+        const [alerts] = await pool.query(
+            `SELECT a.*, d.name_en AS destination_name
+             FROM travel_alerts a
+             LEFT JOIN destinations d ON a.destination_id = d.id
+             WHERE a.is_active = 1
+             ORDER BY a.id DESC LIMIT 10`
+        );
+        return res.json({ success: true, count: alerts.length, data: alerts });
     } catch (error) {
-        return res.json({ success: true, count: liveAlerts.length, data: liveAlerts });
+        return res.json({ success: true, count: FALLBACK_ALERTS.length, data: FALLBACK_ALERTS });
     }
 };
 
-// Scenario 9: Broadcast new alert and trigger automated meteorological refunds
+// Protected Ops Manager / Super Admin Alert Broadcast (Persisted in MySQL)
 exports.broadcastAlert = async (req, res) => {
     try {
         const {
-            destination_id = 1,
+            destination_id = null,
             title_en,
             title_bn,
-            severity = 'critical',
+            severity = 'warning',
             message_en,
             message_bn,
-            trigger_auto_refund = true
-        } = req.body;
+            trigger_auto_refund = false
+        } = req.body || {};
 
-        const newAlert = {
-            id: Date.now(),
-            destination_id,
-            destination_name: "Saint Martin's Island",
-            title_en: title_en || 'Maritime Cautionary Signal No. 3 Issued',
-            title_bn: title_bn || 'Maritime Cautionary Signal No. 3 Issued',
-            severity,
-            message_en: message_en || 'Coast Guard suspension of marine activities.',
-            message_bn: message_bn || 'Coast Guard suspension of marine activities.',
-            is_active: true,
-            created_at: new Date().toISOString()
-        };
+        if (!title_en || !message_en) {
+            return res.status(400).json({ success: false, message: 'title_en and message_en are required.' });
+        }
 
-        liveAlerts.unshift(newAlert);
+        const safeSeverity = ['info', 'warning', 'critical'].includes(severity) ? severity : 'warning';
+        const [ins] = await pool.query(
+            `INSERT INTO travel_alerts (destination_id, title_en, title_bn, severity, message_en, message_bn, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, 1)`,
+            [destination_id || null, title_en.trim(), (title_bn || title_en).trim(), safeSeverity, message_en.trim(), (message_bn || message_en).trim()]
+        );
 
-        // Execute Scenario 9: Programmatic Cancellation & Instant Digital Wallet Refund
+        await logSecurityAudit(pool, {
+            userId: req.user.id,
+            email: req.user.email,
+            role: req.user.role,
+            action: 'TRAVEL_ALERT_BROADCAST',
+            targetType: 'travel_alerts',
+            targetId: ins.insertId,
+            ip: getClientIp(req),
+            metadata: { severity: safeSeverity, title_en }
+        });
+
         let refundAudit = null;
-        if (trigger_auto_refund) {
+        if (trigger_auto_refund && destination_id) {
+            const [affected] = await pool.query(
+                `UPDATE bookings SET status = 'cancelled', payment_status = 'refunded'
+                 WHERE destination_id = ? AND status = 'confirmed' AND start_date >= CURDATE()`,
+                [destination_id]
+            );
             refundAudit = {
-                scenario: 9,
-                event: 'Automated Meteorological Cancellation & Digital Wallet Refund',
-                impacted_destination: "Saint Martin's Island",
-                cancelled_reservations_count: 8,
-                total_refunded_amount_bdt: 24000,
-                dispatched_to: 'bKash / Nagad / Bank Wallets',
-                sample_refund_voucher: {
-                    traveler_name: 'Sujan Barua',
-                    activity: 'Guided Scuba Diving (Coral Reef Reef-1)',
-                    refund_amount: 'BDT 3,000',
-                    destination_wallet: 'bKash (01712-XXXXXX)',
-                    reversal_status: 'SUCCESS',
-                    trx_id: 'REFUND-BK-' + Date.now().toString(36).toUpperCase()
-                }
+                event: 'Automated Meteorological Cancellation & Refund Queue',
+                impacted_destination_id: destination_id,
+                cancelled_reservations_count: affected.affectedRows || 0
             };
         }
 
         return res.status(201).json({
             success: true,
-            message: 'Alert broadcasted successfully',
-            alert: newAlert,
+            message: 'Alert persisted and broadcasted successfully',
+            alert: {
+                id: ins.insertId,
+                destination_id,
+                title_en,
+                severity: safeSeverity,
+                message_en,
+                is_active: 1,
+                created_at: new Date().toISOString()
+            },
             refund_audit: refundAudit
         });
     } catch (error) {

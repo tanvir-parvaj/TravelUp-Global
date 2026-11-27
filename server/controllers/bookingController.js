@@ -1,13 +1,47 @@
 const { pool } = require('../config/db');
+const crypto = require('crypto');
+const { normalizeRole, INTERNAL_STAFF_ROLES } = require('../utils/security');
 
-// In-memory or database-backed split-bill ledger
-const splitBillLedger = new Map();
+async function buildSplitGroupResponse(bookingRef) {
+    const [[group]] = await pool.query('SELECT * FROM split_bill_groups WHERE booking_ref = ? LIMIT 1', [bookingRef]);
+    if (!group) return null;
 
-// Create a booking
+    const [members] = await pool.query(
+        'SELECT id, member_index, name, email, share_amount, paid, payment_method, trx_id, paid_at FROM split_bill_members WHERE group_id = ? ORDER BY member_index ASC',
+        [group.id]
+    );
+
+    const paidCount = members.filter(m => Boolean(m.paid)).length;
+    const totalCount = Math.max(1, members.length || group.travelers_count);
+
+    return {
+        booking_ref: group.booking_ref,
+        total_amount: parseFloat(group.total_amount),
+        travelers_count: group.travelers_count,
+        share_per_person: parseFloat(group.share_per_person),
+        currency: group.currency || 'BDT',
+        members: members.map(m => ({
+            id: m.member_index,
+            db_id: m.id,
+            name: m.name,
+            email: m.email,
+            share: parseFloat(m.share_amount),
+            paid: Boolean(m.paid),
+            method: m.payment_method,
+            trx_id: m.trx_id,
+            paid_at: m.paid_at
+        })),
+        quorum_percentage: Math.round((paidCount / totalCount) * 100),
+        shareable_link: `/traveler-portal.html?split=${encodeURIComponent(group.booking_ref)}`
+    };
+}
+
+// Create a booking (Authenticated user required; user_id derived strictly from req.user)
 exports.createBooking = async (req, res) => {
+    const conn = await pool.getConnection();
     try {
+        const userId = req.user.id;
         const {
-            user_id = 1,
             destination_id = 1,
             package_id = null,
             start_date,
@@ -15,17 +49,19 @@ exports.createBooking = async (req, res) => {
             total_price,
             currency = 'BDT',
             special_notes = '',
-            passport_expiry_date = null, // Bonus: Passport validity check
-            is_split_bill = false,       // Scenario 12: Fintech split-bill
-            split_members = []           // [{ name, email, share_amount }]
-        } = req.body;
+            passport_expiry_date = null,
+            is_split_bill = false,
+            split_members = []
+        } = req.body || {};
 
-        // Bonus Safety Constraint: Pre-Checkout Passport 6-Month Validity Guard
+        const pax = Math.max(1, parseInt(travelers_count, 10) || 1);
+        const amount = Math.max(0, parseFloat(total_price) || 5000);
+
+        // ICAO Passport 6-Month (180-Day) Validity Guard
         if (passport_expiry_date && start_date) {
             const departure = new Date(start_date);
             const expiry = new Date(passport_expiry_date);
-            const diffTime = expiry - departure;
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            const diffDays = Math.ceil((expiry - departure) / (1000 * 60 * 60 * 24));
 
             if (diffDays < 180) {
                 return res.status(400).json({
@@ -37,39 +73,62 @@ exports.createBooking = async (req, res) => {
             }
         }
 
-        const bookingRef = 'TB-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 899 + 100);
+        const randSuffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+        const bookingRef = 'TB-' + Date.now().toString(36).toUpperCase() + '-' + randSuffix;
+        const startDateStr = start_date || new Date().toISOString().slice(0, 10);
 
-        // Insert booking record into MySQL
-        const [result] = await pool.query(
-            `INSERT INTO bookings 
-             (booking_ref, user_id, destination_id, package_id, start_date, travelers_count, total_price, currency, status, special_notes)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?)`,
-            [bookingRef, user_id, destination_id, package_id || null, start_date || new Date().toISOString().slice(0, 10), travelers_count, total_price || 5000, currency, special_notes]
+        await conn.beginTransaction();
+
+        const [result] = await conn.query(
+            `INSERT INTO bookings
+             (booking_ref, user_id, destination_id, package_id, start_date, travelers_count, total_price, currency, status, special_notes, is_group)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?)`,
+            [bookingRef, userId, destination_id || null, package_id || null, startDateStr, pax, amount, currency, special_notes, is_split_bill ? 1 : 0]
         );
 
-        // Scenario 12: Split-bill collaborative link initialization
         let splitBillData = null;
-        if (is_split_bill && travelers_count > 1) {
-            const sharePerPerson = Math.round((total_price || 5000) / travelers_count);
-            const members = split_members.length > 0 ? split_members : Array.from({ length: travelers_count }, (_, i) => ({
-                id: i + 1,
-                name: i === 0 ? 'Lead Traveler' : `Traveler ${i + 1}`,
-                share: sharePerPerson,
-                paid: i === 0, // Lead pays or marks status
-                trx_id: i === 0 ? 'BKASH-' + Math.random().toString(36).substring(2, 9).toUpperCase() : null
-            }));
+        if (is_split_bill && pax > 1) {
+            const sharePerPerson = Math.round(amount / pax);
+            const [grpIns] = await conn.query(
+                `INSERT INTO split_bill_groups (booking_ref, owner_user_id, total_amount, travelers_count, share_per_person, currency)
+                 VALUES (?, ?, ?, ?, ?, ?)`,
+                [bookingRef, userId, amount, pax, sharePerPerson, currency]
+            );
 
-            splitBillData = {
-                booking_ref: bookingRef,
-                total_amount: total_price || 5000,
-                travelers_count,
-                share_per_person: sharePerPerson,
-                members,
-                quorum_percentage: Math.round((members.filter(m => m.paid).length / travelers_count) * 100),
-                shareable_link: `/booking.html?ref=${bookingRef}&split=true`
-            };
+            const memberRows = Array.isArray(split_members) && split_members.length > 0
+                ? split_members
+                : Array.from({ length: pax }, (_, i) => ({
+                    name: i === 0 ? (req.user.name || 'Lead Traveler') : `Traveler ${i + 1}`,
+                    email: i === 0 ? req.user.email : null,
+                    share: sharePerPerson,
+                    paid: i === 0
+                }));
 
-            splitBillLedger.set(bookingRef, splitBillData);
+            for (let i = 0; i < memberRows.length; i++) {
+                const m = memberRows[i];
+                const paid = Boolean(m.paid || i === 0);
+                const trxId = paid ? (m.trx_id || ('BKASH-' + crypto.randomBytes(3).toString('hex').toUpperCase())) : null;
+                await conn.query(
+                    `INSERT INTO split_bill_members (group_id, member_index, name, email, share_amount, paid, payment_method, trx_id, paid_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [
+                        grpIns.insertId,
+                        i + 1,
+                        m.name || `Traveler ${i + 1}`,
+                        m.email || null,
+                        parseFloat(m.share_amount || m.share) || sharePerPerson,
+                        paid ? 1 : 0,
+                        paid ? 'bKash' : null,
+                        trxId,
+                        paid ? new Date() : null
+                    ]
+                );
+            }
+        }
+
+        await conn.commit();
+        if (is_split_bill && pax > 1) {
+            splitBillData = await buildSplitGroupResponse(bookingRef);
         }
 
         return res.status(201).json({
@@ -80,76 +139,96 @@ exports.createBooking = async (req, res) => {
             split_bill: splitBillData
         });
     } catch (error) {
+        await conn.rollback().catch(() => {});
         console.error('Booking creation error:', error);
         return res.status(500).json({ success: false, message: 'Failed to create booking', error: error.message });
+    } finally {
+        conn.release();
     }
 };
 
-// Scenario 12: Get Split-Bill status
+// Get Split-Bill status from MySQL
 exports.getSplitBillStatus = async (req, res) => {
-    const { ref } = req.params;
-    const splitData = splitBillLedger.get(ref);
-
-    if (!splitData) {
-        // Return simulated 4-friend split if not in memory for quick live testing
-        const simulated = {
-            booking_ref: ref,
-            total_amount: 14000,
-            travelers_count: 4,
-            share_per_person: 3500,
-            members: [
-                { id: 1, name: 'Tanvir Parvaj (Lead)', share: 3500, paid: true, trx_id: 'BK-78901' },
-                { id: 2, name: 'Toufick Hasan', share: 3500, paid: true, trx_id: 'BK-78902' },
-                { id: 3, name: 'Fahima Suborna', share: 3500, paid: true, trx_id: 'BK-78903' },
-                { id: 4, name: 'Sajid Bhattacharjee', share: 3500, paid: false, trx_id: null }
-            ],
-            quorum_percentage: 75,
-            shareable_link: `/booking.html?ref=${ref}&split=true`
-        };
-        return res.json({ success: true, data: simulated });
-    }
-
-    return res.json({ success: true, data: splitData });
-};
-
-// Scenario 12: Pay individual split-bill share
-exports.paySplitShare = async (req, res) => {
-    const { ref } = req.params;
-    const { member_id, trx_id, payment_method } = req.body;
-
-    const splitData = splitBillLedger.get(ref);
-    if (splitData) {
-        const member = splitData.members.find(m => m.id === parseInt(member_id));
-        if (member) {
-            member.paid = true;
-            member.trx_id = trx_id || ('TRX-' + Date.now().toString(36).toUpperCase());
-            member.method = payment_method || 'bKash';
-            splitData.quorum_percentage = Math.round((splitData.members.filter(m => m.paid).length / splitData.travelers_count) * 100);
-            return res.json({ success: true, message: 'Share paid successfully!', data: splitData });
+    try {
+        const { ref } = req.params;
+        const splitData = await buildSplitGroupResponse(ref);
+        if (!splitData) {
+            return res.status(404).json({ success: false, message: `Split-bill group '${ref}' not found.` });
         }
+        return res.json({ success: true, data: splitData });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Failed to fetch split-bill status', error: error.message });
     }
-
-    return res.json({
-        success: true,
-        message: 'Share marked as paid via ' + (payment_method || 'bKash'),
-        trx_id: trx_id || ('BK-' + Date.now().toString(36).toUpperCase())
-    });
 };
 
-// Get user bookings
+// Pay individual split-bill share (MySQL persisted)
+exports.paySplitShare = async (req, res) => {
+    try {
+        const { ref } = req.params;
+        const { member_id, trx_id, payment_method = 'bKash' } = req.body || {};
+
+        const [[group]] = await pool.query('SELECT * FROM split_bill_groups WHERE booking_ref = ? LIMIT 1', [ref]);
+        if (!group) {
+            return res.status(404).json({ success: false, message: `Split-bill group '${ref}' not found.` });
+        }
+
+        const idx = parseInt(member_id, 10) || 1;
+        const resolvedTrx = trx_id || ('TRX-' + Date.now().toString(36).toUpperCase());
+
+        const [upd] = await pool.query(
+            `UPDATE split_bill_members
+             SET paid = 1, payment_method = ?, trx_id = ?, paid_at = NOW()
+             WHERE group_id = ? AND (member_index = ? OR id = ?)`,
+            [payment_method, resolvedTrx, group.id, idx, idx]
+        );
+
+        if (upd.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: 'Group member not found in split ledger.' });
+        }
+
+        const updated = await buildSplitGroupResponse(ref);
+        return res.json({
+            success: true,
+            message: `Share marked as paid via ${payment_method}!`,
+            trx_id: resolvedTrx,
+            data: updated
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Failed to process split payment', error: error.message });
+    }
+};
+
+// Get authenticated user's bookings (staff may optionally filter by user_id)
 exports.getUserBookings = async (req, res) => {
     try {
-        const userId = req.user ? req.user.id : (req.query.user_id || 1);
+        const normRole = normalizeRole(req.user.role);
+        const canQueryOthers = INTERNAL_STAFF_ROLES.includes(normRole);
+        const userId = (canQueryOthers && req.query.user_id) ? parseInt(req.query.user_id, 10) : req.user.id;
+
         const query = `
-            SELECT b.*, d.name_en AS destination_name, d.image_url AS destination_image, d.city, d.country
+            SELECT b.*,
+                   COALESCE(d.name_en, p.title_en, 'Custom Travel Package') AS destination_name,
+                   COALESCE(d.image_url, p.image_url) AS destination_image,
+                   d.city, d.country
             FROM bookings b
-            JOIN destinations d ON b.destination_id = d.id
+            LEFT JOIN destinations d ON b.destination_id = d.id
+            LEFT JOIN packages p ON b.package_id = p.id
             WHERE b.user_id = ?
             ORDER BY b.id DESC
         `;
         const [bookings] = await pool.query(query, [userId]);
 
-        return res.json({ success: true, data: bookings });
+        // Also include MySQL split-bill groups owned by or paid by user
+        const [splits] = await pool.query(
+            `SELECT DISTINCT g.booking_ref, g.total_amount, g.travelers_count, g.share_per_person, g.currency, g.created_at
+             FROM split_bill_groups g
+             LEFT JOIN split_bill_members m ON m.group_id = g.id
+             WHERE g.owner_user_id = ? OR LOWER(m.email) = LOWER(?)
+             ORDER BY g.id DESC LIMIT 20`,
+            [userId, req.user.email]
+        );
+
+        return res.json({ success: true, data: bookings, split_groups: splits });
     } catch (error) {
         return res.status(500).json({ success: false, message: 'Failed to fetch user bookings', error: error.message });
     }

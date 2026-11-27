@@ -110,18 +110,21 @@ exports.saveTrip = async (req, res) => {
         const componentsJson = typeof components_data === 'string' 
             ? components_data 
             : JSON.stringify(components_data || {});
+        const userId = req.user ? req.user.id : null;
+        const resolvedName = lead_name || (req.user && req.user.name) || 'Valued Traveler';
+        const resolvedEmail = lead_email || (req.user && req.user.email) || 'traveler@travelup.com';
 
         const [result] = await pool.query(`
             INSERT INTO tour_planner_trips 
-            (trip_code, trip_type, origin_upazila, destination_slug, departure_date, return_date,
+            (user_id, trip_code, trip_type, origin_upazila, destination_slug, departure_date, return_date,
              travelers_count, adults_count, children_count, infants_count, grand_total, per_person_cost,
              lead_name, lead_phone, lead_email, emergency_phone, dietary_notes,
              status, payment_status, payment_method, components_data)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'paid', ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'paid', ?, ?)
         `, [
-            tripCode, trip_type, origin_upazila, destination_slug, departure_date, return_date || null,
+            userId, tripCode, trip_type, origin_upazila, destination_slug, departure_date, return_date || null,
             travelers_count, adults_count, children_count, infants_count, grand_total, per_person_cost,
-            lead_name || 'Valued Traveler', lead_phone || '+880 1700-000000', lead_email || 'traveler@travelup.com',
+            resolvedName, lead_phone || '+880 1700-000000', resolvedEmail,
             emergency_phone || null, dietary_notes || null, payment_method, componentsJson
         ]);
 
@@ -755,5 +758,54 @@ exports.deleteTourDestination = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Failed to delete destination', error: error.message });
     }
 };
+
+/**
+ * 18. Authenticated Traveler's Saved Custom Itineraries
+ */
+exports.getMyTrips = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const email = req.user.email;
+        const [rows] = await pool.query(
+            `SELECT id, user_id, trip_code, trip_type, origin_upazila, destination_slug,
+                    departure_date, return_date, travelers_count, grand_total, per_person_cost,
+                    lead_name, lead_phone, lead_email, status, payment_status, payment_method,
+                    components_data, created_at
+             FROM tour_planner_trips
+             WHERE user_id = ? OR LOWER(lead_email) = LOWER(?)
+             ORDER BY id DESC LIMIT 50`,
+            [userId, email]
+        );
+        const trips = rows.map(r => {
+            let comps = r.components_data;
+            try { if (typeof comps === 'string') comps = JSON.parse(comps); } catch {}
+            return { ...r, components_data: comps };
+        });
+        return res.json({ success: true, count: trips.length, trips });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Failed to load your saved trips', error: error.message });
+    }
+};
+
+/**
+ * 19. Active Held Seats Query (10-minute holds)
+ */
+exports.getHeldSeats = async (req, res) => {
+    try {
+        const { slot_key = 'transit', component_id } = req.query;
+        await pool.query('DELETE FROM tour_planner_seat_holds WHERE held_until < NOW()');
+        let sql = `SELECT seat_id, held_by_session, held_until, component_id FROM tour_planner_seat_holds WHERE slot_key = ? AND status = 'held'`;
+        const params = [slot_key];
+        if (component_id) {
+            sql += ' AND component_id = ?';
+            params.push(component_id);
+        }
+        const [rows] = await pool.query(sql, params);
+        return res.json({ success: true, held_seats: rows });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Failed to check seat locks', error: error.message });
+    }
+};
+
 
 

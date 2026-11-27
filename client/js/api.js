@@ -1,120 +1,266 @@
 /**
- * TravelUp Global - Unified API Helper Client (v2.0)
+ * TravelUp Global - Unified API Helper Client (v3.0)
+ * Dynamic origin resolution + JWT expiration handling + 8-Domain/Partner/Corporate bindings
  */
-const API = {
-    BASE_URL: window.location.origin.includes('5000') ? window.location.origin : 'http://localhost:5000',
+(function () {
+    function resolveBaseUrl() {
+        const override = localStorage.getItem('travelup_api_base');
+        if (override && /^https?:\/\//i.test(override)) return override.replace(/\/+$/, '');
 
-    getToken() {
-        return localStorage.getItem('travelup_token');
-    },
-
-    getHeaders() {
-        const headers = { 'Content-Type': 'application/json' };
-        const token = this.getToken();
-        if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
+        const { protocol, hostname, port, origin } = window.location;
+        if (protocol === 'file:') return 'http://localhost:5000';
+        // When served directly from Express or reverse proxy (anything except Live Server ports)
+        if (!['5500', '5501', '5502', '3000', '5173'].includes(port) && origin && origin !== 'null') {
+            return origin.replace(/\/+$/, '');
         }
-        return headers;
-    },
-
-    async request(endpoint, options = {}) {
-        const url = `${this.BASE_URL}${endpoint}`;
-        const config = {
-            headers: this.getHeaders(),
-            ...options
-        };
-
-        try {
-            const response = await fetch(url, config);
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.message || `Request failed with status ${response.status}`);
-            }
-            return data;
-        } catch (error) {
-            console.error(`API Error [${endpoint}]:`, error);
-            throw error;
-        }
-    },
-
-    // Destinations
-    getDestinations(params = {}) {
-        const queryString = new URLSearchParams(params).toString();
-        return this.request(`/api/destinations${queryString ? '?' + queryString : ''}`);
-    },
-
-    getDestination(id) {
-        return this.request(`/api/destinations/${id}`);
-    },
-
-    getHotels(destinationId, params = {}) {
-        const queryString = new URLSearchParams(params).toString();
-        return this.request(`/api/destinations/${destinationId}/hotels${queryString ? '?' + queryString : ''}`);
-    },
-
-    // Packages
-    getPackages() {
-        return this.request('/api/packages');
-    },
-
-    getPackage(id) {
-        return this.request(`/api/packages/${id}`);
-    },
-
-    // Trip Builder (Algorithmic Engine)
-    calculateTrip(payload) {
-        return this.request('/api/trip-builder/calculate', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        });
-    },
-
-    getInventory() {
-        return this.request('/api/trip-builder/inventory');
-    },
-
-    // Bookings & Split Bill
-    createBooking(payload) {
-        return this.request('/api/bookings', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        });
-    },
-
-    getUserBookings() {
-        return this.request('/api/bookings/my-bookings');
-    },
-
-    getSplitBill(ref) {
-        return this.request(`/api/bookings/split/${ref}`);
-    },
-
-    paySplitShare(ref, payload) {
-        return this.request(`/api/bookings/split/${ref}/pay`, {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        });
-    },
-
-    // Corporate B2B Quotations
-    generateQuotation(payload) {
-        return this.request('/api/quotations/generate', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        });
-    },
-
-    // Alerts
-    getAlerts() {
-        return this.request('/api/alerts');
-    },
-
-    broadcastAlert(payload) {
-        return this.request('/api/alerts/broadcast', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        });
+        return `http://${hostname || 'localhost'}:5000`;
     }
-};
 
-window.API = API;
+    const API = {
+        BASE_URL: resolveBaseUrl(),
+
+        isOfflinePreviewMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const explicitPreview = urlParams.get('preview') === 'demo';
+            const isGithubPages = window.location.hostname.endsWith('.github.io');
+            return isGithubPages || explicitPreview;
+        },
+
+        getToken() {
+            return localStorage.getItem('travelup_token') || localStorage.getItem('travelup_admin_token');
+        },
+
+        getHeaders(extra = {}) {
+            const headers = { 'Content-Type': 'application/json', ...extra };
+            const token = this.getToken();
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            return headers;
+        },
+
+        async request(endpoint, options = {}) {
+            const url = `${this.BASE_URL}${endpoint}`;
+            const isFormData = (typeof FormData !== 'undefined') && (options.body instanceof FormData);
+            const defaultHeaders = isFormData ? {} : { 'Content-Type': 'application/json' };
+            const token = this.getToken();
+            if (token) defaultHeaders['Authorization'] = `Bearer ${token}`;
+
+            const config = {
+                ...options,
+                headers: { ...defaultHeaders, ...(options.headers || {}) }
+            };
+
+            try {
+                const response = await fetch(url, config);
+                const text = await response.text();
+                let data = {};
+                try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+
+                if (response.status === 401 && !endpoint.startsWith('/api/auth/login') && !endpoint.startsWith('/api/auth/pin-login')) {
+                    window.dispatchEvent(new CustomEvent('tug:unauthorized', { detail: { endpoint, data } }));
+                }
+
+                if (!response.ok) {
+                    const err = new Error(data.message || `Request failed (${response.status})`);
+                    err.status = response.status;
+                    err.data = data;
+                    throw err;
+                }
+                return data;
+            } catch (error) {
+                console.error(`API Error [${endpoint}]:`, error);
+                throw error;
+            }
+        },
+
+        // ---------------- Auth & Security ----------------
+        login(email, password, portal) {
+            return this.request('/api/auth/login', {
+                method: 'POST',
+                body: JSON.stringify({ email, password, portal })
+            });
+        },
+        pinLogin(email, pin, portal = 'admin') {
+            return this.request('/api/auth/pin-login', {
+                method: 'POST',
+                body: JSON.stringify({ email, pin, portal })
+            });
+        },
+        register(payload) {
+            return this.request('/api/auth/register', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+        },
+        getProfile() {
+            return this.request('/api/auth/profile');
+        },
+        updateProfile(payload) {
+            return this.request('/api/auth/profile', {
+                method: 'PUT',
+                body: JSON.stringify(payload)
+            });
+        },
+        changePassword(current_password, new_password) {
+            return this.request('/api/auth/change-password', {
+                method: 'POST',
+                body: JSON.stringify({ current_password, new_password })
+            });
+        },
+        setSecurityPin(pin, current_password) {
+            return this.request('/api/auth/pin', {
+                method: 'PUT',
+                body: JSON.stringify({ pin, current_password })
+            });
+        },
+        logoutAllDevices() {
+            return this.request('/api/auth/logout-all', { method: 'POST' });
+        },
+        forgotPassword(email) {
+            return this.request('/api/auth/forgot-password', {
+                method: 'POST',
+                body: JSON.stringify({ email })
+            });
+        },
+        resetPassword(email, otp, new_password) {
+            return this.request('/api/auth/reset-password', {
+                method: 'POST',
+                body: JSON.stringify({ email, otp, new_password })
+            });
+        },
+
+        // ---------------- Catalog & Fleet (Unified 8 Domains) ----------------
+        getDomains() { return this.request('/api/catalog/domains'); },
+        upsertDomain(payload) {
+            return this.request('/api/catalog/domains', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getOperators(params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/catalog/operators${qs ? '?' + qs : ''}`);
+        },
+        createOperator(payload) {
+            return this.request('/api/catalog/operators', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        updateOperatorStatus(id, payload) {
+            return this.request(`/api/catalog/operators/${id}/status`, { method: 'PATCH', body: JSON.stringify(payload) });
+        },
+        getFleet(params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/catalog/fleet${qs ? '?' + qs : ''}`);
+        },
+        createFleetVehicle(payload) {
+            return this.request('/api/catalog/fleet', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        updateFleetVehicle(id, payload) {
+            return this.request(`/api/catalog/fleet/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        },
+        deleteFleetVehicle(id) {
+            return this.request(`/api/catalog/fleet/${id}`, { method: 'DELETE' });
+        },
+
+        // ---------------- Partner Operator Portal ----------------
+        getPartnerOverview() { return this.request('/api/partner/overview'); },
+        getPartnerVehicles() { return this.request('/api/partner/vehicles'); },
+        getPartnerInventory() { return this.request('/api/partner/inventory'); },
+        createPartnerInventory(payload) {
+            return this.request('/api/partner/inventory', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        deletePartnerInventory(id) {
+            return this.request(`/api/partner/inventory/${id}`, { method: 'DELETE' });
+        },
+        getPartnerBookings() { return this.request('/api/partner/bookings'); },
+        verifyBoardingTicket(trip_code) {
+            return this.request('/api/partner/verify-ticket', { method: 'POST', body: JSON.stringify({ trip_code }) });
+        },
+
+        // ---------------- Destinations, Packages & Planners ----------------
+        getDestinations(params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/destinations${qs ? '?' + qs : ''}`);
+        },
+        getDestination(id) { return this.request(`/api/destinations/${id}`); },
+        getHotels(destinationId, params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/destinations/${destinationId}/hotels${qs ? '?' + qs : ''}`);
+        },
+        getPackages() { return this.request('/api/packages'); },
+        getPackage(id) { return this.request(`/api/packages/${id}`); },
+        calculateTrip(payload) {
+            return this.request('/api/trip-builder/calculate', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getInventory() { return this.request('/api/trip-builder/inventory'); },
+        saveCustomTrip(payload) {
+            return this.request('/api/tour-planner/save-trip', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getMyTrips() { return this.request('/api/tour-planner/my-trips'); },
+        holdSeat(payload) {
+            return this.request('/api/tour-planner/hold-seat', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getHeldSeats(params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/tour-planner/held-seats${qs ? '?' + qs : ''}`);
+        },
+
+        // ---------------- Bookings, Split Bill & Corporate B2B ----------------
+        createBooking(payload) {
+            return this.request('/api/bookings', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getUserBookings() { return this.request('/api/bookings/my-bookings'); },
+        getSplitBill(ref) { return this.request(`/api/bookings/split/${encodeURIComponent(ref)}`); },
+        paySplitShare(ref, payload) {
+            return this.request(`/api/bookings/split/${encodeURIComponent(ref)}/pay`, { method: 'POST', body: JSON.stringify(payload) });
+        },
+        generateQuotation(payload) {
+            return this.request('/api/quotations/generate', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getMyQuotations() { return this.request('/api/quotations/my-quotations'); },
+        updateQuotationStatus(id, status) {
+            return this.request(`/api/quotations/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        },
+
+        // ---------------- Alerts & Admin ----------------
+        getAlerts() { return this.request('/api/alerts'); },
+        broadcastAlert(payload) {
+            return this.request('/api/alerts/broadcast', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getAdminMetrics() { return this.request('/api/admin/metrics'); },
+        getStaffList() { return this.request('/api/admin/staff'); },
+        inviteStaff(payload) {
+            return this.request('/api/admin/staff/invite', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        updateStaffRole(id, payload) {
+            return this.request(`/api/admin/staff/${id}/role`, { method: 'PATCH', body: JSON.stringify(payload) });
+        },
+        generateInviteCode(payload) {
+            return this.request('/api/admin/staff/generate-code', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getInviteCodes() { return this.request('/api/admin/staff/active-codes'); },
+        revokeInviteCode(id) {
+            return this.request(`/api/admin/staff/code/${id}`, { method: 'DELETE' });
+        },
+        getAuditLogs() { return this.request('/api/admin/audit-logs'); },
+        getAdminBookings() { return this.request('/api/admin/bookings'); },
+        updateBookingStatus(id, status) {
+            return this.request(`/api/admin/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        },
+        getFinanceTransactions() { return this.request('/api/admin/finance/transactions'); },
+        getInventoryComponents(params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/admin/inventory/components${qs ? '?' + qs : ''}`);
+        },
+        createInventoryComponent(payload) {
+            return this.request('/api/admin/inventory/components', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        deleteInventoryComponent(id) {
+            return this.request(`/api/admin/inventory/components/${id}`, { method: 'DELETE' });
+        },
+        getAdminPackages() { return this.request('/api/admin/packages'); },
+        createAdminPackage(payload) {
+            return this.request('/api/admin/packages', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        deleteAdminPackage(id) {
+            return this.request(`/api/admin/packages/${id}`, { method: 'DELETE' });
+        }
+    };
+
+    window.API = API;
+})();

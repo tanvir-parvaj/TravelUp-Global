@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Partner &amp; Operator Portal | TravelUp Global</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/portal-design-system.css">
+</head>
+<body class="tug-portal-body tug-dark-software">
+    <div class="tug-shell">
+        <aside id="tug-sidebar" class="tug-sidebar"></aside>
+        <div class="tug-main-wrap">
+            <header id="tug-topbar" class="tug-topbar"></header>
+            <main class="tug-content">
+                <!-- VIEW: Overview -->
+                <section id="view-overview" class="tug-view active">
+                    <div class="tug-kpi-grid">
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Active Vehicles</div>
+                                <div class="tug-kpi-val" id="pt-kpi-vehicles">0</div>
+                                <div class="tug-kpi-sub">Published in live planner</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">directions_bus</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Service Listings</div>
+                                <div class="tug-kpi-val" id="pt-kpi-inventory">0</div>
+                                <div class="tug-kpi-sub">Stays, dining, guides &amp; cargo</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">storefront</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Operator Bookings</div>
+                                <div class="tug-kpi-val" id="pt-kpi-bookings">0</div>
+                                <div class="tug-kpi-sub">Matching your operator name</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">confirmation_number</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Revenue Volume</div>
+                                <div class="tug-kpi-val" id="pt-kpi-revenue">BDT 0</div>
+                                <div class="tug-kpi-sub" id="pt-op-status">Verification check</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">payments</i></div>
+                        </div>
+                    </div>
+
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">verified</i> Operator Organization Status</h2>
+                                <p class="tug-card-sub" id="pt-org-about">All listings published here sync immediately to the Storefront Planners.</p>
+                            </div>
+                            <span id="pt-verified-badge" class="tug-badge">Checking...</span>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="tug-btn tug-btn-primary" onclick="PortalShell.setActiveNav('fleet', 'My Fleet & Coaches')">
+                                <i class="material-icons" style="font-size:17px;">add</i> Publish Fleet Coach
+                            </button>
+                            <button type="button" class="tug-btn" onclick="PortalShell.setActiveNav('checkin', 'PNR Boarding Check-In')">
+                                <i class="material-icons" style="font-size:17px;">qr_code_scanner</i> Verify Passenger Ticket
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Fleet & Coaches -->
+                <section id="view-fleet" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">add_road</i> Publish Coach / Transit Vehicle</h2>
+                                <p class="tug-card-sub">Automatically scoped to your verified operator account</p>
+                            </div>
+                        </div>
+                        <form onsubmit="publishVehicle(event)">
+                            <div class="tug-form-grid">
+                                <div class="tug-field">
+                                    <label class="tug-label">Coach / Vessel Title</label>
+                                    <input type="text" id="vf-name" class="tug-input" required placeholder="e.g. Ena Scania AC Sleeper 2026">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Registration / License No</label>
+                                    <input type="text" id="vf-reg" class="tug-input" placeholder="e.g. ঢাকা মেট্রো-ব ১৫-৪১২৩">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Mode &amp; Class</label>
+                                    <select id="vf-mode" class="tug-select">
+                                        <option value="bus">Highway AC Coach / Bus</option>
+                                        <option value="launch">Launch / Cruise Ship</option>
+                                        <option value="jeep">Chander Gari (4WD)</option>
+                                        <option value="microbus">AC Microbus / HiAce</option>
+                                        <option value="train">Intercity Train</option>
+                                        <option value="flight">Domestic Flight</option>
+                                    </select>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Base Fare (BDT)</label>
+                                    <input type="number" id="vf-fare" class="tug-input" required min="50" value="1800">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Origin Terminal</label>
+                                    <input type="text" id="vf-from" class="tug-input" required placeholder="Dhaka (Arambagh Counter)">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Destination Terminal</label>
+                                    <input type="text" id="vf-to" class="tug-input" required placeholder="Cox's Bazar (Kolatoli)">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Destination Slug</label>
+                                    <select id="vf-dest" class="tug-select">
+                                        <option value="coxsbazar">Cox's Bazar</option>
+                                        <option value="sajek">Sajek Valley</option>
+                                        <option value="sylhet">Sylhet / Sreemangal</option>
+                                        <option value="sundarbans">Sundarbans</option>
+                                        <option value="bandarban">Bandarban</option>
+                                        <option value="all">All Routes</option>
+                                    </select>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Seat Layout Preset</label>
+                                    <select id="vf-preset" class="tug-select">
+                                        <option value="2x2-40">2x2 Standard Coach (40 Seats)</option>
+                                        <option value="sleeper-32">AC Sleeper Deck (32 Berths)</option>
+                                        <option value="2x1-30">2x1 Business Class (30 Seats)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+                                <button type="submit" class="tug-btn tug-btn-primary">Save &amp; Sync Vehicle to Live API</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <h2 class="tug-card-title"><i class="material-icons">commute</i> My Registered Fleet</h2>
+                        </div>
+                        <div class="tug-table-wrap">
+                            <table class="tug-table">
+                                <thead>
+                                    <tr><th>Coach</th><th>Mode / Reg</th><th>Route</th><th>Fare</th><th>Seats</th><th>Actions</th></tr>
+                                </thead>
+                                <tbody id="pt-fleet-tbody">
+                                    <tr><td colspan="6" class="tug-empty">Loading operator fleet...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Service Inventory (Stays / Activities / Dining / Guide / Cargo) -->
+                <section id="view-inventory" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">hotel</i> Publish Non-Transit Service Listing</h2>
+                                <p class="tug-card-sub">Hotels, resorts, activities, dining plans, guides, or baggage logistics</p>
+                            </div>
+                        </div>
+                        <form onsubmit="publishServiceItem(event)">
+                            <div class="tug-form-grid">
+                                <div class="tug-field">
+                                    <label class="tug-label">Service Domain</label>
+                                    <select id="inv-domain" class="tug-select">
+                                        <option value="accommodation" data-slot="hotel">Accommodation &amp; Stays</option>
+                                        <option value="activities" data-slot="activity">Activities &amp; Experiences</option>
+                                        <option value="attractions" data-slot="attraction">Attractions &amp; Permits</option>
+                                        <option value="dining" data-slot="food">Food &amp; Dining</option>
+                                        <option value="guide_support" data-slot="guide">Guide &amp; Support</option>
+                                        <option value="cargo_logistics" data-slot="cargo">Cargo &amp; Baggage Logistics</option>
+                                    </select>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Destination</label>
+                                    <select id="inv-dest" class="tug-select">
+                                        <option value="coxsbazar">Cox's Bazar</option>
+                                        <option value="sajek">Sajek Valley</option>
+                                        <option value="sylhet">Sylhet / Sreemangal</option>
+                                        <option value="sundarbans">Sundarbans</option>
+                                        <option value="all">All Destinations</option>
+                                    </select>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Property / Service Name</label>
+                                    <input type="text" id="inv-name" class="tug-input" required placeholder="e.g. Coral Reef Eco Resort">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Subtitle / Highlights</label>
+                                    <input type="text" id="inv-sub" class="tug-input" placeholder="Sea view balcony + breakfast">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Price (BDT)</label>
+                                    <input type="number" id="inv-price" class="tug-input" required min="50" value="3500">
+                                </div>
+                            </div>
+                            <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+                                <button type="submit" class="tug-btn tug-btn-primary">Publish Service</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="tug-card">
+                        <div class="tug-card-head"><h2 class="tug-card-title">My Active Service Listings</h2></div>
+                        <div class="tug-table-wrap">
+                            <table class="tug-table">
+                                <thead><tr><th>Name</th><th>Domain / Slot</th><th>Destination</th><th>Price</th><th>Actions</th></tr></thead>
+                                <tbody id="pt-inv-tbody">
+                                    <tr><td colspan="5" class="tug-empty">Loading inventory...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Passenger Manifest -->
+                <section id="view-bookings" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">people</i> Operator Passenger Manifest</h2>
+                                <p class="tug-card-sub">Reservations synced from 360° Trip Planner and Storefront checkout</p>
+                            </div>
+                        </div>
+                        <div class="tug-table-wrap">
+                            <table class="tug-table">
+                                <thead><tr><th>PNR Code</th><th>Lead Passenger</th><th>Route</th><th>Departure</th><th>Pax</th><th>Total</th><th>Status</th></tr></thead>
+                                <tbody id="pt-bookings-tbody">
+                                    <tr><td colspan="7" class="tug-empty">Loading passenger manifest...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Boarding Check-In -->
+                <section id="view-checkin" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">qr_code_scanner</i> PNR / QR Boarding Verification</h2>
+                                <p class="tug-card-sub">Validate traveler tickets before coach/vessel boarding (audit logged)</p>
+                            </div>
+                        </div>
+                        <form onsubmit="verifyTicket(event)" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
+                            <input type="text" id="chk-pnr" class="tug-input tug-mono" style="max-width:340px;" required placeholder="Enter PNR / Trip Code (e.g. TUG-...)">
+                            <button type="submit" class="tug-btn tug-btn-primary">Verify Boarding Pass</button>
+                        </form>
+                        <div id="chk-result"></div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Security -->
+                <section id="view-security" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <h2 class="tug-card-title"><i class="material-icons">security</i> Partner Account Security</h2>
+                            <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" onclick="revokeAllSessions()">Sign Out All Devices</button>
+                        </div>
+                        <form onsubmit="changePw(event)" style="max-width:460px;">
+                            <div class="tug-field" style="margin-bottom:12px;">
+                                <label class="tug-label">Current Password</label>
+                                <input type="password" id="pt-cur-pw" class="tug-input" required>
+                            </div>
+                            <div class="tug-field" style="margin-bottom:14px;">
+                                <label class="tug-label">New Password</label>
+                                <input type="password" id="pt-new-pw" class="tug-input" required minlength="8">
+                            </div>
+                            <button type="submit" class="tug-btn tug-btn-primary">Update Password</button>
+                        </form>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/portal-shell.js"></script>
+    <script>
+        async function loadPartnerData() {
+            const esc = Auth.escapeHtml;
+            try {
+                const ov = await API.getPartnerOverview();
+                const st = ov.stats || {};
+                document.getElementById('pt-kpi-vehicles').textContent = st.vehicles || 0;
+                document.getElementById('pt-kpi-inventory').textContent = st.inventory_items || 0;
+                document.getElementById('pt-kpi-bookings').textContent = st.bookings || 0;
+                document.getElementById('pt-kpi-revenue').textContent = 'BDT ' + Number(st.revenue_bdt || 0).toLocaleString();
+                const badge = document.getElementById('pt-verified-badge');
+                if (ov.operator) {
+                    badge.className = ov.operator.verified ? 'tug-badge tug-badge-success' : 'tug-badge tug-badge-warn';
+                    badge.textContent = ov.operator.verified ? `Verified: ${ov.operator.name}` : `Pending Approval: ${ov.operator.name}`;
+                    document.getElementById('pt-op-status').textContent = `${ov.operator.domain_key} • ${ov.operator.status}`;
+                } else {
+                    badge.className = 'tug-badge tug-badge-warn';
+                    badge.textContent = 'No Linked Operator';
+                }
+            } catch {}
+
+            try {
+                const vf = await API.getPartnerVehicles();
+                const list = vf.vehicles || [];
+                document.getElementById('pt-fleet-tbody').innerHTML = list.length === 0
+                    ? '<tr><td colspan="6" class="tug-empty">No vehicles published yet for your organization.</td></tr>'
+                    : list.map(v => `
+                        <tr>
+                            <td><strong>${esc(v.name)}</strong><div style="font-size:0.72rem;color:var(--tug-muted);">${esc(v.operator)}</div></td>
+                            <td>${esc(String(v.modeType).toUpperCase())}<div class="tug-mono" style="font-size:0.72rem;color:var(--tug-muted);">${esc(v.regNo)}</div></td>
+                            <td>${esc(v.from)} &rarr; ${esc(v.to)}</td>
+                            <td style="font-weight:700;">BDT ${Number(v.fare || 0).toLocaleString()}</td>
+                            <td>${Number(v.seatPlan?.totalSeats || 40)} (${esc(v.seatPlan?.preset || '2x2')})</td>
+                            <td><button type="button" class="tug-btn tug-btn-danger tug-btn-sm" onclick="removeVehicle(${Number(v.id)})">Remove</button></td>
+                        </tr>
+                    `).join('');
+            } catch {}
+
+            try {
+                const inv = await API.getPartnerInventory();
+                const items = inv.items || [];
+                document.getElementById('pt-inv-tbody').innerHTML = items.length === 0
+                    ? '<tr><td colspan="5" class="tug-empty">No hotels, activities, or services added yet.</td></tr>'
+                    : items.map(it => `
+                        <tr>
+                            <td><strong>${esc(it.name)}</strong><div style="font-size:0.72rem;color:var(--tug-muted);">${esc(it.sub)}</div></td>
+                            <td><span class="tug-badge tug-badge-primary">${esc(it.domain_key || it.slot_key)}</span></td>
+                            <td>${esc(it.destination_slug)}</td>
+                            <td style="font-weight:700;">BDT ${Number(it.price || 0).toLocaleString()}</td>
+                            <td><button type="button" class="tug-btn tug-btn-danger tug-btn-sm" onclick="removeInv(${Number(it.id)})">Delete</button></td>
+                        </tr>
+                    `).join('');
+            } catch {}
+
+            try {
+                const bk = await API.getPartnerBookings();
+                const rows = bk.bookings || [];
+                document.getElementById('pt-bookings-tbody').innerHTML = rows.length === 0
+                    ? '<tr><td colspan="7" class="tug-empty">No passenger bookings matched yet.</td></tr>'
+                    : rows.map(b => `
+                        <tr>
+                            <td class="tug-mono" style="font-weight:700;color:var(--tug-primary);">${esc(b.trip_code)}</td>
+                            <td>${esc(b.lead_name)}<div style="font-size:0.72rem;color:var(--tug-muted);">${esc(b.lead_phone)}</div></td>
+                            <td>${esc(b.origin_upazila)} &rarr; ${esc(b.destination_slug)}</td>
+                            <td>${esc(String(b.departure_date || '').slice(0, 10))}</td>
+                            <td>${esc(b.travelers_count)}</td>
+                            <td>BDT ${Number(b.grand_total || 0).toLocaleString()}</td>
+                            <td><span class="tug-badge tug-badge-success">${esc(b.status)}</span></td>
+                        </tr>
+                    `).join('');
+            } catch {}
+        }
+
+        async function publishVehicle(e) {
+            e.preventDefault();
+            try {
+                const preset = document.getElementById('vf-preset').value;
+                const totalMap = { '2x2-40': 40, 'sleeper-32': 32, '2x1-30': 30 };
+                await API.createFleetVehicle({
+                    name: document.getElementById('vf-name').value.trim(),
+                    regNo: document.getElementById('vf-reg').value.trim(),
+                    modeType: document.getElementById('vf-mode').value,
+                    specs: document.getElementById('vf-mode').options[document.getElementById('vf-mode').selectedIndex].text,
+                    fare: parseFloat(document.getElementById('vf-fare').value),
+                    from: document.getElementById('vf-from').value.trim(),
+                    to: document.getElementById('vf-to').value.trim(),
+                    linkedDestination: document.getElementById('vf-dest').value,
+                    seatPlan: { preset, totalSeats: totalMap[preset] || 40, seatMap: {} }
+                });
+                PortalShell.toast('Vehicle published to live MySQL fleet!', 'success');
+                e.target.reset();
+                await loadPartnerData();
+            } catch (err) {
+                PortalShell.toast(err.message || 'Failed to publish vehicle', 'error');
+            }
+        }
+
+        async function removeVehicle(id) {
+            if (!confirm('Remove this vehicle from active catalog?')) return;
+            try {
+                await API.deleteFleetVehicle(id);
+                PortalShell.toast('Vehicle deleted.', 'success');
+                await loadPartnerData();
+            } catch (err) { PortalShell.toast(err.message, 'error'); }
+        }
+
+        async function publishServiceItem(e) {
+            e.preventDefault();
+            try {
+                const sel = document.getElementById('inv-domain');
+                const slot = sel.options[sel.selectedIndex].dataset.slot || 'hotel';
+                await API.createPartnerInventory({
+                    domain_key: sel.value,
+                    slot_key: slot,
+                    destination_slug: document.getElementById('inv-dest').value,
+                    name: document.getElementById('inv-name').value.trim(),
+                    sub: document.getElementById('inv-sub').value.trim(),
+                    price: parseFloat(document.getElementById('inv-price').value),
+                    has_rooms: sel.value === 'accommodation' ? 1 : 0
+                });
+                PortalShell.toast('Service listing published!', 'success');
+                e.target.reset();
+                await loadPartnerData();
+            } catch (err) {
+                PortalShell.toast(err.message || 'Failed to publish service', 'error');
+            }
+        }
+
+        async function removeInv(id) {
+            if (!confirm('Delete this service listing?')) return;
+            try {
+                await API.deletePartnerInventory(id);
+                PortalShell.toast('Service removed.', 'success');
+                await loadPartnerData();
+            } catch (err) { PortalShell.toast(err.message, 'error'); }
+        }
+
+        async function verifyTicket(e) {
+            e.preventDefault();
+            const esc = Auth.escapeHtml;
+            const resBox = document.getElementById('chk-result');
+            try {
+                const code = document.getElementById('chk-pnr').value.trim();
+                const res = await API.verifyBoardingTicket(code);
+                const t = res.ticket;
+                resBox.innerHTML = `
+                    <div style="padding:16px;border-radius:14px;background:var(--tug-success-soft);border:1px solid var(--tug-success);">
+                        <div style="font-weight:800;color:var(--tug-success);margin-bottom:6px;">BOARDING CLEARED: ${esc(t.trip_code)}</div>
+                        <div style="font-size:0.84rem;color:var(--tug-heading);">
+                            Passenger: <strong>${esc(t.lead_name)}</strong> (${esc(t.lead_phone)}) &bull; Route: <strong>${esc(t.route)}</strong> &bull; ${esc(t.travelers_count)} Pax &bull; Payment: <strong>${esc(t.payment_status)}</strong>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                resBox.innerHTML = `<div style="padding:14px;border-radius:12px;background:var(--tug-danger-soft);color:var(--tug-danger);font-weight:600;">${esc(err.message || 'Verification failed')}</div>`;
+            }
+        }
+
+        async function changePw(e) {
+            e.preventDefault();
+            try {
+                const res = await API.changePassword(document.getElementById('pt-cur-pw').value, document.getElementById('pt-new-pw').value);
+                if (res.token) Auth.setUser(Auth.getUser(), res.token);
+                PortalShell.toast(res.message, 'success');
+                e.target.reset();
+            } catch (err) { PortalShell.toast(err.message, 'error'); }
+        }
+
+        async function revokeAllSessions() {
+            try {
+                await API.logoutAllDevices();
+                setTimeout(() => Auth.logout('login.html?portal=partner'), 800);
+            } catch (err) { PortalShell.toast(err.message, 'error'); }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const guard = await Auth.requirePortalGuard('partner');
+            if (!guard) return;
+
+            PortalShell.init({
+                portalSubtitle: 'Partner Console',
+                portalChip: 'Partner & Operator Hub',
+                pageTitle: 'Partner Overview',
+                defaultView: 'overview',
+                brandHref: 'index.html',
+                sidebarGroups: [
+                    {
+                        title: 'Operations',
+                        items: [
+                            { id: 'overview', label: 'Operator Overview', icon: 'dashboard' },
+                            { id: 'fleet', label: 'My Fleet & Coaches', icon: 'directions_bus' },
+                            { id: 'inventory', label: 'Stays & Services', icon: 'hotel' },
+                            { id: 'bookings', label: 'Passenger Manifest', icon: 'people' },
+                            { id: 'checkin', label: 'Boarding Check-In', icon: 'qr_code_scanner' }
+                        ]
+                    },
+                    {
+                        title: 'Account',
+                        items: [
+                            { id: 'security', label: 'Security & Password', icon: 'security' }
+                        ]
+                    }
+                ]
+            });
+
+            if (!guard.preview) await loadPartnerData();
+        });
+    </script>
+</body>
+</html>

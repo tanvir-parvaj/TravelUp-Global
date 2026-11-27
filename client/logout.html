@@ -207,16 +207,35 @@
     </main>
 
     <script>
-        // 1. Thoroughly Clear All Client Authentication & Session Tokens
         ['travelup_token', 'travelup_user', 'travelup_admin_token', 'travelup_admin_user', 'travelup_role', 'token'].forEach(key => {
             try {
                 localStorage.removeItem(key);
                 sessionStorage.removeItem(key);
-            } catch(e) {}
+            } catch (e) {}
         });
 
-        // 2. Redirect immediately to public homepage as a regular visitor
-        window.location.href = 'index.html';
+        let redirectSec = 5;
+        let redirectTimer = null;
+        function cancelRedirect() {
+            if (redirectTimer) {
+                clearInterval(redirectTimer);
+                redirectTimer = null;
+            }
+            const wrap = document.getElementById('countdown-wrap');
+            if (wrap) {
+                wrap.innerHTML = 'Auto-redirect cancelled. Use the buttons above to navigate.';
+            }
+        }
+
+        redirectTimer = setInterval(() => {
+            redirectSec -= 1;
+            const timerEl = document.getElementById('timer');
+            if (timerEl) timerEl.textContent = String(Math.max(0, redirectSec));
+            if (redirectSec <= 0) {
+                clearInterval(redirectTimer);
+                window.location.href = 'index.html';
+            }
+        }, 1000);
     </script>
 </body>
 </html>

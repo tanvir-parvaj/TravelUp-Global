@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const bookingController = require('../controllers/bookingController');
+const { verifyToken, optionalAuth } = require('../middleware/authMiddleware');
 
-router.post('/', bookingController.createBooking);
-router.get('/my-bookings', bookingController.getUserBookings);
-router.get('/split/:ref', bookingController.getSplitBillStatus);
-router.post('/split/:ref/pay', bookingController.paySplitShare);
+router.post('/', verifyToken, bookingController.createBooking);
+router.get('/my-bookings', verifyToken, bookingController.getUserBookings);
+router.get('/split/:ref', optionalAuth, bookingController.getSplitBillStatus);
+router.post('/split/:ref/pay', verifyToken, bookingController.paySplitShare);
 
 module.exports = router;

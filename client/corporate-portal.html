@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corporate B2B Portal | TravelUp Global</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/portal-design-system.css">
+    <style>
+        .quote-sheet {
+            border: 1px solid var(--tug-primary-border);
+            background: var(--tug-subtle);
+            border-radius: 14px;
+            padding: 20px;
+        }
+        .quote-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 7px 0;
+            border-bottom: 1px solid var(--tug-border);
+            font-size: 0.84rem;
+        }
+        .quote-line.total {
+            border-bottom: none;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--tug-primary);
+            padding-top: 12px;
+        }
+    </style>
+</head>
+<body class="tug-portal-body tug-dark-software">
+    <div class="tug-shell">
+        <aside id="tug-sidebar" class="tug-sidebar"></aside>
+        <div class="tug-main-wrap">
+            <header id="tug-topbar" class="tug-topbar"></header>
+            <main class="tug-content">
+                <!-- VIEW: Overview -->
+                <section id="view-overview" class="tug-view active">
+                    <div class="tug-kpi-grid">
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Saved Quotations</div>
+                                <div class="tug-kpi-val" id="cp-kpi-quotes">0</div>
+                                <div class="tug-kpi-sub">NBR Mushak-6.3 itemized</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">request_quote</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Approved / Invoiced</div>
+                                <div class="tug-kpi-val" id="cp-kpi-approved">0</div>
+                                <div class="tug-kpi-sub">PO confirmed retreats</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">verified</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Delegates Covered</div>
+                                <div class="tug-kpi-val" id="cp-kpi-delegates">0</div>
+                                <div class="tug-kpi-sub">Cumulative team size</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">groups</i></div>
+                        </div>
+                        <div class="tug-kpi-card">
+                            <div>
+                                <div class="tug-kpi-label">Tax Compliance</div>
+                                <div class="tug-kpi-val" style="font-size:1.15rem;">15% VAT + 5% AIT</div>
+                                <div class="tug-kpi-sub">Automated NBR invoice split</div>
+                            </div>
+                            <div class="tug-kpi-icon"><i class="material-icons">account_balance</i></div>
+                        </div>
+                    </div>
+
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">business_center</i> Corporate MICE &amp; Retreat Engine</h2>
+                                <p class="tug-card-sub">Generate volume-discounted proposals with live VAT/AIT calculation persisted in MySQL</p>
+                            </div>
+                            <button type="button" class="tug-btn tug-btn-primary" onclick="PortalShell.setActiveNav('generator', 'NBR Quote Generator')">Create New Quote</button>
+                        </div>
+                        <div style="font-size:0.84rem;color:var(--tug-muted);line-height:1.6;">
+                            20–49 delegates receive an automatic <strong>5% volume discount</strong>; 50+ delegates unlock <strong>10% corporate tier pricing</strong>. Every quotation calculates <strong>15% NBR VAT (Mushak-6.3)</strong> and <strong>5% Advance Income Tax (AIT)</strong> transparently.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: NBR Quote Generator -->
+                <section id="view-generator" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">calculate</i> Instant NBR Corporate Quote Generator</h2>
+                                <p class="tug-card-sub">Server-side tariff, VAT (15%) &amp; AIT (5%) calculation</p>
+                            </div>
+                        </div>
+                        <form onsubmit="submitQuote(event)">
+                            <div class="tug-form-grid">
+                                <div class="tug-field">
+                                    <label class="tug-label">Company Name</label>
+                                    <input type="text" id="q-company" class="tug-input" required placeholder="e.g. TechInnovators Ltd.">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Contact Coordinator</label>
+                                    <input type="text" id="q-person" class="tug-input" required placeholder="HR / Admin Lead">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Corporate Email</label>
+                                    <input type="email" id="q-email" class="tug-input" required>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Phone</label>
+                                    <input type="tel" id="q-phone" class="tug-input" placeholder="+880 17XX-XXXXXX">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Destination</label>
+                                    <select id="q-dest" class="tug-select">
+                                        <option value="Sreemangal">Sreemangal Tea Estates</option>
+                                        <option value="Cox's Bazar">Cox's Bazar Marine Resort</option>
+                                        <option value="Sajek Valley">Sajek Cloud Ridge</option>
+                                        <option value="Gazipur Retreat">Gazipur Eco Resort</option>
+                                        <option value="Sundarbans Charter">Sundarbans Private Vessel</option>
+                                    </select>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Delegates Count</label>
+                                    <input type="number" id="q-count" class="tug-input" required min="5" value="35">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Duration (Days)</label>
+                                    <input type="number" id="q-days" class="tug-input" required min="1" value="3">
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Charter Transport</label>
+                                    <select id="q-bus" class="tug-select">
+                                        <option value="30_seat_ac_charter">30-Seat Executive AC Bus</option>
+                                        <option value="scania_vip">VIP Scania Multi-Axle Charter</option>
+                                    </select>
+                                </div>
+                                <div class="tug-field">
+                                    <label class="tug-label">Accommodation Room Plan</label>
+                                    <select id="q-rooms" class="tug-select">
+                                        <option value="twin_sharing">Twin Sharing Suites</option>
+                                        <option value="single_executive">Single Executive Rooms</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;">
+                                <label style="display:inline-flex;align-items:center;gap:7px;font-size:0.84rem;cursor:pointer;">
+                                    <input type="checkbox" id="q-hall" checked> Audio-Visual Conference Hall
+                                </label>
+                                <label style="display:inline-flex;align-items:center;gap:7px;font-size:0.84rem;cursor:pointer;">
+                                    <input type="checkbox" id="q-catering" checked> Full-Board Corporate Buffet
+                                </label>
+                            </div>
+                            <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+                                <button type="submit" class="tug-btn tug-btn-primary">Generate &amp; Save Official Quote</button>
+                            </div>
+                        </form>
+
+                        <div id="quote-output-wrap" style="margin-top:22px;display:none;"></div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Saved Quotations -->
+                <section id="view-quotes" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <div>
+                                <h2 class="tug-card-title"><i class="material-icons">folder_shared</i> My Saved Quotations</h2>
+                                <p class="tug-card-sub">Official records saved in `corporate_quotations` table</p>
+                            </div>
+                        </div>
+                        <div class="tug-table-wrap">
+                            <table class="tug-table">
+                                <thead>
+                                    <tr><th>Quotation Ref</th><th>Company</th><th>Destination</th><th>Delegates</th><th>VAT (15%)</th><th>AIT (5%)</th><th>Grand Total</th><th>Status</th></tr>
+                                </thead>
+                                <tbody id="cp-quotes-tbody">
+                                    <tr><td colspan="8" class="tug-empty">Loading quotations...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Security -->
+                <section id="view-security" class="tug-view">
+                    <div class="tug-card">
+                        <div class="tug-card-head">
+                            <h2 class="tug-card-title"><i class="material-icons">security</i> Corporate Account Security</h2>
+                            <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" onclick="revokeAllSessions()">Sign Out All Devices</button>
+                        </div>
+                        <form onsubmit="changePw(event)" style="max-width:460px;">
+                            <div class="tug-field" style="margin-bottom:12px;">
+                                <label class="tug-label">Current Password</label>
+                                <input type="password" id="cp-cur-pw" class="tug-input" required>
+                            </div>
+                            <div class="tug-field" style="margin-bottom:14px;">
+                                <label class="tug-label">New Password</label>
+                                <input type="password" id="cp-new-pw" class="tug-input" required minlength="8">
+                            </div>
+                            <button type="submit" class="tug-btn tug-btn-primary">Update Password</button>
+                        </form>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/portal-shell.js"></script>
+    <script>
+        async function loadQuotations() {
+            const esc = Auth.escapeHtml;
+            try {
+                const res = await API.getMyQuotations();
+                const list = res.quotations || [];
+                document.getElementById('cp-kpi-quotes').textContent = list.length;
+                document.getElementById('cp-kpi-approved').textContent = list.filter(q => ['approved', 'invoiced'].includes(q.status)).length;
+                document.getElementById('cp-kpi-delegates').textContent = list.reduce((a, q) => a + (Number(q.delegates_count) || 0), 0);
+
+                document.getElementById('cp-quotes-tbody').innerHTML = list.length === 0
+                    ? '<tr><td colspan="8" class="tug-empty">No corporate quotations generated yet.</td></tr>'
+                    : list.map(q => `
+                        <tr>
+                            <td class="tug-mono" style="font-weight:700;color:var(--tug-primary);">${esc(q.quotation_ref)}</td>
+                            <td><strong>${esc(q.company_name)}</strong><div style="font-size:0.72rem;color:var(--tug-muted);">${esc(q.contact_person)}</div></td>
+                            <td>${esc(q.destination)} (${Number(q.duration_days)}d)</td>
+                            <td>${Number(q.delegates_count)}</td>
+                            <td>BDT ${Number(q.vat_amount || 0).toLocaleString()}</td>
+                            <td>BDT ${Number(q.ait_amount || 0).toLocaleString()}</td>
+                            <td style="font-weight:700;">BDT ${Number(q.grand_total_bdt || 0).toLocaleString()}</td>
+                            <td><span class="tug-badge ${q.status === 'invoiced' || q.status === 'approved' ? 'tug-badge-success' : 'tug-badge-primary'}">${esc(String(q.status).toUpperCase())}</span></td>
+                        </tr>
+                    `).join('');
+            } catch {}
+        }
+
+        async function submitQuote(e) {
+            e.preventDefault();
+            const esc = Auth.escapeHtml;
+            try {
+                const res = await API.generateQuotation({
+                    company_name: document.getElementById('q-company').value.trim(),
+                    contact_person: document.getElementById('q-person').value.trim(),
+                    email: document.getElementById('q-email').value.trim(),
+                    phone: document.getElementById('q-phone').value.trim(),
+                    destination: document.getElementById('q-dest').value,
+                    delegates_count: parseInt(document.getElementById('q-count').value, 10),
+                    duration_days: parseInt(document.getElementById('q-days').value, 10),
+                    bus_type: document.getElementById('q-bus').value,
+                    rooms_type: document.getElementById('q-rooms').value,
+                    include_conference_hall: document.getElementById('q-hall').checked,
+                    include_buffet_catering: document.getElementById('q-catering').checked
+                });
+                const f = res.financial_breakdown;
+                const wrap = document.getElementById('quote-output-wrap');
+                wrap.style.display = 'block';
+                wrap.innerHTML = `
+                    <div class="quote-sheet">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+                            <div>
+                                <div class="tug-mono" style="font-weight:800;color:var(--tug-primary);">${esc(res.quotation_ref)}</div>
+                                <div style="font-size:0.8rem;color:var(--tug-muted);">${esc(res.specifications.destination)} &bull; ${esc(res.specifications.duration)} &bull; ${Number(res.specifications.delegates_count)} Delegates</div>
+                            </div>
+                            <button type="button" class="tug-btn tug-btn-sm" onclick="window.print()"><i class="material-icons" style="font-size:15px;">print</i> Print Invoice</button>
+                        </div>
+                        <div class="quote-line"><span>Transport (${esc(res.specifications.transport)})</span><strong>BDT ${Number(f.bus_charter).toLocaleString()}</strong></div>
+                        <div class="quote-line"><span>Lodging (${esc(res.specifications.lodging)})</span><strong>BDT ${Number(f.lodging_rooms).toLocaleString()}</strong></div>
+                        <div class="quote-line"><span>Conference Facility</span><strong>BDT ${Number(f.conference_facility).toLocaleString()}</strong></div>
+                        <div class="quote-line"><span>Corporate Catering</span><strong>BDT ${Number(f.catering).toLocaleString()}</strong></div>
+                        <div class="quote-line"><span>Volume Tier Discount (${Number(f.volume_discount_percent)}%)</span><strong style="color:var(--tug-success);">- BDT ${Number(f.volume_discount_amount).toLocaleString()}</strong></div>
+                        <div class="quote-line"><span>NBR VAT (15% Mushak-6.3)</span><strong>+ BDT ${Number(f.nbr_vat_15_percent).toLocaleString()}</strong></div>
+                        <div class="quote-line"><span>Advance Income Tax (AIT 5%)</span><strong>+ BDT ${Number(f.advance_income_tax_ait_5_percent).toLocaleString()}</strong></div>
+                        <div class="quote-line total"><span>Grand Total (Per Delegate: BDT ${Number(f.per_employee_cost_bdt).toLocaleString()})</span><span>BDT ${Number(f.grand_total_bdt).toLocaleString()}</span></div>
+                        <div style="margin-top:10px;font-size:0.75rem;color:var(--tug-muted);">${esc(res.compliance_notice)}</div>
+                    </div>
+                `;
+                PortalShell.toast('Corporate quotation generated & saved!', 'success');
+                await loadQuotations();
+            } catch (err) {
+                PortalShell.toast(err.message || 'Quote generation failed', 'error');
+            }
+        }
+
+        async function changePw(e) {
+            e.preventDefault();
+            try {
+                const res = await API.changePassword(document.getElementById('cp-cur-pw').value, document.getElementById('cp-new-pw').value);
+                if (res.token) Auth.setUser(Auth.getUser(), res.token);
+                PortalShell.toast(res.message, 'success');
+                e.target.reset();
+            } catch (err) { PortalShell.toast(err.message, 'error'); }
+        }
+
+        async function revokeAllSessions() {
+            try {
+                await API.logoutAllDevices();
+                setTimeout(() => Auth.logout('login.html?portal=corporate'), 800);
+            } catch (err) { PortalShell.toast(err.message, 'error'); }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const guard = await Auth.requirePortalGuard('corporate');
+            if (!guard) return;
+
+            const user = guard.user || Auth.getUser() || {};
+            PortalShell.init({
+                portalSubtitle: 'Corporate B2B',
+                portalChip: 'NBR VAT / AIT Engine',
+                pageTitle: 'Corporate Overview',
+                defaultView: 'overview',
+                brandHref: 'index.html',
+                sidebarGroups: [
+                    {
+                        title: 'B2B Desk',
+                        items: [
+                            { id: 'overview', label: 'Overview', icon: 'dashboard' },
+                            { id: 'generator', label: 'NBR Quote Generator', icon: 'calculate' },
+                            { id: 'quotes', label: 'Saved Quotations', icon: 'folder_shared' }
+                        ]
+                    },
+                    {
+                        title: 'Account',
+                        items: [
+                            { id: 'security', label: 'Security & Sessions', icon: 'security' }
+                        ]
+                    }
+                ]
+            });
+
+            document.getElementById('q-company').value = user.organization || '';
+            document.getElementById('q-person').value = user.name || '';
+            document.getElementById('q-email').value = user.email || '';
+            document.getElementById('q-phone').value = user.phone || '';
+
+            if (!guard.preview) await loadQuotations();
+        });
+    </script>
+</body>
+</html>
