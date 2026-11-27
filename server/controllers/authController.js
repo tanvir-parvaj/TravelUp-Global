@@ -306,7 +306,8 @@ exports.login = async (req, res) => {
                 if (actualPortal === 'admin') {
                     return res.status(403).json({
                         success: false,
-                        message: 'Staff accounts must sign in through the dedicated Staff Gate (staff-login.html).'
+                        redirectTo: 'staff-login.html',
+                        message: 'Internal Staff account detected. Please authorize through the dedicated Staff Gate (staff-login.html).'
                     });
                 }
             }

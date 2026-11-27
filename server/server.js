@@ -64,6 +64,20 @@ app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 // Serve Client Static Files (HTML, CSS, JS, Images)
 app.use(express.static(path.join(__dirname, '../client')));
 
+// Fix nested accidental URLs like /index.html/trip-planner.html or /client/login.html
+app.use((req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    if (/\/index\.html\/.+/i.test(req.path)) {
+        const cleaned = req.path.replace(/^.*\/index\.html/i, '');
+        return res.redirect(302, cleaned.startsWith('/') ? cleaned : '/' + cleaned);
+    }
+    if (/^\/client\/.+/i.test(req.path)) {
+        const cleaned = req.path.replace(/^\/client/i, '');
+        return res.redirect(302, cleaned.startsWith('/') ? cleaned : '/' + cleaned);
+    }
+    next();
+});
+
 // Mount API Endpoints
 app.use('/api/auth', authRoutes);
 app.use('/api/destinations', destinationRoutes);
@@ -89,7 +103,7 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Fallback to requested HTML file or client/index.html
+// Fallback: redirect broken page paths to canonical root instead of serving index.html at wrong depth
 app.get('*', (req, res) => {
     if (req.path.startsWith('/api/')) {
         return res.status(404).json({ success: false, message: 'API endpoint not found.' });
@@ -100,12 +114,21 @@ app.get('*', (req, res) => {
     if (!filePath.startsWith(clientRoot)) {
         return res.status(403).send('Forbidden');
     }
-    if (req.path.endsWith('.html') || req.path.includes('.')) {
+
+    // Never return index.html for missing JS/CSS/image/font assets
+    const ext = path.extname(req.path).toLowerCase();
+    if (ext && ext !== '.html') {
         return res.sendFile(filePath, err => {
-            if (err) res.sendFile(path.join(clientRoot, 'index.html'));
+            if (err) res.status(404).send('Asset not found');
         });
     }
-    return res.sendFile(path.join(clientRoot, 'index.html'));
+
+    if (req.path.endsWith('.html')) {
+        return res.sendFile(filePath, err => {
+            if (err) res.redirect(302, '/index.html');
+        });
+    }
+    return res.redirect(302, '/index.html');
 });
 
 // Global error handler (including CORS rejection)

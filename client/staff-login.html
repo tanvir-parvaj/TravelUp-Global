@@ -248,6 +248,13 @@
         document.addEventListener('DOMContentLoaded', () => {
             applyTheme(localStorage.getItem('travelup_portal_theme') || 'dark');
             const params = new URLSearchParams(window.location.search);
+            const preEmail = params.get('email');
+            if (preEmail) {
+                const pwEl = document.getElementById('pw-email');
+                const pinEl = document.getElementById('pin-email');
+                if (pwEl) pwEl.value = preEmail;
+                if (pinEl) pinEl.value = preEmail;
+            }
             if (params.get('error') === 'forbidden') showGateAlert('Internal Operations role required to open admin.html.');
             if (params.get('expired') === '1') showGateAlert('Your session expired or was revoked. Please authorize again.');
             if (window.API && API.isOfflinePreviewMode()) {

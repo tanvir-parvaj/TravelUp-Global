@@ -378,7 +378,14 @@
                     window.location.href = Auth.getPortalUrl(res.user.role);
                 }, 450);
             } catch (err) {
-                showAlert(err.message || 'Authentication failed.');
+                const el = document.getElementById('auth-alert');
+                if (err.data && err.data.redirectTo && el) {
+                    const emailVal = encodeURIComponent(document.getElementById('login-email').value.trim());
+                    el.innerHTML = `${Auth.escapeHtml(err.message)} <a href="${Auth.escapeHtml(err.data.redirectTo)}?email=${emailVal}" style="color:inherit;text-decoration:underline;font-weight:800;margin-left:6px;">Open Staff Gate &rarr;</a>`;
+                    el.className = 'alert-msg error';
+                } else {
+                    showAlert(err.message || 'Authentication failed.');
+                }
             } finally {
                 btn.disabled = false;
                 btn.textContent = origText;
