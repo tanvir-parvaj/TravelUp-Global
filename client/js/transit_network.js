@@ -143,7 +143,12 @@
     // -------------------------------------------------------------
     // Live Admin Transit Fleet Synchronizer & Stoppage Route Solver
     // -------------------------------------------------------------
+    let _liveApiFleet = null;
+
     function getLiveAdminVehicles() {
+        if (Array.isArray(_liveApiFleet) && _liveApiFleet.length > 0) {
+            return _liveApiFleet;
+        }
         const list = [];
         const seen = new Set();
         try {
@@ -178,22 +183,15 @@
 
     async function syncFleetFromServer() {
         try {
-            const base = (typeof window !== 'undefined' && window.API) ? window.API.BASE_URL : 'http://localhost:5000';
+            const originBase = (typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.protocol))
+                ? window.location.origin
+                : 'http://localhost:5000';
+            const base = (typeof window !== 'undefined' && window.API && window.API.BASE_URL) ? window.API.BASE_URL : originBase;
             const res = await fetch(`${base}/api/catalog/fleet`);
-            if (!res.ok) return [];
+            if (!res.ok) return getLiveAdminVehicles();
             const data = await res.json();
             if (data && data.success && Array.isArray(data.vehicles)) {
-                const map = {};
-                data.vehicles.forEach(v => {
-                    const op = v.operator || 'TravelUp Fleet';
-                    if (!map[op]) map[op] = [];
-                    map[op].push(v);
-                });
-                if (typeof localStorage !== 'undefined' && Object.keys(map).length > 0) {
-                    const serialized = JSON.stringify(map);
-                    localStorage.setItem('travelup_stored_products_v1', serialized);
-                    localStorage.setItem('travelup_stored_products_map_v1', serialized);
-                }
+                _liveApiFleet = data.vehicles;
                 return data.vehicles;
             }
         } catch (e) {
@@ -205,10 +203,11 @@
     function matchVehicleLeg(vehicle, searchFrom, searchTo, filterMode = 'all', targetDestSlug = '') {
         // Filter by mode if specified (bus, train, flight, launch)
         if (filterMode && filterMode !== 'all') {
+            const modeTypeLower = (vehicle.modeType || '').toLowerCase();
             const specLower = (vehicle.specs || vehicle.categoryType || '').toLowerCase();
             const nameLower = (vehicle.name || '').toLowerCase();
             const modeLower = filterMode.toLowerCase();
-            const matchesMode = specLower.includes(modeLower) || nameLower.includes(modeLower);
+            const matchesMode = modeTypeLower === modeLower || specLower.includes(modeLower) || nameLower.includes(modeLower);
             if (!matchesMode) return null;
         }
 

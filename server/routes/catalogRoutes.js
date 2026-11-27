@@ -11,10 +11,13 @@ router.get('/fleet', catalogController.getLiveFleet);
 // Protected catalog & fleet write endpoints
 router.post('/domains', verifyToken, requireCatalogStaff, catalogController.upsertDomain);
 router.post('/operators', verifyToken, requireCatalogStaff, catalogController.createOperator);
+router.put('/operators/:id', verifyToken, requireCatalogStaff, catalogController.updateOperator);
+router.delete('/operators/:id', verifyToken, requireCatalogStaff, catalogController.deleteOperator);
 router.patch('/operators/:id/status', verifyToken, requireOpsManager, catalogController.updateOperatorStatus);
 
 router.post('/fleet', verifyToken, requirePartner, catalogController.createFleetVehicle);
 router.put('/fleet/:id', verifyToken, requirePartner, catalogController.updateFleetVehicle);
+router.patch('/fleet/:id/status', verifyToken, requirePartner, catalogController.toggleFleetStatus);
 router.delete('/fleet/:id', verifyToken, requirePartner, catalogController.deleteFleetVehicle);
 
 module.exports = router;

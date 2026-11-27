@@ -1,7 +1,7 @@
 const { pool } = require('../config/db');
 const { normalizeRole, logSecurityAudit, getClientIp } = require('../utils/security');
 
-// 1. Get Canonical 8 Domains + Subcategories + Live Counts
+// 1. Get Canonical 8 Domains + Subcategories + Live Dual-Table Counts
 exports.getDomains = async (req, res) => {
     try {
         const [cats] = await pool.query('SELECT * FROM catalog_categories ORDER BY sort_order ASC, id ASC');
@@ -9,16 +9,47 @@ exports.getDomains = async (req, res) => {
         const [invCounts] = await pool.query(
             'SELECT domain_key, COUNT(*) AS cnt FROM tour_planner_inventory WHERE is_active = 1 GROUP BY domain_key'
         );
-        const [[vehCount]] = await pool.query('SELECT COUNT(*) AS cnt FROM transit_vehicles WHERE is_active = 1');
+        const [[vehRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM transit_vehicles WHERE is_active = 1');
+        const [[flightRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM flights WHERE status = 'active'");
+        const [[transRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM transportation WHERE is_active = 1');
+        const [[hotelRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM hotels WHERE is_active = 1');
+        const [[restRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM restaurants WHERE is_active = 1');
+        const [[actRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM activities WHERE is_active = 1');
+        const [[attRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM attractions WHERE (status IS NULL OR status = 'active')");
+        const [[guideRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM tour_guides WHERE status = 'active'");
+        const [[pkgRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM packages WHERE is_active = 1');
+        const [[addonRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM package_addons WHERE is_active = 1');
+        const [[couponRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM coupons WHERE status = 'active'");
 
-        const countMap = Object.fromEntries(invCounts.map(r => [r.domain_key, Number(r.cnt)]));
-        countMap.transit = (countMap.transit || 0) + Number(vehCount.cnt || 0);
+        const invMap = Object.fromEntries(invCounts.map(r => [r.domain_key, Number(r.cnt)]));
+        const masterMap = {
+            transit: Number(vehRow.cnt || 0) + Number(flightRow.cnt || 0) + Number(transRow.cnt || 0),
+            accommodation: Number(hotelRow.cnt || 0),
+            dining: Number(restRow.cnt || 0),
+            activities: Number(actRow.cnt || 0),
+            attractions: Number(attRow.cnt || 0),
+            guide_support: Number(guideRow.cnt || 0),
+            cargo_logistics: 0,
+            packages_b2b: Number(pkgRow.cnt || 0) + Number(addonRow.cnt || 0) + Number(couponRow.cnt || 0)
+        };
 
-        const domains = cats.map(c => ({
-            ...c,
-            item_count: countMap[c.domain_key] || 0,
-            subcategories: subs.filter(s => s.domain_key === c.domain_key)
-        }));
+        const domains = cats.map(c => {
+            const plannerCount = invMap[c.domain_key] || 0;
+            const catalogCount = masterMap[c.domain_key] || 0;
+            const itemCount = c.domain_key === 'transit'
+                ? plannerCount + Number(vehRow.cnt || 0)
+                : c.domain_key === 'packages_b2b'
+                    ? plannerCount + catalogCount
+                    : plannerCount;
+            return {
+                ...c,
+                inventory_count: plannerCount,
+                catalog_count: catalogCount,
+                item_count: itemCount,
+                total_supply: plannerCount + catalogCount,
+                subcategories: subs.filter(s => s.domain_key === c.domain_key)
+            };
+        });
 
         return res.json({ success: true, domains });
     } catch (err) {
@@ -361,6 +392,59 @@ exports.deleteFleetVehicle = async (req, res) => {
         return res.json({ success: true, message: 'Vehicle removed from MySQL fleet.' });
     } catch (err) {
         return res.status(500).json({ success: false, message: 'Failed to delete vehicle', error: err.message });
+    }
+};
+
+// 5b. Update Full Operator Details
+exports.updateOperator = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, domain_key, subcategory_slug, logo_url, banner_url, contact_phone, contact_email, about, rating, status, verified } = req.body || {};
+        await pool.query(
+            `UPDATE transit_operators SET
+                name = COALESCE(?, name),
+                domain_key = COALESCE(?, domain_key),
+                subcategory_slug = COALESCE(?, subcategory_slug),
+                logo_url = COALESCE(?, logo_url),
+                banner_url = COALESCE(?, banner_url),
+                contact_phone = COALESCE(?, contact_phone),
+                contact_email = COALESCE(?, contact_email),
+                about = COALESCE(?, about),
+                rating = COALESCE(?, rating),
+                status = COALESCE(?, status),
+                verified = COALESCE(?, verified)
+             WHERE id = ?`,
+            [
+                name ? name.trim() : null, domain_key || null, subcategory_slug || null,
+                logo_url || null, banner_url || null, contact_phone || null,
+                contact_email || null, about || null, rating !== undefined ? parseFloat(rating) : null,
+                status || null, verified !== undefined ? (verified ? 1 : 0) : null, id
+            ]
+        );
+        return res.json({ success: true, message: 'Operator details updated.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to update operator', error: err.message });
+    }
+};
+
+exports.deleteOperator = async (req, res) => {
+    try {
+        const { id } = req.params;
+        await pool.query('DELETE FROM transit_operators WHERE id = ?', [id]);
+        return res.json({ success: true, message: 'Operator deleted.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to delete operator', error: err.message });
+    }
+};
+
+exports.toggleFleetStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        await pool.query('UPDATE transit_vehicles SET is_active = 1 - is_active WHERE id = ?', [id]);
+        const [[row]] = await pool.query('SELECT id, is_active FROM transit_vehicles WHERE id = ?', [id]);
+        return res.json({ success: true, message: 'Vehicle status toggled.', is_active: row ? Boolean(row.is_active) : null });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to toggle vehicle status', error: err.message });
     }
 };
 

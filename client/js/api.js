@@ -140,6 +140,12 @@
         createOperator(payload) {
             return this.request('/api/catalog/operators', { method: 'POST', body: JSON.stringify(payload) });
         },
+        updateOperator(id, payload) {
+            return this.request(`/api/catalog/operators/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        },
+        deleteOperator(id) {
+            return this.request(`/api/catalog/operators/${id}`, { method: 'DELETE' });
+        },
         updateOperatorStatus(id, payload) {
             return this.request(`/api/catalog/operators/${id}/status`, { method: 'PATCH', body: JSON.stringify(payload) });
         },
@@ -152,6 +158,9 @@
         },
         updateFleetVehicle(id, payload) {
             return this.request(`/api/catalog/fleet/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        },
+        toggleFleetStatus(id) {
+            return this.request(`/api/catalog/fleet/${id}/status`, { method: 'PATCH' });
         },
         deleteFleetVehicle(id) {
             return this.request(`/api/catalog/fleet/${id}`, { method: 'DELETE' });
@@ -184,6 +193,10 @@
         },
         getPackages() { return this.request('/api/packages'); },
         getPackage(id) { return this.request(`/api/packages/${id}`); },
+        validateCoupon(code, amount = 0) {
+            const qs = new URLSearchParams({ code, amount }).toString();
+            return this.request(`/api/packages/coupons/validate?${qs}`);
+        },
         calculateTrip(payload) {
             return this.request('/api/trip-builder/calculate', { method: 'POST', body: JSON.stringify(payload) });
         },
@@ -223,6 +236,9 @@
             return this.request('/api/alerts/broadcast', { method: 'POST', body: JSON.stringify(payload) });
         },
         getAdminMetrics() { return this.request('/api/admin/metrics'); },
+        getAdminAnalytics(range = '30d') {
+            return this.request(`/api/admin/analytics?range=${encodeURIComponent(range)}`);
+        },
         getStaffList() { return this.request('/api/admin/staff'); },
         inviteStaff(payload) {
             return this.request('/api/admin/staff/invite', { method: 'POST', body: JSON.stringify(payload) });
@@ -238,11 +254,41 @@
             return this.request(`/api/admin/staff/code/${id}`, { method: 'DELETE' });
         },
         getAuditLogs() { return this.request('/api/admin/audit-logs'); },
-        getAdminBookings() { return this.request('/api/admin/bookings'); },
+        getAdminBookings(params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/admin/bookings${qs ? '?' + qs : ''}`);
+        },
         updateBookingStatus(id, status) {
             return this.request(`/api/admin/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
         },
+        getAdminTrips() { return this.request('/api/admin/operations/trips'); },
+        updateAdminTrip(id, payload) {
+            return this.request(`/api/admin/operations/trips/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+        },
+        getAdminSplitBills() { return this.request('/api/admin/operations/split-bills'); },
+        getAdminQuotations() { return this.request('/api/admin/operations/quotations'); },
+        updateAdminQuotation(id, payload) {
+            return this.request(`/api/admin/operations/quotations/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+        },
+        getAdminVisas() { return this.request('/api/admin/operations/visas'); },
+        updateAdminVisa(id, payload) {
+            return this.request(`/api/admin/operations/visas/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+        },
+        getAdminLeadsReviews() { return this.request('/api/admin/operations/leads-reviews'); },
+        updateAdminLead(id, payload) {
+            return this.request(`/api/admin/operations/leads/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+        },
+        deleteAdminReview(id) {
+            return this.request(`/api/admin/operations/reviews/${id}`, { method: 'DELETE' });
+        },
+        getAdminAlerts() { return this.request('/api/admin/operations/alerts'); },
+        toggleAdminAlert(id) {
+            return this.request(`/api/admin/operations/alerts/${id}/toggle`, { method: 'PATCH' });
+        },
         getFinanceTransactions() { return this.request('/api/admin/finance/transactions'); },
+        updateFinancePayment(source, id, payload) {
+            return this.request(`/api/admin/finance/${encodeURIComponent(source)}/${id}/payment`, { method: 'PATCH', body: JSON.stringify(payload) });
+        },
         getInventoryComponents(params = {}) {
             const qs = new URLSearchParams(params).toString();
             return this.request(`/api/admin/inventory/components${qs ? '?' + qs : ''}`);
@@ -250,15 +296,43 @@
         createInventoryComponent(payload) {
             return this.request('/api/admin/inventory/components', { method: 'POST', body: JSON.stringify(payload) });
         },
+        updateInventoryComponent(id, payload) {
+            return this.request(`/api/admin/inventory/components/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        },
+        toggleInventoryComponent(id) {
+            return this.request(`/api/admin/inventory/components/${id}/toggle`, { method: 'PATCH' });
+        },
         deleteInventoryComponent(id) {
             return this.request(`/api/admin/inventory/components/${id}`, { method: 'DELETE' });
+        },
+        listResource(resource, params = {}) {
+            const qs = new URLSearchParams(params).toString();
+            return this.request(`/api/admin/resources/${encodeURIComponent(resource)}${qs ? '?' + qs : ''}`);
+        },
+        createResource(resource, payload) {
+            return this.request(`/api/admin/resources/${encodeURIComponent(resource)}`, { method: 'POST', body: JSON.stringify(payload) });
+        },
+        updateResource(resource, id, payload) {
+            return this.request(`/api/admin/resources/${encodeURIComponent(resource)}/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        },
+        deleteResource(resource, id) {
+            return this.request(`/api/admin/resources/${encodeURIComponent(resource)}/${id}`, { method: 'DELETE' });
         },
         getAdminPackages() { return this.request('/api/admin/packages'); },
         createAdminPackage(payload) {
             return this.request('/api/admin/packages', { method: 'POST', body: JSON.stringify(payload) });
         },
+        updateAdminPackage(id, payload) {
+            return this.request(`/api/admin/packages/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        },
+        toggleAdminPackage(id) {
+            return this.request(`/api/admin/packages/${id}/toggle`, { method: 'PATCH' });
+        },
         deleteAdminPackage(id) {
             return this.request(`/api/admin/packages/${id}`, { method: 'DELETE' });
+        },
+        importFleetExcel(formData, preview = false) {
+            return this.request(`/api/admin/transit/import-excel${preview ? '?preview=1' : ''}`, { method: 'POST', body: formData });
         }
     };
 

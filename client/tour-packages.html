@@ -964,6 +964,13 @@
                         </div>
                     </div>
 
+                    <!-- Live MySQL Promo Coupon Field -->
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+                        <input type="text" id="book-coupon-code" placeholder="Promo / Coupon Code (optional)" style="flex: 1; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; text-transform: uppercase;">
+                        <button type="button" class="btn-pkg-details" onclick="applyBookingCoupon()" style="padding: 0.55rem 1rem; white-space: nowrap;">Apply Promo</button>
+                    </div>
+                    <div id="book-coupon-feedback" style="font-size: 0.78rem; margin-top: -0.65rem; margin-bottom: 0.85rem; display: none;"></div>
+
                     <!-- Bill Breakdown Calculation -->
                     <div style="background: #f8fafc; border: 1px dashed var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
                         <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #64748b; margin-bottom: 0.35rem;">
@@ -1550,6 +1557,41 @@
             document.getElementById('package-booking-modal').style.display = 'none';
         }
 
+        let activeBookingCoupon = null;
+
+        async function applyBookingCoupon() {
+            if (!currentBookingPackage) return;
+            const codeEl = document.getElementById('book-coupon-code');
+            const fbEl = document.getElementById('book-coupon-feedback');
+            const code = (codeEl ? codeEl.value : '').trim().toUpperCase();
+            if (!code) {
+                activeBookingCoupon = null;
+                if (fbEl) fbEl.style.display = 'none';
+                updateBookingBill();
+                return;
+            }
+            const travelers = parseInt(document.getElementById('book-travelers')?.value || 2, 10) || 1;
+            const subtotal = currentBookingPackage.priceBdt * travelers;
+            try {
+                const res = await API.validateCoupon(code, subtotal);
+                activeBookingCoupon = res.coupon;
+                if (fbEl) {
+                    fbEl.style.display = 'block';
+                    fbEl.style.color = '#16a34a';
+                    fbEl.textContent = `Applied '${res.coupon.code}' (- BDT ${Number(res.coupon.calculated_discount || 0).toLocaleString()})`;
+                }
+                updateBookingBill();
+            } catch (err) {
+                activeBookingCoupon = null;
+                if (fbEl) {
+                    fbEl.style.display = 'block';
+                    fbEl.style.color = '#dc2626';
+                    fbEl.textContent = err.message || 'Invalid coupon code.';
+                }
+                updateBookingBill();
+            }
+        }
+
         function updateBookingBill() {
             if (!currentBookingPackage) return;
 
@@ -1559,18 +1601,23 @@
             const baseRate = currentBookingPackage.priceBdt;
             const subtotal = baseRate * travelers;
 
-            // Group discount for 4 or more travelers
+            // Group discount (5% for 4+ pax) + Live MySQL Coupon
             let discount = 0;
             if (travelers >= 4) {
-                discount = Math.round(subtotal * 0.05); // 5% group discount
+                discount += Math.round(subtotal * 0.05);
+            }
+            if (activeBookingCoupon) {
+                const c = activeBookingCoupon;
+                const cDisc = c.discount_type === 'percentage' ? Math.round((subtotal * (parseFloat(c.discount_value) || 0)) / 100) : (parseFloat(c.discount_value) || 0);
+                discount += cDisc;
             }
 
-            const total = subtotal - discount;
+            const total = Math.max(0, subtotal - discount);
             const perPerson = Math.round(total / travelers);
 
             document.getElementById('bill-base-rate').textContent = `BDT ${baseRate.toLocaleString()} / pax`;
             document.getElementById('bill-travelers-count').textContent = `× ${travelers} Traveler${travelers > 1 ? 's' : ''}`;
-            document.getElementById('bill-discount').textContent = discount > 0 ? `- BDT ${discount.toLocaleString()} (5% Group Discount)` : 'BDT 0';
+            document.getElementById('bill-discount').textContent = discount > 0 ? `- BDT ${discount.toLocaleString()}` : 'BDT 0';
             document.getElementById('bill-total').textContent = `BDT ${total.toLocaleString()}`;
             document.getElementById('bill-per-person').textContent = `BDT ${perPerson.toLocaleString()} / person (Scenario 5 Decomposed)`;
         }
@@ -1635,26 +1682,48 @@
             try {
                 if (!window.API) return;
                 const res = await API.getPackages();
-                const dbPkgs = res.packages || res.data || [];
+                const dbPkgs = (res.packages || res.data || []).filter(p => p.is_active !== 0);
                 if (Array.isArray(dbPkgs) && dbPkgs.length > 0) {
                     dbPkgs.forEach(p => {
-                        if (!MASTER_PACKAGES.some(m => String(m.title).toLowerCase() === String(p.title_en).toLowerCase())) {
-                            MASTER_PACKAGES.unshift({
-                                id: 1000 + (p.id || 0),
-                                destId: p.destination_id || 1,
-                                title: p.title_en,
-                                category: p.category || 'beach',
-                                durationDays: p.duration_days || 3,
-                                durationLabel: `${p.duration_days || 3} Days, ${Math.max(1, (p.duration_days || 3) - 1)} Nights`,
-                                priceBdt: parseFloat(p.price_bdt) || 10000,
-                                img: p.image_url || p.destination_image || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
-                                badge: 'Live Catalog',
-                                highlights: p.included_services || 'Verified Package',
-                                itinerary: ['Day 1: Arrival & Check-in', 'Day 2: Guided Local Exploration', 'Day 3: Return Transit'],
-                                included: (p.included_services || 'Transport, Stay, Guide').split(',').map(s => s.trim()),
-                                excluded: ['Personal Expenses']
-                            });
+                        let parsedDays = ['Day 1: Arrival & Check-in', 'Day 2: Guided Local Exploration', 'Day 3: Return Transit'];
+                        if (p.itinerary_json) {
+                            try {
+                                const arr = typeof p.itinerary_json === 'string' ? JSON.parse(p.itinerary_json) : p.itinerary_json;
+                                if (Array.isArray(arr) && arr.length > 0) {
+                                    parsedDays = arr.map((d, idx) => ({
+                                        day: `Day ${d.day || idx + 1}`,
+                                        title: d.title || `Day ${idx + 1}`,
+                                        desc: d.detail || d.desc || ''
+                                    }));
+                                }
+                            } catch {}
                         }
+                        const mappedPkg = {
+                            id: 1000 + (p.id || 0),
+                            dbId: p.id,
+                            destId: p.destination_id || 1,
+                            title: p.title_en,
+                            location: p.destination_name_en || p.city || 'Bangladesh',
+                            rating: 4.9,
+                            reviewsCount: 42,
+                            category: (p.category || 'beach').toLowerCase(),
+                            durationDays: p.duration_days || 3,
+                            durationNights: Math.max(1, (p.duration_days || 3) - 1),
+                            durationLabel: `${p.duration_days || 3} Days / ${Math.max(1, (p.duration_days || 3) - 1)} Nights`,
+                            priceBdt: parseFloat(p.price_bdt) || 10000,
+                            origPriceBdt: p.discount_percent ? Math.round((parseFloat(p.price_bdt) || 10000) / (1 - (p.discount_percent / 100))) : parseFloat(p.price_bdt) || 10000,
+                            discountPercent: p.discount_percent || 0,
+                            image: p.image_url || p.destination_image || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+                            badge: 'Live Catalog',
+                            highlights: (p.included_services || 'Verified Package').split(',').map(s => s.trim()).slice(0, 4),
+                            scenarios: ['Live Database Package'],
+                            itinerary: parsedDays,
+                            included: (p.included_services || 'Transport, Stay, Guide').split(',').map(s => s.trim()),
+                            excluded: ['Personal Expenses']
+                        };
+                        const existingIdx = MASTER_PACKAGES.findIndex(m => String(m.title).toLowerCase() === String(p.title_en).toLowerCase());
+                        if (existingIdx >= 0) MASTER_PACKAGES[existingIdx] = mappedPkg;
+                        else MASTER_PACKAGES.unshift(mappedPkg);
                     });
                 }
             } catch {}

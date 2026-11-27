@@ -10963,28 +10963,30 @@
                 if (!window.TRAVELUP_TRANSIT_NETWORK || typeof window.TRAVELUP_TRANSIT_NETWORK.getLiveAdminVehicles !== 'function') return;
                 const live = window.TRAVELUP_TRANSIT_NETWORK.getLiveAdminVehicles();
                 if (Array.isArray(live) && live.length > 0) {
-                    const mapped = live.map(v => ({
-                        id: v.id || `live-${v.name}`,
-                        name: `${v.operator || 'Operator'} - ${v.name}`,
-                        sub: `${v.specs || 'AC Coach'} • ${v.from} ➔ ${v.to} • ${v.depTime || '10:30 PM'} (${v.duration || '8h'})`,
-                        price: parseFloat(v.fare) || 1200,
-                        img: v.photo || 'images/operators/bus_ena_sleeper_exact.png',
-                        routeStops: (v.stoppages && v.stoppages.length > 0) ? v.stoppages.map(s => s.name || s.upazila) : [v.from, v.to],
-                        amenities: ['AC', 'Reclining Seat', 'Charging Port', 'Water Bottle'],
-                        seatPlan: v.seatPlan,
-                        stoppages: v.stoppages,
-                        stageFares: v.stageFares,
-                        regNo: v.regNo,
-                        operator: v.operator,
-                        linkedDestination: v.linkedDestination
-                    }));
-
-                    if (inventory.coach) {
-                        inventory.coach = [...mapped, ...inventory.coach.filter(c => !mapped.find(m => m.id === c.id))];
-                    }
-                    if (inventory.bus) {
-                        inventory.bus = [...mapped, ...inventory.bus.filter(b => !mapped.find(m => m.id === b.id))];
-                    }
+                    live.forEach(v => {
+                        const mappedItem = {
+                            id: v.id || `live-${v.name}`,
+                            name: `${v.operator || 'Operator'} - ${v.name}`,
+                            sub: `${v.specs || 'AC Coach'} • ${v.from} ➔ ${v.to} • ${v.depTime || '10:30 PM'} (${v.duration || '8h'})`,
+                            price: parseFloat(v.fare) || 1200,
+                            img: v.photo || 'images/operators/bus_ena_sleeper_exact.png',
+                            routeStops: (v.stoppages && v.stoppages.length > 0) ? v.stoppages.map(s => s.name || s.upazila) : [v.from, v.to],
+                            amenities: ['AC', 'Reclining Seat', 'Charging Port', 'Water Bottle'],
+                            seatPlan: v.seatPlan,
+                            stoppages: v.stoppages,
+                            stageFares: v.stageFares,
+                            regNo: v.regNo,
+                            operator: v.operator,
+                            linkedDestination: v.linkedDestination
+                        };
+                        const m = String(v.modeType || 'bus').toLowerCase();
+                        const targetSlots = m === 'bus' ? ['coach', 'bus'] : [m];
+                        targetSlots.forEach(sk => {
+                            if (Array.isArray(inventory[sk])) {
+                                inventory[sk] = [mappedItem, ...inventory[sk].filter(existing => existing.id !== mappedItem.id)];
+                            }
+                        });
+                    });
                 }
             } catch (e) {
                 console.warn('Inventory live sync error:', e);
@@ -11333,11 +11335,9 @@
             const dest = document.getElementById('destination-select').value;
             if (!dest) return;
 
-            // Reset to default base inventory snapshot first
-            if (typeof DEFAULT_INVENTORY_SNAPSHOT !== 'undefined') {
-                for (const key in DEFAULT_INVENTORY_SNAPSHOT) {
-                    inventory[key] = JSON.parse(JSON.stringify(DEFAULT_INVENTORY_SNAPSHOT[key]));
-                }
+            // Keep live MySQL inventory synced instead of overwriting with static snapshots
+            if (typeof loadDatabaseInventory === 'function') {
+                loadDatabaseInventory(dest);
             }
 
             // Route-specific dynamic inventory
@@ -14190,9 +14190,15 @@
             if (deptInput) deptInput.setAttribute('min', today);
             if (retInput) retInput.setAttribute('min', today);
 
-            // Initial sync with Hostinger MySQL Database
+            // Initial sync with Hostinger MySQL Database + Live Fleet
             const initialDest = document.getElementById('destination-select')?.value || 'coxsbazar';
-            await loadDatabaseInventory(initialDest);
+            await Promise.all([
+                loadDatabaseInventory(initialDest),
+                (window.TRAVELUP_TRANSIT_NETWORK && typeof window.TRAVELUP_TRANSIT_NETWORK.syncFleetFromServer === 'function')
+                    ? window.TRAVELUP_TRANSIT_NETWORK.syncFleetFromServer()
+                    : Promise.resolve()
+            ]);
+            syncInventoryWithLiveAdmin();
 
             // Try restoring from URL first, otherwise local draft
             const restoredFromUrl = await restoreSavedTripFromUrl();

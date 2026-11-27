@@ -48,3 +48,51 @@ exports.getPackageById = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Failed to fetch package', error: error.message });
     }
 };
+
+// Public Live Coupon Validator (MySQL coupons table)
+exports.validateCoupon = async (req, res) => {
+    try {
+        const code = String(req.query.code || (req.body && req.body.code) || '').trim().toUpperCase();
+        const amount = parseFloat(req.query.amount || (req.body && req.body.amount) || 0) || 0;
+        if (!code) {
+            return res.status(400).json({ success: false, message: 'Coupon code is required.' });
+        }
+        const [rows] = await pool.query(
+            `SELECT * FROM coupons WHERE UPPER(code) = ? AND status = 'active' LIMIT 1`,
+            [code]
+        );
+        if (rows.length === 0) {
+            return res.status(404).json({ success: false, message: `Coupon '${code}' is invalid or inactive.` });
+        }
+        const c = rows[0];
+        if (c.valid_until && new Date(c.valid_until) < new Date(new Date().toDateString())) {
+            return res.status(400).json({ success: false, message: `Coupon '${code}' expired on ${c.valid_until}.` });
+        }
+        if (c.usage_limit && c.used_count >= c.usage_limit) {
+            return res.status(400).json({ success: false, message: `Coupon '${code}' has reached its redemption limit.` });
+        }
+        const minAmt = parseFloat(c.min_booking_amount) || 0;
+        if (amount > 0 && amount < minAmt) {
+            return res.status(400).json({ success: false, message: `Minimum order of BDT ${minAmt.toLocaleString()} required for '${code}'.` });
+        }
+
+        const val = parseFloat(c.discount_value) || 0;
+        let discount = c.discount_type === 'percentage' ? Math.round((amount * val) / 100) : val;
+        const maxDisc = parseFloat(c.max_discount_amount) || 0;
+        if (maxDisc > 0 && discount > maxDisc) discount = maxDisc;
+
+        return res.json({
+            success: true,
+            coupon: {
+                id: c.id,
+                code: c.code,
+                title: c.title,
+                discount_type: c.discount_type,
+                discount_value: val,
+                calculated_discount: discount
+            }
+        });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to validate coupon', error: err.message });
+    }
+};

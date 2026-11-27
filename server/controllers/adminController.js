@@ -21,14 +21,14 @@ const ALL_MANAGED_ROLES = [
 
 function inferDomainKey(slotKey) {
     const s = String(slotKey || '').toLowerCase();
-    if (['transit', 'bus', 'train', 'flight', 'launch', 'jeep', 'microbus', 'taxi', 'cng', 'car'].includes(s)) return 'transit';
-    if (['hotel', 'resort', 'cottage', 'villa', 'freshup', 'stay'].includes(s)) return 'accommodation';
-    if (['activity', 'scuba', 'trekking', 'parasailing', 'speedboat'].includes(s)) return 'activities';
-    if (['attraction', 'ticket', 'historical', 'parks', 'waterfalls', 'beaches', 'permit'].includes(s)) return 'attractions';
-    if (['food', 'dining', 'restaurant', 'breakfast', 'lunch', 'dinner', 'cafe'].includes(s)) return 'dining';
+    if (['transit', 'transport', 'bus', 'coach', 'train', 'flight', 'launch', 'jeep', 'microbus', 'taxi', 'cng', 'car', 'ferry', 'ship'].includes(s)) return 'transit';
+    if (['hotel', 'resort', 'cottage', 'villa', 'freshup', 'stay', 'homestay'].includes(s)) return 'accommodation';
+    if (['activity', 'activities', 'scuba', 'trekking', 'parasailing', 'speedboat', 'jetski', 'lounge', 'cruise'].includes(s)) return 'activities';
+    if (['attraction', 'attractions', 'ticket', 'historical', 'parks', 'waterfalls', 'beaches', 'permit'].includes(s)) return 'attractions';
+    if (['food', 'dining', 'restaurant', 'breakfast', 'lunch', 'dinner', 'bbq', 'buffet', 'cafe', 'traditionalfood'].includes(s)) return 'dining';
     if (['guide', 'city_guide', 'adventure_leader', 'naturalist', 'honeymoon', 'support'].includes(s)) return 'guide_support';
     if (['cargo', 'luggage', 'parcel', 'truck'].includes(s)) return 'cargo_logistics';
-    if (['package', 'corporate', 'addon'].includes(s)) return 'packages_b2b';
+    if (['package', 'corporate', 'addon', 'domestic_pkg', 'intl_pkg', 'corporate_b2b'].includes(s)) return 'packages_b2b';
     return 'transit';
 }
 
@@ -40,21 +40,29 @@ exports.getMetrics = async (req, res) => {
         const userRole = normalizeRole(req.user.role);
         const metrics = { role: userRole, raw_role: req.user.rawRole || req.user.role };
 
-        const [[routesCount]] = await pool.query('SELECT COUNT(*) AS count FROM transit_routes WHERE is_active = 1');
         const [[fleetCount]] = await pool.query('SELECT COUNT(*) AS count FROM transit_vehicles WHERE is_active = 1');
+        const [[flightsCount]] = await pool.query("SELECT COUNT(*) AS count FROM flights WHERE status = 'active'");
+        const [[transCount]] = await pool.query('SELECT COUNT(*) AS count FROM transportation WHERE is_active = 1');
         const [[operatorsCount]] = await pool.query("SELECT COUNT(*) AS count FROM transit_operators WHERE status = 'active'");
-        const [[hotelsCount]] = await pool.query("SELECT COUNT(*) AS count FROM tour_planner_inventory WHERE is_active = 1 AND (domain_key = 'accommodation' OR slot_key = 'hotel')");
+        const [[hotelsInvCount]] = await pool.query("SELECT COUNT(*) AS count FROM tour_planner_inventory WHERE is_active = 1 AND domain_key = 'accommodation'");
+        const [[hotelsMasterCount]] = await pool.query('SELECT COUNT(*) AS count FROM hotels WHERE is_active = 1');
         const [[bookingsCount]] = await pool.query('SELECT COUNT(*) AS count FROM bookings');
         const [[tripsCount]] = await pool.query('SELECT COUNT(*) AS count FROM tour_planner_trips');
+        const [[packagesCount]] = await pool.query('SELECT COUNT(*) AS count FROM packages WHERE is_active = 1');
         const [[domainsCount]] = await pool.query('SELECT COUNT(*) AS count FROM catalog_categories WHERE is_active = 1');
         const [[corpCount]] = await pool.query('SELECT COUNT(*) AS count FROM corporate_quotations');
 
-        metrics.total_routes = routesCount.count;
-        metrics.total_vehicles = (fleetCount.count || 0) + (routesCount.count || 0);
         metrics.live_fleet_count = fleetCount.count || 0;
+        metrics.flights_count = flightsCount.count || 0;
+        metrics.local_transfers_count = transCount.count || 0;
+        metrics.total_vehicles = (fleetCount.count || 0) + (flightsCount.count || 0) + (transCount.count || 0);
         metrics.total_operators = operatorsCount.count || 0;
-        metrics.total_hotels = hotelsCount.count;
+        metrics.total_hotels = (hotelsInvCount.count || 0) + (hotelsMasterCount.count || 0);
+        metrics.hotels_master_count = hotelsMasterCount.count || 0;
+        metrics.package_bookings_count = bookingsCount.count || 0;
+        metrics.custom_trips_count = tripsCount.count || 0;
         metrics.total_bookings = (bookingsCount.count || 0) + (tripsCount.count || 0);
+        metrics.total_packages = packagesCount.count || 0;
         metrics.total_domains = domainsCount.count || 8;
         metrics.total_corporate_quotes = corpCount.count || 0;
 
@@ -62,9 +70,11 @@ exports.getMetrics = async (req, res) => {
         if (userRole === 'super_admin' || userRole === 'finance_officer') {
             const [[bkRev]] = await pool.query("SELECT COALESCE(SUM(total_price), 0) AS total FROM bookings WHERE status = 'confirmed'");
             const [[tpRev]] = await pool.query("SELECT COALESCE(SUM(grand_total), 0) AS total FROM tour_planner_trips WHERE status = 'confirmed'");
+            const [[corpRev]] = await pool.query("SELECT COALESCE(SUM(grand_total_bdt), 0) AS total FROM corporate_quotations WHERE status IN ('approved','invoiced')");
             const [[pendingPay]] = await pool.query("SELECT COALESCE(SUM(total_price), 0) AS total FROM bookings WHERE status = 'pending'");
-            metrics.total_revenue_bdt = (parseFloat(bkRev.total) || 0) + (parseFloat(tpRev.total) || 0);
-            metrics.pending_revenue_bdt = parseFloat(pendingPay.total) || 0;
+            const [[pendingTp]] = await pool.query("SELECT COALESCE(SUM(grand_total), 0) AS total FROM tour_planner_trips WHERE status IN ('pending','saved')");
+            metrics.total_revenue_bdt = (parseFloat(bkRev.total) || 0) + (parseFloat(tpRev.total) || 0) + (parseFloat(corpRev.total) || 0);
+            metrics.pending_revenue_bdt = (parseFloat(pendingPay.total) || 0) + (parseFloat(pendingTp.total) || 0);
         }
 
         // System & User Metrics (Super Admin only)
@@ -554,8 +564,56 @@ exports.deleteTransitRoute = async (req, res) => {
 };
 
 /**
- * 4. Bulk Excel Importer for Vehicles & Timetable
+ * 4. Bulk Excel Importer & Template Downloader for Live Fleet (writes directly into transit_operators + transit_vehicles)
  */
+exports.downloadExcelTemplate = async (req, res) => {
+    try {
+        const sampleRows = [
+            {
+                Operator: 'Ena Transport',
+                CoachName: 'Ena Hyundai Universe AC',
+                Mode: 'bus',
+                Class: 'Business AC Chair',
+                OriginDistrict: 'Dhaka',
+                OriginTerminal: 'Gabtoli Terminal',
+                DestDistrict: "Cox's Bazar",
+                DestTerminal: 'Kolatoli Counter',
+                DepartureTime: '10:30 PM',
+                ArrivalTime: '06:30 AM',
+                Duration: '8h 00m',
+                FareBDT: 1650,
+                TotalSeats: 36,
+                LinkedDestination: 'coxsbazar'
+            },
+            {
+                Operator: 'Green Line Paribahan',
+                CoachName: 'Green Line Double Decker',
+                Mode: 'bus',
+                Class: 'Sleeper Luxury',
+                OriginDistrict: 'Dhaka',
+                OriginTerminal: 'Arambagh Counter',
+                DestDistrict: 'Chattogram',
+                DestTerminal: 'Dampara Counter',
+                DepartureTime: '09:00 PM',
+                ArrivalTime: '03:00 AM',
+                Duration: '6h 00m',
+                FareBDT: 1500,
+                TotalSeats: 40,
+                LinkedDestination: 'chattogram'
+            }
+        ];
+        const wb = xlsx.utils.book_new();
+        const ws = xlsx.utils.json_to_sheet(sampleRows);
+        xlsx.utils.book_append_sheet(wb, ws, '01_Intercity_Fleet');
+        const buf = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', 'attachment; filename="TravelUp_Fleet_Template.xlsx"');
+        return res.send(buf);
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to generate Excel template', error: err.message });
+    }
+};
+
 exports.importExcelRoutes = async (req, res) => {
     try {
         if (!req.file || !req.file.buffer) {
@@ -564,44 +622,99 @@ exports.importExcelRoutes = async (req, res) => {
 
         const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
         const sheetNames = workbook.SheetNames;
-        
-        // Find Intercity or Routes sheet
-        let targetSheet = workbook.Sheets['01_Intercity_Routes'] || workbook.Sheets[sheetNames[0]];
+        const targetSheet = workbook.Sheets['01_Intercity_Fleet'] || workbook.Sheets['01_Intercity_Routes'] || workbook.Sheets[sheetNames[0]];
         const rows = xlsx.utils.sheet_to_json(targetSheet);
 
         if (!rows || rows.length === 0) {
             return res.status(400).json({ success: false, message: 'The uploaded Excel sheet contains no data rows.' });
         }
 
-        let insertedCount = 0;
-        for (const row of rows) {
-            // Flexible column header mapping
-            const operator = row['অপারেটরের নাম (Operator)'] || row['Operator'] || row['operator_name'] || row['Operator Name'];
-            const originDist = row['শুরুর জেলা (Origin District)'] || row['Origin District'] || row['origin_district'];
-            const originPt = row['নির্দিষ্ট কাউন্টার / স্ট্যান্ড (Origin Point)'] || row['Origin Point'] || originDist;
-            const destDist = row['গন্তব্যের জেলা (Destination District)'] || row['Destination District'] || row['destination_district'];
-            const destPt = row['গন্তব্যের স্পট / স্ট্যান্ড (Destination Point)'] || row['Destination Point'] || destDist;
-            const depTime = row['ছাড়ার সময় (Departure)'] || row['Departure Time'] || row['departure_time'] || '08:00 AM';
-            const arrTime = row['পৌঁছানোর সময় (Arrival)'] || row['Arrival Time'] || row['arrival_time'] || '04:00 PM';
-            const fare = parseFloat(row['ভাড়া (Fare BDT)'] || row['Fare'] || row['base_fare'] || 800);
-            const vType = row['গাড়ির ধরন (Vehicle Type)'] || row['Vehicle Type'] || 'AC Coach';
-            const sClass = row['শ্রেণি (Class)'] || row['Class'] || 'Business';
+        const normalized = [];
+        const errors = [];
+        rows.forEach((row, idx) => {
+            const operator = String(row['অপারেটরের নাম (Operator)'] || row['Operator'] || row['operator_name'] || row['Operator Name'] || '').trim();
+            const originDist = String(row['শুরুর জেলা (Origin District)'] || row['OriginDistrict'] || row['Origin District'] || row['origin_district'] || '').trim();
+            const originPt = String(row['নির্দিষ্ট কাউন্টার / স্ট্যান্ড (Origin Point)'] || row['OriginTerminal'] || row['Origin Point'] || originDist).trim();
+            const destDist = String(row['গন্তব্যের জেলা (Destination District)'] || row['DestDistrict'] || row['Destination District'] || row['destination_district'] || '').trim();
+            const destPt = String(row['গন্তব্যের স্পট / স্ট্যান্ড (Destination Point)'] || row['DestTerminal'] || row['Destination Point'] || destDist).trim();
+            const depTime = String(row['ছাড়ার সময় (Departure)'] || row['DepartureTime'] || row['Departure Time'] || row['departure_time'] || '08:00 AM').trim();
+            const arrTime = String(row['পৌঁছানোর সময় (Arrival)'] || row['ArrivalTime'] || row['Arrival Time'] || row['arrival_time'] || '04:00 PM').trim();
+            const duration = String(row['Duration'] || '8h 00m').trim();
+            const fare = parseFloat(row['ভাড়া (Fare BDT)'] || row['FareBDT'] || row['Fare'] || row['base_fare'] || 800);
+            const rawMode = String(row['Mode'] || row['গাড়ির ধরন (Vehicle Type)'] || row['Vehicle Type'] || 'bus').toLowerCase();
+            const sClass = String(row['Class'] || row['শ্রেণি (Class)'] || 'AC Chair').trim();
+            const coachName = String(row['CoachName'] || row['Coach Name'] || `${operator} ${sClass}`).trim();
+            const totalSeats = Math.max(4, parseInt(row['TotalSeats'] || row['Total Seats'] || 36, 10) || 36);
+            const linkedDest = String(row['LinkedDestination'] || destDist.toLowerCase().replace(/[^a-z0-9]/g, '') || 'all');
 
-            if (operator && originDist && destDist) {
-                await pool.query(`
-                    INSERT INTO transit_routes 
-                    (operator_name, vehicle_type, service_class, origin_district, origin_point, destination_district, 
-                     destination_point, departure_time, arrival_time, base_fare, total_seats, available_seats, tier_tag, is_active)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 36, 36, 'recommended', 1)
-                `, [operator, vType, sClass, originDist, originPt, destDist, destPt, depTime, arrTime, fare]);
-                insertedCount++;
+            let modeType = 'bus';
+            if (rawMode.includes('train') || rawMode.includes('rail')) modeType = 'train';
+            else if (rawMode.includes('flight') || rawMode.includes('air')) modeType = 'flight';
+            else if (rawMode.includes('launch') || rawMode.includes('ship') || rawMode.includes('ferry')) modeType = 'launch';
+            else if (rawMode.includes('jeep') || rawMode.includes('chander')) modeType = 'jeep';
+            else if (rawMode.includes('micro') || rawMode.includes('hiace')) modeType = 'microbus';
+            else if (rawMode.includes('taxi') || rawMode.includes('sedan')) modeType = 'taxi';
+            else if (rawMode.includes('cng')) modeType = 'cng';
+
+            if (!operator || !originDist || !destDist || isNaN(fare)) {
+                errors.push(`Row ${idx + 2}: Missing Operator, Origin, Destination or valid Fare.`);
+                return;
             }
+            normalized.push({
+                operator, coachName, modeType, sClass, originDist, originPt, destDist, destPt,
+                depTime, arrTime, duration, fare, totalSeats, linkedDest
+            });
+        });
+
+        if (req.query.preview === '1') {
+            return res.json({
+                success: true,
+                preview: true,
+                valid_count: normalized.length,
+                error_count: errors.length,
+                errors,
+                rows: normalized.slice(0, 100)
+            });
         }
+
+        let insertedCount = 0;
+        for (const r of normalized) {
+            let [[op]] = await pool.query('SELECT id FROM transit_operators WHERE LOWER(name) = LOWER(?) LIMIT 1', [r.operator]);
+            if (!op) {
+                const [insOp] = await pool.query(
+                    `INSERT INTO transit_operators (name, domain_key, subcategory_slug, verified, status) VALUES (?, 'transit', ?, 1, 'active')`,
+                    [r.operator, r.modeType]
+                );
+                op = { id: insOp.insertId };
+            }
+            const preset = r.totalSeats <= 4 ? 'sedan-4' : r.totalSeats <= 12 ? 'hiace-11' : '2x2-40';
+            await pool.query(
+                `INSERT INTO transit_vehicles
+                 (operator_id, operator_name, coach_name, mode_type, class_type, base_fare, duration,
+                  origin_upazila, dest_upazila, origin_terminal, dest_terminal, dep_time, arr_time,
+                  linked_destination, seat_preset, total_seats, available_seats, is_active, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+                [
+                    op.id, r.operator, r.coachName, r.modeType, r.sClass, r.fare, r.duration,
+                    r.originDist, r.destDist, r.originPt, r.destPt, r.depTime, r.arrTime,
+                    r.linkedDest, preset, r.totalSeats, r.totalSeats, req.user ? req.user.id : null
+                ]
+            );
+            insertedCount++;
+        }
+
+        await logSecurityAudit(pool, {
+            userId: req.user.id, email: req.user.email, role: req.user.role,
+            action: 'EXCEL_FLEET_IMPORT', targetType: 'transit_vehicles', ip: getClientIp(req),
+            metadata: { insertedCount, errorsCount: errors.length }
+        });
 
         return res.json({
             success: true,
-            message: `Successfully imported ${insertedCount} vehicle routes from Excel file!`,
-            imported_count: insertedCount
+            message: `Imported ${insertedCount} fleet vehicles directly into MySQL transit_vehicles!`,
+            imported_count: insertedCount,
+            error_count: errors.length,
+            errors
         });
     } catch (err) {
         console.error('importExcelRoutes error:', err);
@@ -699,22 +812,28 @@ exports.getFinancialTransactions = async (req, res) => {
  */
 exports.getInventoryComponents = async (req, res) => {
     try {
-        const { slot_key, search } = req.query;
-        let query = 'SELECT * FROM tour_planner_inventory WHERE is_active = 1';
+        const { slot_key, domain_key, search, include_inactive } = req.query;
+        let query = 'SELECT * FROM tour_planner_inventory WHERE 1=1';
         const params = [];
 
+        if (include_inactive !== '1') {
+            query += ' AND is_active = 1';
+        }
+        if (domain_key && domain_key !== 'all') {
+            query += ' AND domain_key = ?';
+            params.push(domain_key);
+        }
         if (slot_key && slot_key !== 'all') {
             query += ' AND slot_key = ?';
             params.push(slot_key);
         }
-
         if (search) {
             query += ' AND (name LIKE ? OR sub LIKE ? OR destination_slug LIKE ?)';
             const s = `%${search}%`;
             params.push(s, s, s);
         }
 
-        query += ' ORDER BY id DESC LIMIT 150';
+        query += ' ORDER BY id DESC LIMIT 200';
         const [rows] = await pool.query(query, params);
 
         const items = rows.map(r => {
@@ -734,6 +853,7 @@ exports.getInventoryComponents = async (req, res) => {
                 img: r.img,
                 has_seats: Boolean(r.has_seats),
                 has_rooms: Boolean(r.has_rooms),
+                is_active: Boolean(r.is_active),
                 details: details,
                 created_at: r.created_at
             };
@@ -796,6 +916,51 @@ exports.createInventoryComponent = async (req, res) => {
     }
 };
 
+exports.updateInventoryComponent = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { slot_key, domain_key, destination_slug, name, sub, price, img, has_seats, has_rooms, details, is_active } = req.body || {};
+        const resolvedDomain = domain_key || (slot_key ? inferDomainKey(slot_key) : null);
+        const detailsJson = details !== undefined ? (typeof details === 'string' ? details : JSON.stringify(details)) : null;
+
+        await pool.query(
+            `UPDATE tour_planner_inventory SET
+                slot_key = COALESCE(?, slot_key),
+                domain_key = COALESCE(?, domain_key),
+                destination_slug = COALESCE(?, destination_slug),
+                name = COALESCE(?, name),
+                sub = COALESCE(?, sub),
+                price = COALESCE(?, price),
+                img = COALESCE(?, img),
+                has_seats = COALESCE(?, has_seats),
+                has_rooms = COALESCE(?, has_rooms),
+                details_json = COALESCE(?, details_json),
+                is_active = COALESCE(?, is_active)
+             WHERE id = ?`,
+            [
+                slot_key || null, resolvedDomain, destination_slug || null, name || null, sub !== undefined ? sub : null,
+                price !== undefined ? (parseFloat(price) || 0) : null, img || null,
+                has_seats !== undefined ? (has_seats ? 1 : 0) : null,
+                has_rooms !== undefined ? (has_rooms ? 1 : 0) : null,
+                detailsJson, is_active !== undefined ? (is_active ? 1 : 0) : null, id
+            ]
+        );
+        return res.json({ success: true, message: 'Inventory component updated.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to update component', error: err.message });
+    }
+};
+
+exports.toggleInventoryComponent = async (req, res) => {
+    try {
+        const { id } = req.params;
+        await pool.query('UPDATE tour_planner_inventory SET is_active = 1 - is_active WHERE id = ?', [id]);
+        return res.json({ success: true, message: 'Inventory visibility toggled.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to toggle component', error: err.message });
+    }
+};
+
 exports.deleteInventoryComponent = async (req, res) => {
     try {
         const { id } = req.params;
@@ -833,17 +998,23 @@ exports.createAdminPackage = async (req, res) => {
             price_bdt = 10000,
             price_usd = 100,
             included_services = 'AC Bus Transport, Luxury Hotel Stay, Breakfast, Sightseeing Guide',
-            discount_percent = 0
+            discount_percent = 0,
+            category = 'Beach & Adventure',
+            image_url = null,
+            operator_name = 'TravelUp Curated',
+            itinerary_json = null
         } = req.body;
 
         if (!title_en) {
             return res.status(400).json({ success: false, message: 'Package title is required.' });
         }
 
+        const itJson = itinerary_json ? (typeof itinerary_json === 'string' ? itinerary_json : JSON.stringify(itinerary_json)) : null;
+
         const [result] = await pool.query(`
             INSERT INTO packages 
-            (destination_id, title_en, title_bn, duration_days, price_bdt, price_usd, included_services, discount_percent, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+            (destination_id, title_en, title_bn, duration_days, price_bdt, price_usd, included_services, discount_percent, category, image_url, operator_name, itinerary_json, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `, [
             destination_id,
             title_en,
@@ -852,7 +1023,11 @@ exports.createAdminPackage = async (req, res) => {
             parseFloat(price_bdt) || 0,
             parseFloat(price_usd) || 0,
             included_services,
-            parseFloat(discount_percent) || 0
+            parseFloat(discount_percent) || 0,
+            category,
+            image_url,
+            operator_name,
+            itJson
         ]);
 
         return res.status(201).json({
@@ -863,6 +1038,54 @@ exports.createAdminPackage = async (req, res) => {
     } catch (err) {
         console.error('createAdminPackage error:', err);
         return res.status(500).json({ success: false, message: 'Failed to create tour package', error: err.message });
+    }
+};
+
+exports.updateAdminPackage = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const b = req.body || {};
+        const itJson = b.itinerary_json !== undefined ? (typeof b.itinerary_json === 'string' ? b.itinerary_json : JSON.stringify(b.itinerary_json)) : null;
+
+        await pool.query(
+            `UPDATE packages SET
+                destination_id = COALESCE(?, destination_id),
+                title_en = COALESCE(?, title_en),
+                title_bn = COALESCE(?, title_bn),
+                duration_days = COALESCE(?, duration_days),
+                price_bdt = COALESCE(?, price_bdt),
+                price_usd = COALESCE(?, price_usd),
+                included_services = COALESCE(?, included_services),
+                discount_percent = COALESCE(?, discount_percent),
+                category = COALESCE(?, category),
+                image_url = COALESCE(?, image_url),
+                operator_name = COALESCE(?, operator_name),
+                itinerary_json = COALESCE(?, itinerary_json),
+                is_active = COALESCE(?, is_active)
+             WHERE id = ?`,
+            [
+                b.destination_id || null, b.title_en || null, b.title_bn || null,
+                b.duration_days !== undefined ? parseInt(b.duration_days, 10) : null,
+                b.price_bdt !== undefined ? parseFloat(b.price_bdt) : null,
+                b.price_usd !== undefined ? parseFloat(b.price_usd) : null,
+                b.included_services !== undefined ? b.included_services : null,
+                b.discount_percent !== undefined ? parseInt(b.discount_percent, 10) : null,
+                b.category || null, b.image_url || null, b.operator_name || null, itJson,
+                b.is_active !== undefined ? (b.is_active ? 1 : 0) : null, id
+            ]
+        );
+        return res.json({ success: true, message: 'Tour package updated.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to update package', error: err.message });
+    }
+};
+
+exports.toggleAdminPackage = async (req, res) => {
+    try {
+        await pool.query('UPDATE packages SET is_active = 1 - is_active WHERE id = ?', [req.params.id]);
+        return res.json({ success: true, message: 'Package status toggled.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to toggle package', error: err.message });
     }
 };
 
