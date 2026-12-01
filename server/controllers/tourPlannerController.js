@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { pool } = require('../config/db');
 const pricingService = require('../services/pricingService');
+const { expandSlugAliases } = require('../utils/slugs');
 
 /**
  * Get Tour Planner Inventory from MySQL Database
@@ -14,8 +15,10 @@ exports.getInventory = async (req, res) => {
         const params = [];
 
         if (destination && destination !== 'all') {
-            query += ' AND (destination_slug = ? OR destination_slug = "all")';
-            params.push(destination);
+            const aliases = expandSlugAliases(destination);
+            const placeholders = aliases.map(() => '?').join(', ');
+            query += ` AND (LOWER(destination_slug) IN (${placeholders}) OR destination_slug = "all")`;
+            params.push(...aliases);
         }
 
         if (slot_key) {

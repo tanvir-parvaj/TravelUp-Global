@@ -5159,8 +5159,7 @@
                     <i class="material-icons" style="font-size: 26px;">place</i>
                 </div>
                 <div>
-                    <h1 class="hero-dream-title">Create Your Dream Trip</h1>
-                    <p class="hero-dream-sub">Plan, customize and book your perfect journey with TravelUp Global.</p>
+                    <h1 class="hero-dream-title">Tour Planner</h1>
                 </div>
             </div>
             <div class="hero-dream-right">
@@ -5173,9 +5172,9 @@
 
         <!-- Search Filter Strip (6 Fields, Exact Mockup Match) -->
         <div class="search-strip-mockup" id="search-strip">
-            <!-- Field 1: From (Origin) -->
-            <div class="search-field-pill" id="field-origin" onclick="openLocationPicker('origin')" title="Click to browse 495 Upazilas across Bangladesh">
-                <span class="search-field-label">From (Origin)</span>
+            <!-- Field 1: From -->
+            <div class="search-field-pill" id="field-origin" onclick="openLocationPicker('origin')">
+                <span class="search-field-label">From</span>
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <i class="material-icons search-val-icon">place</i>
@@ -5187,9 +5186,9 @@
                 <input type="hidden" id="origin-upazila-id" value="BD-DIV-06-DIST-08-UPZ-001">
             </div>
 
-            <!-- Field 2: To (Destination) -->
-            <div class="search-field-pill" id="field-destination" onclick="openLocationPicker('destination')" title="Click to browse 375+ Tourist Destinations across Bangladesh">
-                <span class="search-field-label">To (Destination)</span>
+            <!-- Field 2: To -->
+            <div class="search-field-pill" id="field-destination" onclick="openLocationPicker('destination')">
+                <span class="search-field-label">To</span>
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <i class="material-icons search-val-icon">place</i>
@@ -5199,11 +5198,15 @@
                 </div>
                 <select id="destination-select" style="display: none;" onchange="onDestinationChanged()">
                     <option value="coxsbazar" selected>Cox's Bazar Sea Beach, Coxsbazar</option>
+                    <option value="saintmartin">Saint Martin's Island</option>
                     <option value="sajek">Sajek Valley, Khagrachhari</option>
+                    <option value="sylhet">Sylhet</option>
                     <option value="sreemangal">Sreemangal, Moulvibazar</option>
+                    <option value="bandarban">Bandarban</option>
+                    <option value="sundarbans">Sundarbans</option>
                     <option value="tetulia">Tetulia, Panchagarh</option>
                     <option value="jaflong">Jaflong, Sylhet</option>
-                    <option value="saintmartin">Saint Martin's Island</option>
+                    <option value="kuakata">Kuakata</option>
                 </select>
                 <input type="hidden" id="destination-place-id" value="BD-PLACE-0025">
                 <input type="hidden" id="destination-place-name" value="Cox's Bazar Sea Beach">
@@ -5211,9 +5214,9 @@
                 <input type="hidden" id="destination-upazila-name" value="Cox's Bazar Sea Beach, Coxsbazar">
             </div>
 
-            <!-- Field 3: Departure Date -->
-            <div class="search-field-pill" id="field-dept-date" onclick="triggerNativeDatePicker('dept-date')" title="Select Departure Date">
-                <span class="search-field-label">Departure Date</span>
+            <!-- Field 3: Departure -->
+            <div class="search-field-pill" id="field-dept-date" onclick="triggerNativeDatePicker('dept-date')">
+                <span class="search-field-label">Departure</span>
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <i class="material-icons search-val-icon">calendar_today</i>
@@ -5224,9 +5227,9 @@
                 <input type="date" id="dept-date" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;" onchange="onDateInputChanged('dept-date')">
             </div>
 
-            <!-- Field 4: Return Date -->
-            <div class="search-field-pill" id="field-return-date" onclick="triggerNativeDatePicker('return-date')" title="Select Return Date">
-                <span class="search-field-label">Return Date</span>
+            <!-- Field 4: Return -->
+            <div class="search-field-pill" id="field-return-date" onclick="triggerNativeDatePicker('return-date')">
+                <span class="search-field-label">Return</span>
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <i class="material-icons search-val-icon">calendar_today</i>
@@ -5237,9 +5240,9 @@
                 <input type="date" id="return-date" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;" onchange="onDateInputChanged('return-date')">
             </div>
 
-            <!-- Field 5: Travelers & Ages -->
-            <div class="search-field-pill" id="field-travelers" onclick="toggleTravelerPopover(event)" style="position: relative;" title="Adjust travelers composition">
-                <span class="search-field-label">Travelers & Ages</span>
+            <!-- Field 5: Guests -->
+            <div class="search-field-pill" id="field-travelers" onclick="toggleTravelerPopover(event)" style="position: relative;">
+                <span class="search-field-label">Guests</span>
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <i class="material-icons search-val-icon">people</i>
@@ -5294,9 +5297,9 @@
                 </div>
             </div>
 
-            <!-- Field 6: Target Budget (BDT) -->
-            <div class="search-field-pill" id="field-budget" onclick="toggleBudgetPopover(event)" style="position: relative;" title="Click to set or type Target Budget">
-                <span class="search-field-label">Target Budget (BDT)</span>
+            <!-- Field 6: Budget -->
+            <div class="search-field-pill" id="field-budget" onclick="toggleBudgetPopover(event)" style="position: relative;">
+                <span class="search-field-label">Budget</span>
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <span class="search-val-icon" style="font-weight: 800; font-size: 16px; color: #0284c7;">৳</span>
@@ -5308,18 +5311,13 @@
 
                 <!-- Target Budget Popover -->
                 <div id="budget-popover" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; box-shadow: 0 15px 35px rgba(15,23,42,0.2); padding: 1.15rem; width: 310px; z-index: 1000;" onclick="event.stopPropagation();">
-                    <div style="font-size: 0.85rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Target Budget (BDT)</span>
-                        <span style="font-size: 0.7rem; color: #0284c7; font-weight: 700;">Expense Tracker</span>
-                    </div>
                     <div style="margin-bottom: 0.85rem;">
-                        <label style="font-size: 0.75rem; font-weight: 700; color: #64748b; display: block; margin-bottom: 4px;">Enter Custom Amount (BDT)</label>
+                        <label style="font-size: 0.75rem; font-weight: 700; color: #64748b; display: block; margin-bottom: 4px;">Amount</label>
                         <div style="position: relative; display: flex; align-items: center;">
                             <span style="position: absolute; left: 10px; font-weight: 800; color: #0284c7;">৳</span>
-                            <input type="number" id="budget-custom-input" min="5000" step="1000" placeholder="e.g. 80000" value="100000" style="width: 100%; height: 38px; padding-left: 28px; padding-right: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; font-weight: 700;" onkeydown="if(event.key==='Enter') applyBudgetPopover();">
+                            <input type="number" id="budget-custom-input" min="5000" step="1000" value="100000" style="width: 100%; height: 38px; padding-left: 28px; padding-right: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; font-weight: 700;" onkeydown="if(event.key==='Enter') applyBudgetPopover();">
                         </div>
                     </div>
-                    <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; margin-bottom: 6px;">Quick Presets:</div>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 0.85rem;">
                         <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(30000)">৳ 30,000</button>
                         <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(50000)">৳ 50,000</button>
@@ -5367,7 +5365,7 @@
             </div>
             <div class="cat-search-box">
                 <i class="material-icons" style="color: #94a3b8; font-size: 18px;">search</i>
-                <input type="text" id="live-service-search" placeholder="Search 25 services by name..." oninput="handleLiveServiceSearch(this.value)">
+                <input type="text" id="live-service-search" oninput="handleLiveServiceSearch(this.value)" aria-label="Search">
             </div>
         </div>
 
@@ -5387,12 +5385,11 @@
                             <div>
                                 <div class="cat-title-text" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
                                     <span>Transit</span>
-                                    <button type="button" class="btn-rec-popup-trigger" onclick="event.stopPropagation(); openSmartRouteModal();" title="View recommended connecting routes for this journey">
+                                    <button type="button" class="btn-rec-popup-trigger" onclick="event.stopPropagation(); openSmartRouteModal();">
                                         <i class="material-icons" style="font-size: 16px; color: #0284c7;">auto_awesome</i>
                                         <span>Recommended Routes</span>
                                     </button>
                                 </div>
-                                <div class="cat-sub-text">Choose your preferred mode of transport for your journey.</div>
                             </div>
                         </div>
                         <div class="cat-header-right">
@@ -5459,7 +5456,6 @@
                             </div>
                             <div>
                                 <div class="cat-title-text">Accommodation</div>
-                                <div class="cat-sub-text">Find and book the best hotels and stays.</div>
                             </div>
                         </div>
                         <div class="cat-header-right">
@@ -5519,7 +5515,6 @@
                             </div>
                             <div>
                                 <div class="cat-title-text">Dining</div>
-                                <div class="cat-sub-text">Explore top restaurants and local cuisine.</div>
                             </div>
                         </div>
                         <div class="cat-header-right">
@@ -5569,7 +5564,6 @@
                             </div>
                             <div>
                                 <div class="cat-title-text">Recreation</div>
-                                <div class="cat-sub-text">Discover exciting activities and attractions.</div>
                             </div>
                         </div>
                         <div class="cat-header-right">
@@ -5614,7 +5608,6 @@
                             </div>
                             <div>
                                 <div class="cat-title-text">Guides & Addons</div>
-                                <div class="cat-sub-text">Add expert guides, tours and special services.</div>
                             </div>
                         </div>
                         <div class="cat-header-right">
@@ -5722,24 +5715,13 @@
                     </div>
                 </div>
 
-                <!-- 2. Real-World Algorithmic Scenarios Card (Mockup Green Badge) -->
-                <div class="card-green-scenarios" onclick="openPreferencesModal()" title="View and tweak algorithmic preferences">
-                    <div class="scen-check-circle">✓</div>
-                    <div class="scen-info-content">
-                        <div class="scen-info-title">Real-World Algorithmic Scenarios</div>
-                        <div class="scen-info-sub">Get optimized travel plans based on your preferences, budget and travel style.</div>
-                    </div>
-                    <i class="material-icons scen-chevron-right">chevron_right</i>
-                </div>
-
-                <!-- 3. Secure & Reliable Card (Mockup Blue Badge) -->
-                <div class="card-blue-security" onclick="alert('All bookings and payments are secured with end-to-end 256-bit encryption and verified suppliers.')">
+                <!-- 2. Preferences Card -->
+                <div class="card-blue-security" onclick="openPreferencesModal()">
                     <div class="sec-shield-badge">
-                        <i class="material-icons" style="font-size: 18px;">security</i>
+                        <i class="material-icons" style="font-size: 18px;">tune</i>
                     </div>
                     <div class="sec-info-content">
-                        <div class="sec-info-title">Secure & Reliable</div>
-                        <div class="sec-info-sub">Your data is safe with us.</div>
+                        <div class="sec-info-title">Preferences</div>
                     </div>
                     <i class="material-icons scen-chevron-right">chevron_right</i>
                 </div>
@@ -5810,7 +5792,7 @@
                     </div>
 
                     <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.8rem; color: #166534; margin: 1rem 0;">
-                        <strong>📞 Scenario 3 Counter Telematics:</strong> Station Master: +880 1712-345678 | Supervisor: +880 1819-876543 (Rows A & B reserved for Female safety priority ♀).
+                        <strong>Female Priority:</strong> Rows A &amp; B reserved.
                     </div>
 
                     <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--st-border); flex-wrap: wrap; gap: 0.75rem;">
@@ -5955,11 +5937,8 @@
                     <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 0.65rem 1rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.825rem; color: #166534; flex-wrap: wrap; gap: 0.5rem;">
                         <div>
                             <i class="material-icons" style="font-size: 16px; vertical-align: middle; margin-right: 4px;">king_bed</i>
-                            Choose preferred room category & floor for your <strong id="hotel-travelers-target-count">4</strong> traveler(s).
+                            Select room for <strong id="hotel-travelers-target-count">4</strong> guest(s).
                         </div>
-                        <span class="scen-tag" style="background: #dcfce7; color: #166534; border: 1px solid #86efac; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.75rem;">
-                            Scenario 5: Multi-Bed Cost Decomposition
-                        </span>
                     </div>
 
                     <!-- Room Categories List -->
@@ -6043,14 +6022,8 @@
                 </div>
                 <button class="modal-close-btn" style="color: #94a3b8;" onclick="closeCheckoutModal()">&times;</button>
             </div>
-            <div class="modal-body" style="padding: 1.5rem;">
+                    <div class="modal-body" style="padding: 1.5rem;">
                 <div id="checkout-form-view">
-                    <!-- Demonstration Mode Notice -->
-                    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #0284c7; border-radius: 6px; padding: 0.65rem 0.85rem; margin-bottom: 1rem; font-size: 0.775rem; color: #1e40af; display: flex; align-items: flex-start; gap: 8px;">
-                        <i class="material-icons" style="font-size: 18px; color: #0284c7; flex-shrink: 0; margin-top: 1px;">info</i>
-                        <span><strong>DEMONSTRATION PLANNING MODE:</strong> Booking and checkout are simulated for travel planning. Submitting will record your confirmed itinerary into the live MySQL database (<code style="background: rgba(0,0,0,0.06); padding: 1px 4px; border-radius: 3px;">tour_planner_trips</code>). No live bank card charges or verified payments are executed.</span>
-                    </div>
-
                     <!-- Itinerary Mini Summary -->
                     <div style="background: #f8fafc; border: 1px solid var(--st-border); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 4px;">
@@ -6067,35 +6040,33 @@
                         </div>
                     </div>
 
-                    <!-- Primary Traveler Form (Problem 34) -->
                     <h4 style="font-size: 0.85rem; font-weight: 800; color: #0f172a; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 6px;">
-                        <i class="material-icons" style="font-size: 18px; color: var(--st-primary);">badge</i> Lead Traveler Details (Staged Intake)
+                        <i class="material-icons" style="font-size: 18px; color: var(--st-primary);">badge</i> Traveler
                     </h4>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                         <div>
-                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Full Name *</label>
-                            <input type="text" id="cust-name" placeholder="e.g. Tanvir Parvaj" required style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
+                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Name</label>
+                            <input type="text" id="cust-name" required style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
                         </div>
                         <div>
-                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Phone Number *</label>
-                            <input type="tel" id="cust-phone" placeholder="e.g. 01712-345678" required style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
+                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Phone</label>
+                            <input type="tel" id="cust-phone" required style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                         <div>
-                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Email (For Route Slip Voucher) *</label>
-                            <input type="email" id="cust-email" placeholder="e.g. user@example.com" required style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
+                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Email</label>
+                            <input type="email" id="cust-email" required style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
                         </div>
                         <div>
-                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Emergency Contact Phone</label>
-                            <input type="tel" id="cust-emergency" placeholder="e.g. 01819-887766" style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
+                            <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Emergency</label>
+                            <input type="tel" id="cust-emergency" style="width: 100%; height: 38px; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem;">
                         </div>
                     </div>
 
-                    <!-- Dietary & Special Notes (Problem 16) -->
                     <div style="margin-bottom: 1rem;">
-                        <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Dietary & Special Requirements (Problem 16)</label>
-                        <textarea id="cust-notes" placeholder="e.g. Vegetarian only, shellfish/crab allergy, elderly traveler needs ground floor room..." rows="2" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.825rem; font-family: inherit; resize: vertical;"></textarea>
+                        <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Notes</label>
+                        <textarea id="cust-notes" rows="2" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.825rem; font-family: inherit; resize: vertical;"></textarea>
                     </div>
 
                     <!-- Payment Gateway Selector -->
@@ -6279,63 +6250,56 @@
                     </div>
                 </div>
 
-                <!-- Mobility & Accessibility -->
                 <div style="margin-bottom: 1.25rem;">
                     <label style="font-size: 0.8rem; font-weight: 800; color: #0f172a; text-transform: uppercase; display: block; margin-bottom: 0.5rem;">
-                        Mobility & Accessibility (Scenario 5, 10)
+                        Accessibility
                     </label>
                     <select id="pref-mobility-select" style="width: 100%; height: 40px; padding: 0.5rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
-                        <option value="standard" selected>Standard (Can walk normally / climb stairs)</option>
-                        <option value="ground_floor">Ground Floor / Lift Access Only (Elderly Traveler)</option>
-                        <option value="wheelchair">Wheelchair Accessible Required (Ramps & Van)</option>
+                        <option value="standard" selected>Standard</option>
+                        <option value="ground_floor">Ground Floor / Lift</option>
+                        <option value="wheelchair">Wheelchair</option>
                     </select>
                 </div>
 
-                <!-- Dietary & Meal Constraints -->
                 <div style="margin-bottom: 1.25rem;">
                     <label style="font-size: 0.8rem; font-weight: 800; color: #0f172a; text-transform: uppercase; display: block; margin-bottom: 0.5rem;">
-                        Dietary Preferences (Scenario 16)
+                        Diet
                     </label>
                     <select id="pref-dietary-select" style="width: 100%; height: 40px; padding: 0.5rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
-                        <option value="halal" selected>Halal-Certified Standard (Chicken, Beef, Fish)</option>
-                        <option value="vegetarian">Pure Vegetarian / Jain / Vegan</option>
-                        <option value="seafood_allergy">No Shellfish / Crab Allergy Safe</option>
-                        <option value="diabetic">Low Sugar / Diabetic Friendly</option>
+                        <option value="halal" selected>Halal</option>
+                        <option value="vegetarian">Vegetarian</option>
+                        <option value="seafood_allergy">No Seafood</option>
+                        <option value="diabetic">Low Sugar</option>
                     </select>
                 </div>
 
-                <!-- Luggage & Logistics -->
                 <div style="margin-bottom: 1.5rem;">
                     <label style="font-size: 0.8rem; font-weight: 800; color: #0f172a; text-transform: uppercase; display: block; margin-bottom: 0.5rem;">
-                        Luggage Count & Cargo Needs
+                        Luggage
                     </label>
                     <select id="pref-luggage-select" style="width: 100%; height: 40px; padding: 0.5rem; border: 1px solid var(--st-border); border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
-                        <option value="standard" selected>Standard (1 Cabin + 1 Check-in per traveler, max 20kg)</option>
-                        <option value="cargo_truck">Heavy Equipment / Bulk Cargo (Requires Dedicated Cargo Truck)</option>
+                        <option value="standard" selected>Standard Cabin + Check-in</option>
+                        <option value="cargo_truck">Heavy Cargo Truck</option>
                     </select>
                 </div>
 
                 <button type="button" class="btn-checkout" onclick="saveTouristPreferences()" style="width: 100%; padding: 0.75rem; font-size: 0.9rem; font-weight: 800;">
-                    Save Preferences & Re-verify Schedule
+                    Apply
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Split-Bill Modal (Demonstration Simulation) -->
     <div class="modal-overlay" id="split-bill-modal" style="display: none;">
         <div class="modal-box" style="max-width: 680px;">
             <div class="modal-header" style="background: #0f172a; color: white;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <i class="material-icons" style="color: #38bdf8;">groups</i>
-                    <h3 style="color: white; margin: 0; font-size: 1.15rem;">Group Expense Splitting (Scenario 12 - Demo)</h3>
+                    <h3 style="color: white; margin: 0; font-size: 1.15rem;">Split Bill</h3>
                 </div>
                 <button class="modal-close-btn" style="color: #94a3b8;" onclick="closeSplitBillModal()">&times;</button>
             </div>
             <div class="modal-body" style="padding: 1.5rem;">
-                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #0284c7; border-radius: 6px; padding: 0.65rem 0.85rem; margin-bottom: 1.25rem; font-size: 0.775rem; color: #1e40af;">
-                    <strong>ℹ️ DEMONSTRATION MODE:</strong> Split-bill calculations are simulated. You can allocate equal shares or customize individual traveler amounts and copy a shareable link.
-                </div>
 
                 <div style="background: #f8fafc; border: 1px solid var(--st-border); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
                     <div>
@@ -6561,7 +6525,6 @@
                     <div class="loc-head-search-pill">
                         <i class="material-icons loc-search-icon">search</i>
                         <input type="text" id="loc-header-search-input" class="loc-head-search-input" 
-                               placeholder="Search any Upazila, District, or Division (e.g. Savar, Cox's Bazar, Tetulia...)"
                                autocomplete="off" oninput="onLocationHeaderSearch(this.value)">
                         <button type="button" id="loc-header-search-clear" class="loc-head-search-clear" 
                                 onclick="clearLocationSearch()" style="display: none;" title="Clear search">
@@ -9114,7 +9077,7 @@
         }
 
         function openSeatPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -9191,7 +9154,7 @@
         let flightSelectedSeats = ['1A', '1B', '2A', '2B'];
 
         function openFlightSeatPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -9335,7 +9298,7 @@
         let selectedBogie = 'Coach A (AC Chair)';
 
         function openTrainSeatPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -9513,7 +9476,7 @@
         let pendingSelectedRoom = null;
 
         function openRoomPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -9679,7 +9642,7 @@
         let pendingSelectedAddons = [];
 
         function openMenuPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -9837,7 +9800,7 @@
 
         // Details & Roadmap Timeline Popup
         function showItemDetails(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -11088,7 +11051,7 @@
         }
 
         function selectComponent(slotName, itemId, customData = {}) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             const itemToStore = { ...item };
@@ -13241,7 +13204,7 @@
 
         // Select Time Slot in modal or row
         function selectItemTimeSlot(slotName, itemId, timeVal, pillEl) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (item) {
                 item.selectedTimeSlot = timeVal;
             }
@@ -13552,15 +13515,15 @@
                 else if (subType === 'coach') slotKeys = ['coach'];
                 else if (subType === 'train') slotKeys = ['train'];
                 else if (subType === 'flight') slotKeys = ['flight'];
-                else if (subType === 'micro') slotKeys = ['microbus'];
-                else if (subType === 'taxi') slotKeys = ['cng', 'truck'];
-                else slotKeys = ['bus', 'coach', 'train', 'flight', 'microbus', 'cng'];
+                else if (subType === 'micro') slotKeys = ['microbus', 'shuttle'];
+                else if (subType === 'taxi') slotKeys = ['taxi', 'cng', 'jeep', 'launch'];
+                else slotKeys = ['bus', 'coach', 'train', 'flight', 'launch', 'jeep', 'microbus', 'taxi', 'cng'];
             } else if (catId === 'accommodation') {
                 if (subType === 'hotels') slotKeys = ['hotel'];
                 else if (subType === 'resorts') slotKeys = ['resort'];
-                else if (subType === 'guesthouses') slotKeys = ['cottage'];
-                else if (subType === 'homestays') slotKeys = ['villa'];
-                else slotKeys = ['hotel', 'resort', 'cottage', 'villa'];
+                else if (subType === 'guesthouses') slotKeys = ['cottage', 'freshup'];
+                else if (subType === 'homestays') slotKeys = ['villa', 'freshup'];
+                else slotKeys = ['hotel', 'resort', 'cottage', 'villa', 'freshup'];
             } else if (catId === 'dining') {
                 if (subType === 'breakfast') slotKeys = ['breakfast'];
                 else if (subType === 'lunch') slotKeys = ['lunch'];
@@ -13570,13 +13533,13 @@
             } else if (catId === 'recreation') {
                 if (subType === 'watersports') slotKeys = ['parasailing', 'speedboat', 'jetski'];
                 else if (subType === 'diving') slotKeys = ['scuba'];
-                else if (subType === 'sightseeing') slotKeys = ['lounge'];
-                else slotKeys = ['parasailing', 'speedboat', 'jetski', 'scuba', 'lounge'];
+                else if (subType === 'sightseeing') slotKeys = ['lounge', 'trekking', 'attraction'];
+                else slotKeys = ['parasailing', 'speedboat', 'jetski', 'scuba', 'trekking', 'lounge', 'attraction'];
             } else if (catId === 'addons') {
                 if (subType === 'guides') slotKeys = ['guide'];
-                else if (subType === 'permits') slotKeys = ['permit'];
+                else if (subType === 'permits') slotKeys = ['permit', 'attraction'];
                 else if (subType === 'special') slotKeys = ['honeymoon'];
-                else slotKeys = ['guide', 'permit', 'honeymoon'];
+                else slotKeys = ['guide', 'permit', 'honeymoon', 'attraction'];
             }
 
             // Gather items
@@ -13606,7 +13569,7 @@
 
             const rowsHtml = items.map(item => {
                 const sk = item.slotKey;
-                const isSelected = Boolean(mockupSelections[catId] && mockupSelections[catId].id === item.id && mockupSelections[catId].slotName === sk);
+                const isSelected = Boolean(mockupSelections[catId] && String(mockupSelections[catId].id) === String(item.id) && mockupSelections[catId].slotName === sk);
 
                 // Clean Subtitle (Vehicle/Service/Room/Cuisine class only, no star symbols, feature bullets or scenario tags)
                 let rawSub = item.sub || item.details?.type || '';

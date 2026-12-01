@@ -23,14 +23,29 @@
         support_agent: ['dashboard', 'bookings']
     };
 
+    const SUBPAGE_MAP = {
+        'travel-first-mile': { module: 'travel-planner', subPage: 'first-mile', title: 'First-Mile', hash: 'travel-planner/first-mile' },
+        'travel-intercity': { module: 'travel-planner', subPage: 'intercity', title: 'Intercity', hash: 'travel-planner/intercity' },
+        'travel-shuttle': { module: 'travel-planner', subPage: 'shuttle', title: 'Shuttle', hash: 'travel-planner/shuttle' },
+        'travel-last-mile': { module: 'travel-planner', subPage: 'last-mile', title: 'Last-Mile', hash: 'travel-planner/last-mile' },
+        'travel-cargo': { module: 'travel-planner', subPage: 'cargo', title: 'Cargo', hash: 'travel-planner/cargo' },
+        'travel-operators': { module: 'travel-planner', subPage: 'operators', title: 'Operators & Sync', hash: 'travel-planner/operators' },
+        'tour-destinations': { module: 'tour-planner', subPage: 'destinations', title: 'Destinations', hash: 'tour-planner/destinations' },
+        'tour-accommodation': { module: 'tour-planner', subPage: 'accommodation', title: 'Stays & Fresh-up', hash: 'tour-planner/accommodation' },
+        'tour-dining': { module: 'tour-planner', subPage: 'dining', title: 'Food & Dining', hash: 'tour-planner/dining' },
+        'tour-activities': { module: 'tour-planner', subPage: 'activities', title: 'Activities', hash: 'tour-planner/activities' },
+        'tour-attractions': { module: 'tour-planner', subPage: 'attractions', title: 'Attractions', hash: 'tour-planner/attractions' },
+        'tour-guide_support': { module: 'tour-planner', subPage: 'guide_support', title: 'Guides & Add-ons', hash: 'tour-planner/guide_support' }
+    };
+
     const VIEW_TITLES = {
-        dashboard: 'Executive Overview',
-        'travel-planner': 'Travel Planner (Transit Engine)',
-        'tour-planner': 'Tour Planner (Experience Catalog)',
-        packages: 'Packages & Coupons Studio',
-        bookings: 'Bookings & Operations Center',
-        finance: 'Payments & Finance Ledger',
-        staff: 'Members, Partners & Security'
+        dashboard: 'Dashboard',
+        'travel-planner': 'Travel Planner',
+        'tour-planner': 'Tour Planner',
+        packages: 'Packages & Coupons',
+        bookings: 'Bookings & Ops',
+        finance: 'Finance',
+        staff: 'Security'
     };
 
     const AdminApp = {
@@ -112,27 +127,56 @@
             this.modules[viewId] = mod;
         },
 
+        resolveRoute(rawHash) {
+            const clean = String(rawHash || '').replace(/^#/, '').trim();
+            if (!clean) return { navId: 'dashboard', moduleId: 'dashboard', subPage: null };
+            if (SUBPAGE_MAP[clean]) {
+                const m = SUBPAGE_MAP[clean];
+                return { navId: clean, moduleId: m.module, subPage: m.subPage };
+            }
+            if (clean.includes('/')) {
+                const [mod, sub] = clean.split('/');
+                const found = Object.entries(SUBPAGE_MAP).find(([, v]) => v.module === mod && v.subPage === sub);
+                if (found) return { navId: found[0], moduleId: mod, subPage: sub };
+                return { navId: mod, moduleId: mod, subPage: sub };
+            }
+            if (clean === 'travel-planner') return { navId: 'travel-intercity', moduleId: 'travel-planner', subPage: 'intercity' };
+            if (clean === 'tour-planner') return { navId: 'tour-accommodation', moduleId: 'tour-planner', subPage: 'accommodation' };
+            return { navId: clean, moduleId: clean, subPage: null };
+        },
+
         canAccess(viewId) {
+            const resolved = this.resolveRoute(viewId);
             const allowed = ROLE_NAV_ACCESS[this.role] || ROLE_NAV_ACCESS.support_agent;
-            return allowed.includes(viewId);
+            return allowed.includes(resolved.moduleId);
         },
 
         navigate(viewId, opts = {}) {
-            if (!this.canAccess(viewId)) {
+            let resolved = this.resolveRoute(viewId);
+            if (!this.canAccess(resolved.moduleId)) {
                 PortalShell.toast('Access restricted for your assigned role.', 'warn');
-                viewId = 'dashboard';
+                resolved = { navId: 'dashboard', moduleId: 'dashboard', subPage: null };
             }
-            this.activeView = viewId;
-            const title = VIEW_TITLES[viewId] || viewId;
-            PortalShell.setActiveNav(viewId, title);
-            if (window.location.hash !== `#${viewId}`) {
-                history.replaceState(null, '', `#${viewId}`);
+            if (opts.subPage) {
+                resolved.subPage = opts.subPage;
+                const found = Object.entries(SUBPAGE_MAP).find(([, v]) => v.module === resolved.moduleId && v.subPage === opts.subPage);
+                if (found) resolved.navId = found[0];
             }
 
-            const container = document.getElementById(`view-${viewId}`);
-            const mod = this.modules[viewId];
+            this.activeView = resolved.navId;
+            const meta = SUBPAGE_MAP[resolved.navId];
+            const title = (meta && meta.title) || VIEW_TITLES[resolved.moduleId] || resolved.moduleId;
+            const targetHash = '#' + ((meta && meta.hash) || resolved.moduleId);
+
+            PortalShell.setActiveNav(resolved.navId, title, `view-${resolved.moduleId}`);
+            if (window.location.hash !== targetHash) {
+                history.replaceState(null, '', targetHash);
+            }
+
+            const container = document.getElementById(`view-${resolved.moduleId}`);
+            const mod = this.modules[resolved.moduleId];
             if (container && mod && typeof mod.render === 'function') {
-                mod.render(container, opts);
+                mod.render(container, { ...opts, subPage: resolved.subPage });
             }
         },
 
@@ -283,26 +327,47 @@
             const allowed = ROLE_NAV_ACCESS[this.role] || ROLE_NAV_ACCESS.support_agent;
             const sidebarGroups = [
                 {
-                    title: 'Core Operations',
+                    title: 'Core',
                     items: [
-                        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-                        { id: 'travel-planner', label: 'Travel Planner', icon: 'directions_bus' },
-                        { id: 'tour-planner', label: 'Tour Planner', icon: 'explore' },
-                        { id: 'packages', label: 'Packages & Coupons', icon: 'card_travel' }
-                    ].filter(i => allowed.includes(i.id))
+                        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }
+                    ].filter(i => allowed.includes('dashboard'))
                 },
-                {
-                    title: 'Transactions & Governance',
+                ...(allowed.includes('travel-planner') ? [{
+                    title: 'Travel Planner',
                     items: [
+                        { id: 'travel-first-mile', label: '1. First-Mile', icon: 'hail' },
+                        { id: 'travel-intercity', label: '2. Intercity', icon: 'directions_bus' },
+                        { id: 'travel-shuttle', label: '3. Shuttle', icon: 'airport_shuttle' },
+                        { id: 'travel-last-mile', label: '4. Last-Mile', icon: 'terrain' },
+                        { id: 'travel-cargo', label: '5. Cargo', icon: 'local_shipping' },
+                        { id: 'travel-operators', label: 'Operators & Sync', icon: 'sync_alt' }
+                    ]
+                }] : []),
+                ...(allowed.includes('tour-planner') ? [{
+                    title: 'Tour Planner',
+                    items: [
+                        { id: 'tour-destinations', label: 'Destinations', icon: 'public' },
+                        { id: 'tour-accommodation', label: 'Stays & Fresh-up', icon: 'hotel' },
+                        { id: 'tour-dining', label: 'Food & Dining', icon: 'restaurant' },
+                        { id: 'tour-activities', label: 'Activities', icon: 'surfing' },
+                        { id: 'tour-attractions', label: 'Attractions', icon: 'confirmation_number' },
+                        { id: 'tour-guide_support', label: 'Guides & Add-ons', icon: 'support_agent' }
+                    ]
+                }] : []),
+                {
+                    title: 'Operations',
+                    items: [
+                        { id: 'packages', label: 'Packages & Coupons', icon: 'card_travel' },
                         { id: 'bookings', label: 'Bookings & Ops', icon: 'confirmation_number' },
-                        { id: 'finance', label: 'Payments & Finance', icon: 'account_balance_wallet' },
-                        { id: 'staff', label: 'Members & Security', icon: 'admin_panel_settings' }
+                        { id: 'finance', label: 'Finance', icon: 'account_balance_wallet' },
+                        { id: 'staff', label: 'Security', icon: 'admin_panel_settings' }
                     ].filter(i => allowed.includes(i.id))
                 }
             ].filter(g => g.items.length > 0);
 
             const initialHash = (window.location.hash || '').replace('#', '').trim();
-            const startView = (initialHash && this.canAccess(initialHash)) ? initialHash : 'dashboard';
+            const initRoute = this.resolveRoute(initialHash);
+            const startView = this.canAccess(initRoute.moduleId) ? initRoute.navId : 'dashboard';
 
             PortalShell.init({
                 brandHref: 'index.html',
@@ -310,15 +375,16 @@
                 brandTitle: 'TravelUp Global',
                 portalSubtitle: 'Command Center',
                 portalChip: this.role.replace('_', ' ').toUpperCase(),
-                pageTitle: VIEW_TITLES[startView] || 'Executive Overview',
+                pageTitle: (SUBPAGE_MAP[startView] && SUBPAGE_MAP[startView].title) || VIEW_TITLES[startView] || 'Dashboard',
                 defaultView: startView,
                 fallbackUser: this.user,
                 sidebarGroups,
                 extraCommands: [
-                    { label: 'New Transit Fleet Coach', group: 'Quick Create', icon: 'add_road', action: () => this.navigate('travel-planner', { tab: 'fleet', openNew: true }) },
-                    { label: 'New Tour Service Item', group: 'Quick Create', icon: 'hotel', action: () => this.navigate('tour-planner', { openNew: true }) },
-                    { label: 'New Tour Package', group: 'Quick Create', icon: 'card_travel', action: () => this.navigate('packages', { openNew: true }) },
-                    { label: 'Broadcast Weather Alert', group: 'Operations', icon: 'warning', action: () => this.navigate('bookings', { tab: 'alerts' }) }
+                    { label: 'New First-Mile Ride', group: 'Travel Planner', icon: 'hail', action: () => this.navigate('travel-first-mile', { openNew: true }) },
+                    { label: 'New Intercity Coach / Flight', group: 'Travel Planner', icon: 'directions_bus', action: () => this.navigate('travel-intercity', { openNew: true }) },
+                    { label: 'New Hotel / Fresh-up', group: 'Tour Planner', icon: 'hotel', action: () => this.navigate('tour-accommodation', { openNew: true }) },
+                    { label: 'New Destination', group: 'Tour Planner', icon: 'public', action: () => this.navigate('tour-destinations', { openNew: true }) },
+                    { label: 'New Tour Package', group: 'Operations', icon: 'card_travel', action: () => this.navigate('packages', { openNew: true }) }
                 ],
                 onNavigate: (viewId) => this.navigate(viewId)
             });
@@ -330,7 +396,8 @@
 
             window.addEventListener('hashchange', () => {
                 const h = (window.location.hash || '').replace('#', '').trim();
-                if (h && this.canAccess(h) && h !== this.activeView) {
+                const r = this.resolveRoute(h);
+                if (h && this.canAccess(r.moduleId) && r.navId !== this.activeView) {
                     this.navigate(h);
                 }
             });

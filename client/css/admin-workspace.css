@@ -850,3 +850,97 @@
   .adm-page-title { font-size: 1.08rem; }
   .adm-drawer-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 }
+
+/* Guided Step-by-Step Entry Builder */
+.adm-wizard {
+  background: var(--tug-card);
+  border: 1.5px solid var(--tug-primary-border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.adm-wizard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--tug-border);
+}
+
+.adm-step-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adm-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--tug-border);
+  background: var(--tug-subtle);
+  color: var(--tug-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adm-step-pill.active {
+  background: var(--tug-primary);
+  color: var(--tug-primary-ink);
+  border-color: var(--tug-primary);
+}
+
+.adm-step-pill.done {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.adm-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-choice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--tug-border);
+  background: var(--tug-subtle);
+  color: var(--tug-heading);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.adm-choice-btn:hover {
+  border-color: var(--tug-primary-border);
+}
+
+.adm-choice-btn.active {
+  background: var(--tug-primary-soft);
+  border-color: var(--tug-primary);
+  color: var(--tug-primary);
+}
+
+.adm-wizard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 14px;
+  border-top: 1px solid var(--tug-border);
+}

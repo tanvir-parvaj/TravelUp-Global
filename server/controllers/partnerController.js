@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const catalogController = require('./catalogController');
+const { normalizeSlug } = require('../utils/slugs');
 const { logSecurityAudit, getClientIp } = require('../utils/security');
 
 // Helper: resolve partner operator record
@@ -88,7 +89,7 @@ exports.createPartnerInventory = async (req, res) => {
             `INSERT INTO tour_planner_inventory
              (slot_key, domain_key, operator_id, destination_slug, name, sub, price, img, has_seats, has_rooms, details_json, is_active)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 1)`,
-            [slot_key, domain_key, op.id, destination_slug, name.trim(), sub, parseFloat(price) || 0, img || 'images/categories/cat_accommodation.png', has_rooms ? 1 : 0, JSON.stringify({ operator: op.name })]
+            [slot_key, domain_key, op.id, normalizeSlug(destination_slug || 'all'), name.trim(), sub, parseFloat(price) || 0, img || 'images/categories/cat_accommodation.png', has_rooms ? 1 : 0, JSON.stringify({ operator: op.name })]
         );
         return res.status(201).json({ success: true, message: 'Inventory item published!', id: ins.insertId });
     } catch (err) {

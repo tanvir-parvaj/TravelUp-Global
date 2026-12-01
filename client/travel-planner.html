@@ -3483,7 +3483,8 @@
                 const prop = seatMap[seatId] || 'regular';
                 const isFemale = (prop === 'female');
                 const isVip = (prop === 'vip');
-                const isBlocked = (prop === 'blocked' || seatId === 'C1' || seatId === 'D4');
+                const isDbBooked = Array.isArray(window._liveHeldSeats) && window._liveHeldSeats.includes(seatId);
+                const isBlocked = (isDbBooked || prop === 'blocked' || seatId === 'C1' || seatId === 'D4');
 
                 let cls = 'seat-btn';
                 if (isFemale) cls += ' female';
@@ -3591,31 +3592,42 @@
             }
         }
 
-        function openSeatPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+        async function openSeatPicker(slotName, itemId) {
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
             pendingItem = item;
+            window._liveHeldSeats = [];
+            try {
+                if (window.API && typeof API.getHeldSeats === 'function') {
+                    const hs = await API.getHeldSeats({ slot_key: slotName, component_id: item.vehicle_id || item.id });
+                    window._liveHeldSeats = (hs.held_seats || []).map(h => String(h.seat_id || '').toUpperCase());
+                }
+            } catch {}
 
             const listEl = document.getElementById('modal-items-list');
             const busWrap = document.getElementById('bus-seat-picker-wrap');
             const titleEl = document.getElementById('modal-category-title');
             const opEl = document.getElementById('seat-picker-operator-title');
 
-            if (opEl) opEl.textContent = `${item.name} (40-Seat Interactive Matrix)`;
-            if (titleEl) titleEl.textContent = `Select Seats - ${item.name}`;
+            if (opEl) opEl.textContent = item.name;
+            if (titleEl) titleEl.textContent = item.name;
 
             listEl.style.display = 'none';
             busWrap.style.display = 'block';
 
             const travelers = getTravelerCount();
             selectedSeats = [];
-            const defaultRows = ['A', 'B', 'C', 'D'];
-            for (let i = 0; i < travelers; i++) {
-                const r = defaultRows[Math.floor(i / 2)] || 'E';
-                const c = (i % 2) + 1;
-                selectedSeats.push(`${r}${c}`);
+            const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+            for (const r of rows) {
+                for (let c = 1; c <= 4 && selectedSeats.length < travelers; c++) {
+                    const sid = `${r}${c}`;
+                    if (!window._liveHeldSeats.includes(sid) && sid !== 'C1' && sid !== 'D4') {
+                        selectedSeats.push(sid);
+                    }
+                }
+                if (selectedSeats.length >= travelers) break;
             }
 
             renderBusSeatGrid();
@@ -3688,7 +3700,7 @@
         }
 
         function openFlightSeatPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -3797,7 +3809,7 @@
         }
 
         function openTrainSeatPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -3833,7 +3845,7 @@
 
         // Vehicle Specs Customizer
         function openVehicleSpecsPicker(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -3907,7 +3919,7 @@
 
         // Service Details & Roadmap Timeline
         function showItemDetails(slotName, itemId) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             pendingSlot = slotName;
@@ -4164,17 +4176,38 @@
             }
         }
 
+        function scoreRouteMatch(item, originVal, destVal) {
+            const o = String(originVal || '').toLowerCase();
+            const d = String(destVal || '').toLowerCase();
+            const hay = `${item.from || ''} ${item.to || ''} ${item.linkedDestination || ''} ${item.sub || ''} ${(item.routeStops || []).join(' ')}`.toLowerCase();
+            let score = 0;
+            const dTokens = d.split(/[-,\s]+/).filter(w => w.length > 3);
+            const oTokens = o.split(/[-,\s]+/).filter(w => w.length > 3);
+            if (dTokens.some(t => hay.includes(t))) score += 2;
+            if (oTokens.some(t => hay.includes(t))) score += 1;
+            if (d.includes('cox') && hay.includes('coxsbazar')) score += 2;
+            if (d.includes('sajek') && hay.includes('sajek')) score += 2;
+            if ((d.includes('saint') || d.includes('martin')) && hay.includes('saintmartin')) score += 2;
+            if (item.source_table === 'transit_vehicles') score += 0.5;
+            return score;
+        }
+
         function openPicker(slotName) {
-            syncInventoryWithLiveAdmin();
             if (!validateSearchFields(true)) return;
 
             pendingSlot = slotName;
-            const items = inventory[slotName] || [];
+            const originVal = document.getElementById('origin-select')?.value || '';
+            const destVal = document.getElementById('destination-select')?.value || '';
+            const items = [...(inventory[slotName] || [])]
+                .map(it => ({ it, sc: scoreRouteMatch(it, originVal, destVal) }))
+                .sort((a, b) => b.sc - a.sc)
+                .map(x => ({ ...x.it, _routeMatch: x.sc >= 2 }));
+
             const titleEl = document.getElementById('modal-category-title');
             const listEl = document.getElementById('modal-items-list');
 
             backToItemsList();
-            titleEl.textContent = `Select ${formatSlotTitle(slotName)}`;
+            titleEl.textContent = formatSlotTitle(slotName);
 
             const travelers = getTravelerCount();
             const isPerPerson = isPerPersonSlot(slotName);
@@ -4183,8 +4216,7 @@
                 listEl.innerHTML = `
                     <div style="text-align: center; padding: 2.5rem 1rem; color: #64748b;">
                         <i class="material-icons" style="font-size: 40px; color: #cbd5e1; margin-bottom: 0.5rem;">commute</i>
-                        <div style="font-weight: 700; font-size: 1rem;">No options currently available for this category.</div>
-                        <div style="font-size: 0.8rem; margin-top: 0.25rem;">Fleet coverage is continuously expanding across routes.</div>
+                        <div style="font-weight: 700; font-size: 1rem;">No items found.</div>
                     </div>
                 `;
             } else {
@@ -4194,7 +4226,7 @@
                         : `BDT ${item.price.toLocaleString()} <span style="font-size: 0.75rem; color: #64748b; font-weight: normal;">/ vehicle</span>`;
 
                     const totalSubtitle = (isPerPerson && travelers > 1)
-                        ? `<div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">Total: BDT ${(item.price * travelers).toLocaleString()} (${travelers} travelers)</div>`
+                        ? `<div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">Total: BDT ${(item.price * travelers).toLocaleString()}</div>`
                         : (!isPerPerson && travelers > 1)
                         ? `<div style="font-size: 0.72rem; color: #16a34a; font-weight: 700; margin-top: 2px;">BDT ${Math.round(item.price / travelers).toLocaleString()} / traveler</div>`
                         : '';
@@ -4203,22 +4235,22 @@
                     const detailsBtn = `<button type="button" class="btn-item-details" onclick="showItemDetails('${slotName}', '${safeId}')"><i class="material-icons" style="font-size: 14px;">info</i> Details</button>`;
 
                     let actionBtn = `<button class="btn-choose" onclick="selectComponent('${slotName}', '${safeId}')">Select</button>`;
-                    if (item.hasSeats || slotName === 'bus' || slotName === 'coach') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openSeatPicker('${slotName}', '${safeId}')"><span>View Seats</span> <i class="material-icons" style="font-size: 14px;">airline_seat_recline_extra</i></button>`;
+                    if (item.hasSeats || slotName === 'bus' || slotName === 'coach' || (item.seatPlan && item.seatPlan.totalSeats >= 20)) {
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openSeatPicker('${slotName}', '${safeId}')"><span>Seats</span> <i class="material-icons" style="font-size: 14px;">airline_seat_recline_extra</i></button>`;
                     } else if (item.hasFlightSeats || slotName === 'flight') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openFlightSeatPicker('${slotName}', '${safeId}')"><span>Flight Seats</span> <i class="material-icons" style="font-size: 14px;">flight</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openFlightSeatPicker('${slotName}', '${safeId}')"><span>Seats</span> <i class="material-icons" style="font-size: 14px;">flight</i></button>`;
                     } else if (item.hasTrainSeats || slotName === 'train') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', '${safeId}')"><span>Train Seats</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', '${safeId}')"><span>Seats</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
                     } else if (item.hasSpecs) {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openVehicleSpecsPicker('${slotName}', '${safeId}')"><span>Vehicle Specs</span> <i class="material-icons" style="font-size: 14px;">tune</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openVehicleSpecsPicker('${slotName}', '${safeId}')"><span>Specs</span> <i class="material-icons" style="font-size: 14px;">tune</i></button>`;
                     }
 
                     return `
                         <div class="select-card">
                             <div class="select-card-info">
-                                <img src="${item.img}" class="select-card-img" alt="${item.name}">
+                                <img src="${item.img}" class="select-card-img" alt="${item.name}" onerror="this.src='images/logo.png'">
                                 <div>
-                                    <div class="select-card-title">${item.name}</div>
+                                    <div class="select-card-title">${item.name} ${item._routeMatch ? '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:99px;font-size:0.65rem;font-weight:800;margin-left:4px;">Match</span>' : ''}</div>
                                     <div class="select-card-sub">${item.sub}</div>
                                 </div>
                             </div>
@@ -4243,7 +4275,7 @@
         }
 
         function selectComponent(slotName, itemId, customData = {}) {
-            const item = (inventory[slotName] || []).find(x => x.id === itemId);
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
             if (!item) return;
 
             const itemToStore = { ...item };

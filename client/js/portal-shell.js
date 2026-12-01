@@ -120,12 +120,13 @@
             });
         },
 
-        setActiveNav(viewId, label) {
+        setActiveNav(viewId, label, domTarget = null) {
             document.querySelectorAll('.tug-nav-item[data-view]').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.view === viewId);
             });
+            const resolvedDomId = domTarget || `view-${viewId}`;
             document.querySelectorAll('.tug-view').forEach(v => {
-                v.classList.toggle('active', v.id === `view-${viewId}` || v.id === viewId);
+                v.classList.toggle('active', v.id === resolvedDomId || v.id === `view-${viewId}` || v.id === viewId);
             });
             const crumb = document.getElementById('tug-page-crumb');
             if (crumb && label) crumb.textContent = label;

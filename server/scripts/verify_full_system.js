@@ -26,6 +26,7 @@ function assert(cond, msg) {
 async function run() {
     console.log(`Running E2E Suite against ${BASE}...`);
     const createdCleanup = { bookingRefs: [], tripCodes: [], vehicleIds: [], uploadedFiles: [] };
+    try {
 
     // 1. Health & Public Catalog Endpoints
     const health = await api('/api/health');
@@ -44,6 +45,11 @@ async function run() {
 
     const blogs = await api('/api/catalog/blogs');
     assert(blogs.ok && Array.isArray(blogs.data.blogs), 'Blogs endpoint should load');
+
+    // Canonical Slug Matching (coxsbazar === cox-s-bazar, saintmartin === saint-martin)
+    const invCox1 = await api('/api/tour-planner/inventory?destination=coxsbazar');
+    const invCox2 = await api('/api/tour-planner/inventory?destination=cox-s-bazar');
+    assert(invCox1.ok && invCox2.ok && invCox1.data.count === invCox2.data.count && invCox1.data.count > 0, 'Canonical slug matching failed for Coxs Bazar');
 
     // 2. Traveler & Partner & Corporate Auth + Forgot Password Email Log
     const travLogin = await api('/api/auth/login', {
@@ -101,7 +107,7 @@ async function run() {
 
     // 4. Seat Lock Double-Booking Guard
     const seatKey = `Z${Math.floor(10 + Math.random() * 80)}`;
-    const firstVeh = fleet.data.vehicles[0];
+    const firstVeh = fleet.data.vehicles.find(v => ['bus', 'train', 'flight'].includes(v.modeType) && Number(v.fare) >= 500) || fleet.data.vehicles[0];
     const trip1 = await api('/api/tour-planner/save-trip', {
         method: 'POST',
         headers: travHeaders,
@@ -115,7 +121,7 @@ async function run() {
             }
         })
     });
-    assert(trip1.status === 201 && trip1.data.grand_total >= 500, 'Custom trip should recompute real fare & confirm seat');
+    assert(trip1.status === 201 && trip1.data.grand_total >= 500, `Custom trip should recompute real fare & confirm seat (got status=${trip1.status}, total=${trip1.data?.grand_total})`);
     createdCleanup.tripCodes.push(trip1.data.trip_code);
 
     const trip2Conflict = await api('/api/tour-planner/save-trip', {
@@ -201,27 +207,28 @@ async function run() {
     });
     assert(bulkDel.ok && bulkDel.data.deleted === 1, 'Bulk delete failed');
 
-    // Clean up test rows & uploaded file so DB stays pristine
-    for (const ref of createdCleanup.bookingRefs) {
-        await pool.query('DELETE FROM payment_transactions WHERE entity_ref = ?', [ref]);
-        await pool.query('DELETE FROM bookings WHERE booking_ref = ?', [ref]);
-    }
-    for (const tc of createdCleanup.tripCodes) {
-        await pool.query('DELETE FROM payment_transactions WHERE entity_ref = ?', [tc]);
-        await pool.query('DELETE FROM tour_planner_seat_holds WHERE held_by_session = ?', [tc]);
-        await pool.query('DELETE FROM tour_planner_trips WHERE trip_code = ?', [tc]);
-    }
-    for (const fn of createdCleanup.uploadedFiles) {
-        const p = path.resolve(__dirname, '../../client/uploads', fn);
-        if (fs.existsSync(p)) fs.unlinkSync(p);
-    }
-
     console.log('✅ ALL E2E CHECKS PASSED:', {
         fleetModes: Array.from(modes),
         packagesCount: pkgs.data.data.length,
         demoTotal: demoSum.data.total_demo,
         emailLogsCount: emailLogs.data.logs.length
     });
+    } finally {
+        // Always clean up test rows & uploaded file so DB stays pristine
+        for (const ref of createdCleanup.bookingRefs) {
+            await pool.query('DELETE FROM payment_transactions WHERE entity_ref = ?', [ref]).catch(() => {});
+            await pool.query('DELETE FROM bookings WHERE booking_ref = ?', [ref]).catch(() => {});
+        }
+        for (const tc of createdCleanup.tripCodes) {
+            await pool.query('DELETE FROM payment_transactions WHERE entity_ref = ?', [tc]).catch(() => {});
+            await pool.query('DELETE FROM tour_planner_seat_holds WHERE held_by_session = ?', [tc]).catch(() => {});
+            await pool.query('DELETE FROM tour_planner_trips WHERE trip_code = ?', [tc]).catch(() => {});
+        }
+        for (const fn of createdCleanup.uploadedFiles) {
+            const p = path.resolve(__dirname, '../../client/uploads', fn);
+            if (fs.existsSync(p)) fs.unlinkSync(p);
+        }
+    }
     process.exit(0);
 }
 

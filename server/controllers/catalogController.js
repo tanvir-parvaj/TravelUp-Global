@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const { normalizeRole, logSecurityAudit, getClientIp } = require('../utils/security');
+const { expandSlugAliases, normalizeSlug } = require('../utils/slugs');
 
 // 1. Get Canonical 8 Domains + Subcategories + Live Dual-Table Counts
 exports.getDomains = async (req, res) => {
@@ -204,8 +205,10 @@ exports.getLiveFleet = async (req, res) => {
             params.push(mode.toLowerCase());
         }
         if (destination && destination !== 'all') {
-            sql += ' AND (linked_destination = ? OR linked_destination = "all" OR linked_destination IS NULL)';
-            params.push(destination);
+            const aliases = expandSlugAliases(destination);
+            const placeholders = aliases.map(() => '?').join(', ');
+            sql += ` AND (LOWER(linked_destination) IN (${placeholders}) OR linked_destination = "all" OR linked_destination IS NULL)`;
+            params.push(...aliases);
         }
         if (operator_id) {
             sql += ' AND operator_id = ?';
@@ -273,11 +276,14 @@ async function saveVehicleInternal(req, res, existingId = null) {
 
         let modeType = (b.modeType || b.mode_type || 'bus').toLowerCase();
         const specsLower = (b.specs || b.class_type || '').toLowerCase();
-        if (specsLower.includes('train')) modeType = 'train';
-        else if (specsLower.includes('flight') || specsLower.includes('air')) modeType = 'flight';
-        else if (specsLower.includes('launch') || specsLower.includes('ship') || specsLower.includes('ferry')) modeType = 'launch';
-        else if (specsLower.includes('jeep') || specsLower.includes('chander')) modeType = 'jeep';
-        else if (specsLower.includes('micro') || specsLower.includes('hiace')) modeType = 'microbus';
+        if (!b.modeType && !b.mode_type) {
+            if (specsLower.includes('train')) modeType = 'train';
+            else if (specsLower.includes('flight') || specsLower.includes('air')) modeType = 'flight';
+            else if (specsLower.includes('launch') || specsLower.includes('ship') || specsLower.includes('ferry')) modeType = 'launch';
+            else if (specsLower.includes('jeep') || specsLower.includes('chander')) modeType = 'jeep';
+            else if (specsLower.includes('micro') || specsLower.includes('hiace')) modeType = 'microbus';
+        }
+        const canonicalDest = b.linkedDestination ? normalizeSlug(b.linkedDestination) : 'all';
 
         await conn.beginTransaction();
 
@@ -304,7 +310,7 @@ async function saveVehicleInternal(req, res, existingId = null) {
                 operatorId, operatorName, coachName, b.regNo || null, modeType, b.specs || b.categoryType || 'AC Chair',
                 parseFloat(b.fare) || 0, b.duration || '8h 00m', b.originUpazila || null, b.destUpazila || null,
                 originTerminal, destTerminal, b.depTime || '10:30 PM', b.arrTime || '06:30 AM',
-                b.linkedDestination || 'all', b.photo || 'images/operators/bus_ena_sleeper_exact.png',
+                canonicalDest, b.photo || 'images/operators/bus_ena_sleeper_exact.png',
                 seatPlan.preset || '2x2-40', totalSeats, availableSeats, JSON.stringify(seatMap),
                 JSON.stringify(stoppages), JSON.stringify(stageFares), existingId
             ]);
@@ -323,7 +329,7 @@ async function saveVehicleInternal(req, res, existingId = null) {
                 operatorId, operatorName, coachName, b.regNo || null, modeType, b.specs || b.categoryType || 'AC Chair',
                 parseFloat(b.fare) || 0, b.duration || '8h 00m', b.originUpazila || null, b.destUpazila || null,
                 originTerminal, destTerminal, b.depTime || '10:30 PM', b.arrTime || '06:30 AM',
-                b.linkedDestination || 'all', b.photo || 'images/operators/bus_ena_sleeper_exact.png',
+                canonicalDest, b.photo || 'images/operators/bus_ena_sleeper_exact.png',
                 seatPlan.preset || '2x2-40', totalSeats, availableSeats, JSON.stringify(seatMap),
                 JSON.stringify(stoppages), JSON.stringify(stageFares), req.user.id
             ]);

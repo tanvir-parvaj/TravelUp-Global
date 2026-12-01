@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const xlsx = require('xlsx');
 const { pool } = require('../config/db');
+const { normalizeSlug } = require('../utils/slugs');
 const {
     INTERNAL_STAFF_ROLES,
     PARTNER_ROLES,
@@ -895,7 +896,7 @@ exports.createInventoryComponent = async (req, res) => {
         `, [
             slot_key,
             resolvedDomain,
-            destination_slug,
+            normalizeSlug(destination_slug || 'all'),
             name,
             sub,
             parseFloat(price) || 0,
