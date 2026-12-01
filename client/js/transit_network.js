@@ -55,34 +55,34 @@
             { id: 'f-hiace-03', name: 'AC Regional Shared HiAce', time: '06:30 PM', arrTime: '07:30 PM', duration: '1h 00m', type: 'HiAce', classType: 'Chilled AC Micro', price: 150, seats: 12 }
         ],
         feeder_cng_auto: [
-            { id: 'f-cng-01', name: 'Green CNG 4-Stroke Auto', time: 'On-Demand (05:00 PM - 07:00 PM)', arrTime: '45 mins trip', duration: '45m', type: 'CNG', classType: 'Private 4-Seater Auto', price: 350, seats: 4 }
+            { id: 'f-cng-01', name: 'Shared City CNG Auto', time: 'On-Demand', arrTime: '30 mins trip', duration: '30m', type: 'CNG', classType: 'Per Seat Shared CNG', pricingMode: 'per_seat', price: 120, seats: 3 }
         ],
         feeder_sedan_taxi: [
-            { id: 'f-sedan-01', name: 'Private AC Sedan Cab (Axio / Allion)', time: 'On-Demand Instant', arrTime: '45 mins direct', duration: '45m', type: 'Sedan', classType: 'Private Doorstep Chauffeur', price: 900, seats: 4 }
+            { id: 'f-sedan-01', name: 'Private AC Sedan (Axio)', time: 'Instant Dispatch', arrTime: '40 mins direct', duration: '40m', type: 'Sedan', classType: 'Full Vehicle Reserve', pricingMode: 'per_vehicle', price: 1100, seats: 4 }
         ],
 
         // Trunk Line (Intercity Hub -> Destination Gateway)
         trunk_coaches: [
-            { id: 't-coach-01', operator: 'Ena Transport', name: 'Ena AC Luxury Sleeper', time: '07:30 PM', arrTime: '05:15 AM', duration: '9h 45m', type: 'Coach', classType: 'Double-Decker Soft Sleeper Bed', price: 1650, seats: 32, rating: 4.8 },
-            { id: 't-coach-02', operator: 'Nabil Paribahan', name: 'Nabil Business Class Scania', time: '09:00 PM', arrTime: '06:30 AM', duration: '9h 30m', type: 'Coach', classType: 'Scania Multi-Axle AC Chair', price: 1400, seats: 36, rating: 4.7 },
-            { id: 't-coach-03', operator: 'Hanif Enterprise', name: 'Hanif Volvo 9400 B11R', time: '10:30 PM', arrTime: '07:45 AM', duration: '9h 15m', type: 'Coach', classType: 'VIP 2x1 Recliner AC', price: 1500, seats: 30, rating: 4.6 },
-            { id: 't-coach-04', operator: 'Shyamoli NR Travels', name: 'Shyamoli Economy Highway Bus', time: '07:45 PM', arrTime: '05:45 AM', duration: '10h 00m', type: 'Bus', classType: 'Non-AC Hino 1J Chair Coach', price: 850, seats: 40, rating: 4.5 }
+            { id: 't-coach-01', operator: 'Desh Travels', name: 'Desh AC Business 2+1', time: '09:30 PM', arrTime: '06:30 AM', duration: '9h 00m', type: 'Coach', classType: 'AC Business 2+1', pricingMode: 'per_seat', price: 1350, seats: 30, rating: 4.8 },
+            { id: 't-coach-02', operator: 'Hanif Enterprise', name: 'Hanif AC Ekonomi', time: '10:30 PM', arrTime: '07:30 AM', duration: '9h 00m', type: 'Coach', classType: 'AC 2+2 Chair', pricingMode: 'per_seat', price: 1150, seats: 40, rating: 4.7 },
+            { id: 't-coach-03', operator: 'Ena Transport', name: 'Ena Hyundai Universe AC', time: '10:45 PM', arrTime: '06:45 AM', duration: '8h 00m', type: 'Coach', classType: 'AC Business Class', pricingMode: 'per_seat', price: 1450, seats: 32, rating: 4.8 },
+            { id: 't-coach-04', operator: 'Shyamoli NR Travels', name: 'Shyamoli Non-AC Chair', time: '08:00 PM', arrTime: '05:30 AM', duration: '9h 30m', type: 'Bus', classType: 'Non-AC Hino 1J Chair', pricingMode: 'per_seat', price: 850, seats: 40, rating: 4.5 }
         ],
         trunk_trains: [
-            { id: 't-train-01', operator: 'Bangladesh Railway', name: 'Intercity Express (Shovon Chair)', time: '08:00 PM', arrTime: '05:30 AM', duration: '9h 30m', type: 'Train', classType: 'Non-AC Reserved Chair', price: 480, seats: 60, rating: 4.3 },
-            { id: 't-train-02', operator: 'Bangladesh Railway', name: 'Intercity Express (Snigdha AC)', time: '08:00 PM', arrTime: '05:30 AM', duration: '9h 30m', type: 'Train', classType: 'Snigdha Chilled AC Chair', price: 950, seats: 45, rating: 4.7 }
+            { id: 't-train-01', operator: 'Bangladesh Railway', name: 'Intercity Express (Shovon Chair)', time: '08:00 PM', arrTime: '05:00 AM', duration: '9h 00m', type: 'Train', classType: 'Shovon Chair', pricingMode: 'per_seat', price: 380, seats: 60, rating: 4.4 },
+            { id: 't-train-02', operator: 'Bangladesh Railway', name: 'Intercity Express (Snigdha AC)', time: '08:00 PM', arrTime: '05:00 AM', duration: '9h 00m', type: 'Train', classType: 'Snigdha AC Chair', pricingMode: 'per_seat', price: 720, seats: 45, rating: 4.7 }
         ],
         trunk_flights: [
-            { id: 't-air-01', operator: 'Biman Bangladesh Airlines', name: 'Domestic Jet (DAC ➔ CXB / CGP)', time: '09:45 AM', arrTime: '10:45 AM', duration: '1h 00m', type: 'Flight', classType: 'Boeing 737 Economy', price: 3800, seats: 120, rating: 4.9 },
-            { id: 't-air-02', operator: 'US-Bangla Airlines', name: 'ATR 72-600 Direct Flight', time: '02:30 PM', arrTime: '03:30 PM', duration: '1h 00m', type: 'Flight', classType: 'ATR 72 Premium Economy', price: 4200, seats: 72, rating: 4.8 }
+            { id: 't-air-01', operator: 'Biman Bangladesh Airlines', name: 'Biman Economy Saver', time: '09:45 AM', arrTime: '10:45 AM', duration: '1h 00m', type: 'Flight', classType: 'Economy Saver', pricingMode: 'per_seat', price: 3600, seats: 120, rating: 4.8 },
+            { id: 't-air-02', operator: 'US-Bangla Airlines', name: 'US-Bangla ATR 72-600', time: '02:30 PM', arrTime: '03:30 PM', duration: '1h 00m', type: 'Flight', classType: 'Economy Saver', pricingMode: 'per_seat', price: 4200, seats: 72, rating: 4.8 }
         ],
 
         // Last-Mile / Mountain / Beach Access
         last_mile: [
-            { id: 'lm-chander-01', name: 'Chander Gari 4WD (Shared Seat)', time: '06:00 AM', arrTime: '09:30 AM', duration: '3h 30m', type: 'Chander Gari', classType: '4WD Mountain Off-Road Jeep', price: 350, seats: 12, terrain: 'hilly' },
-            { id: 'lm-chander-02', name: 'Chander Gari 4WD (Full Reserved)', time: '06:30 AM', arrTime: '10:00 AM', duration: '3h 30m', type: 'Chander Gari', classType: 'Reserved 4WD Mountain Jeep', price: 3200, isVehicleTotal: true, seats: 12, terrain: 'hilly' },
-            { id: 'lm-tourist-micro', name: 'AC Tourist Microbus Drop', time: '06:00 AM', arrTime: '08:30 AM', duration: '2h 30m', type: 'Microbus', classType: 'Chilled HiAce Direct Drop', price: 450, seats: 11, terrain: 'standard' },
-            { id: 'lm-dest-cng', name: 'Local Tourist CNG / Auto', time: 'On-Demand Morning', arrTime: '1 hr direct', duration: '1h 00m', type: 'CNG', classType: 'Direct Beach / Spot Transfer', price: 250, seats: 4, terrain: 'standard' }
+            { id: 'lm-chander-01', name: 'Chander Gari 4WD (Shared Seat)', time: '06:00 AM', arrTime: '09:00 AM', duration: '3h 00m', type: 'Chander Gari', classType: 'Per Seat Shared Jeep', pricingMode: 'per_seat', price: 650, seats: 12, terrain: 'hilly' },
+            { id: 'lm-chander-02', name: 'Chander Gari 4WD (Reserved)', time: '06:30 AM', arrTime: '09:30 AM', duration: '3h 00m', type: 'Chander Gari', classType: 'Full Vehicle Reserve', pricingMode: 'per_vehicle', price: 6500, isVehicleTotal: true, seats: 12, terrain: 'hilly' },
+            { id: 'lm-tourist-micro', name: 'AC Tourist Microbus (Shared)', time: '06:00 AM', arrTime: '08:00 AM', duration: '2h 00m', type: 'Microbus', classType: 'Per Seat Shared Van', pricingMode: 'per_seat', price: 350, seats: 11, terrain: 'standard' },
+            { id: 'lm-dest-cng', name: 'Local Tourist CNG (Shared)', time: 'On-Demand', arrTime: '30m direct', duration: '30m', type: 'CNG', classType: 'Per Seat Shared CNG', pricingMode: 'per_seat', price: 120, seats: 3, terrain: 'standard' }
         ]
     };
 

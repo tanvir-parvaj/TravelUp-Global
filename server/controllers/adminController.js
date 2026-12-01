@@ -923,6 +923,7 @@ exports.updateInventoryComponent = async (req, res) => {
         const { slot_key, domain_key, destination_slug, name, sub, price, img, has_seats, has_rooms, details, is_active } = req.body || {};
         const resolvedDomain = domain_key || (slot_key ? inferDomainKey(slot_key) : null);
         const detailsJson = details !== undefined ? (typeof details === 'string' ? details : JSON.stringify(details)) : null;
+        const normDest = destination_slug ? normalizeSlug(destination_slug) : null;
 
         await pool.query(
             `UPDATE tour_planner_inventory SET
@@ -939,7 +940,7 @@ exports.updateInventoryComponent = async (req, res) => {
                 is_active = COALESCE(?, is_active)
              WHERE id = ?`,
             [
-                slot_key || null, resolvedDomain, destination_slug || null, name || null, sub !== undefined ? sub : null,
+                slot_key || null, resolvedDomain, normDest, name || null, sub !== undefined ? sub : null,
                 price !== undefined ? (parseFloat(price) || 0) : null, img || null,
                 has_seats !== undefined ? (has_seats ? 1 : 0) : null,
                 has_rooms !== undefined ? (has_rooms ? 1 : 0) : null,

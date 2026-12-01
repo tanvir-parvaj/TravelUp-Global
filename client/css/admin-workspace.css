@@ -944,3 +944,75 @@
   margin-top: 14px;
   border-top: 1px solid var(--tug-border);
 }
+
+.adm-seat-editor {
+  background: var(--tug-subtle);
+  border: 1px solid var(--tug-border);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.adm-seat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.adm-seat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(46px, 1fr));
+  gap: 6px;
+  max-width: 280px;
+}
+
+.adm-seat-chip {
+  padding: 6px 4px;
+  border-radius: 7px;
+  border: 1px solid var(--tug-border);
+  background: var(--tug-card);
+  color: var(--tug-heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.adm-seat-chip.vip {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+.adm-seat-chip.female {
+  background: rgba(236, 72, 153, 0.16);
+  border-color: #ec4899;
+  color: #ec4899;
+}
+
+.adm-seat-chip.blocked {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: #ef4444;
+  color: #ef4444;
+  text-decoration: line-through;
+}
+
+.adm-check-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--tug-border);
+  background: var(--tug-subtle);
+  color: var(--tug-heading);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}

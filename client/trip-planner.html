@@ -5220,7 +5220,7 @@
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <i class="material-icons search-val-icon">calendar_today</i>
-                        <span class="search-val-text" id="dept-date-display">15 Nov 2025</span>
+                        <span class="search-val-text" id="dept-date-display">Loading...</span>
                     </div>
                     <i class="material-icons search-val-chevron">expand_more</i>
                 </div>
@@ -5233,7 +5233,7 @@
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <i class="material-icons search-val-icon">calendar_today</i>
-                        <span class="search-val-text" id="return-date-display">18 Nov 2025</span>
+                        <span class="search-val-text" id="return-date-display">Loading...</span>
                     </div>
                     <i class="material-icons search-val-chevron">expand_more</i>
                 </div>
@@ -5303,11 +5303,11 @@
                 <div class="search-field-value">
                     <div class="search-val-left">
                         <span class="search-val-icon" style="font-weight: 800; font-size: 16px; color: #0284c7;">৳</span>
-                        <span class="search-val-text" id="target-budget-display">৳ 100,000</span>
+                        <span class="search-val-text" id="target-budget-display">৳ 25,000</span>
                     </div>
                     <i class="material-icons search-val-chevron">expand_more</i>
                 </div>
-                <input type="hidden" id="target-budget-input" value="100000">
+                <input type="hidden" id="target-budget-input" value="25000">
 
                 <!-- Target Budget Popover -->
                 <div id="budget-popover" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; box-shadow: 0 15px 35px rgba(15,23,42,0.2); padding: 1.15rem; width: 310px; z-index: 1000;" onclick="event.stopPropagation();">
@@ -5315,22 +5315,42 @@
                         <label style="font-size: 0.75rem; font-weight: 700; color: #64748b; display: block; margin-bottom: 4px;">Amount</label>
                         <div style="position: relative; display: flex; align-items: center;">
                             <span style="position: absolute; left: 10px; font-weight: 800; color: #0284c7;">৳</span>
-                            <input type="number" id="budget-custom-input" min="5000" step="1000" value="100000" style="width: 100%; height: 38px; padding-left: 28px; padding-right: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; font-weight: 700;" onkeydown="if(event.key==='Enter') applyBudgetPopover();">
+                            <input type="number" id="budget-custom-input" min="2000" step="500" value="25000" style="width: 100%; height: 38px; padding-left: 28px; padding-right: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; font-weight: 700;" onkeydown="if(event.key==='Enter') applyBudgetPopover();">
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 0.85rem;">
-                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(30000)">৳ 30,000</button>
-                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(50000)">৳ 50,000</button>
-                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(80000)">৳ 80,000</button>
-                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(100000)">৳ 100,000</button>
-                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(150000)">৳ 150,000</button>
-                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(200000)">৳ 200,000</button>
+                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(8000)">৳ 8,000</button>
+                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(15000)">৳ 15,000</button>
+                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(25000)">৳ 25,000</button>
+                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(40000)">৳ 40,000</button>
+                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(60000)">৳ 60,000</button>
+                        <button type="button" class="btn-budget-chip" onclick="setBudgetPreset(85000)">৳ 85,000</button>
                     </div>
                     <div style="display: flex; gap: 8px;">
                         <button type="button" class="btn-demo-reset" onclick="closeBudgetPopover()" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; justify-content: center;">Cancel</button>
                         <button type="button" class="btn-select-service" onclick="applyBudgetPopover()" style="flex: 2; padding: 0.5rem; font-size: 0.825rem; font-weight: 800;">Apply Budget</button>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Home-to-Destination Check Strip -->
+        <div id="dest-check-strip" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:0.9rem 1.25rem;margin-bottom:1.1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:0.85rem;box-shadow:0 4px 14px -8px rgba(15,23,42,0.12);">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:36px;height:36px;border-radius:10px;background:#e0f2fe;color:#0284c7;display:inline-flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:19px;">route</i></span>
+                <div><div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;">Corridor</div><div id="dc-route" style="font-size:0.84rem;font-weight:800;color:#0f172a;">Mirpur &rarr; Cox's Bazar</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:36px;height:36px;border-radius:10px;background:#dcfce7;color:#16a34a;display:inline-flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:19px;">wb_sunny</i></span>
+                <div><div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;">Season</div><div id="dc-season" style="font-size:0.84rem;font-weight:800;color:#0f172a;">Oct–Mar (Clear)</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:36px;height:36px;border-radius:10px;background:#fef3c7;color:#d97706;display:inline-flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:19px;">verified_user</i></span>
+                <div><div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;">Entry Check</div><div id="dc-entry" style="font-size:0.84rem;font-weight:800;color:#0f172a;">Open Access</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:36px;height:36px;border-radius:10px;background:#f3e8ff;color:#7c3aed;display:inline-flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:19px;">savings</i></span>
+                <div><div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;">Starts At</div><div id="dc-budget" style="font-size:0.84rem;font-weight:800;color:#0f172a;">৳ 4,200 / pax</div></div>
             </div>
         </div>
 
@@ -5684,7 +5704,8 @@
                     <div class="summary-total-row">
                         <div>
                             <div class="summary-total-label">Estimated Total</div>
-                            <div style="font-size: 0.72rem; color: #64748b;" id="summary-configured-count">0 of 5 Components Selected</div>
+                            <div style="font-size: 0.72rem; color: #64748b;" id="summary-configured-count">0 of 5 Selected</div>
+                            <div style="font-size: 0.76rem; font-weight: 700; color: #0284c7; margin-top: 2px;" id="summary-per-person-text">Per Person: ৳ 0</div>
                         </div>
                         <div class="summary-total-val" id="summary-price-total">৳ 0</div>
                     </div>
@@ -6368,7 +6389,7 @@
                 <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 1rem; margin-bottom: 1.25rem;">
                     <div>
                         <img src="images/logo.png" alt="TravelUp Global" style="height: 38px; margin-bottom: 4px;">
-                        <div style="font-size: 0.75rem; color: #64748b;">TravelUp Global Corporate Desk • DIU CSE Lab Project</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">TravelUp Global Corporate Desk • Verified B2B Quotation</div>
                         <div style="font-size: 0.75rem; color: #64748b;">NBR BIN: 002938475-0101 • Tax Certificate: NBR-AIT-2026</div>
                     </div>
                     <div style="text-align: right;">
@@ -6734,9 +6755,9 @@
 
     <!-- Hidden Fallback Bridge for Component Synchronization -->
     <div id="planner-dom-bridges" style="display: none;" aria-hidden="true">
-        <span id="total-amount">BDT 40,000</span>
-        <span id="per-person-amount">BDT 10,000</span>
-        <span id="items-count-label">4 Components Selected</span>
+        <span id="total-amount">—</span>
+        <span id="per-person-amount">—</span>
+        <span id="items-count-label">0 Selected</span>
         <span id="origin-display-sub">Dhaka Division</span>
         <span id="destination-display-sub">Chattogram Division</span>
         <span id="nights-count-badge">3 Nights</span>
@@ -8606,14 +8627,50 @@
 
         // Helper Constants & Classification
         const PER_PERSON_SLOTS = new Set([
-            'bus', 'coach', 'flight', 'train', 'launch',
+            'bus', 'coach', 'flight', 'train', 'launch', 'freshup',
             'breakfast', 'lunch', 'dinner', 'cafe',
             'bbq', 'traditionalfood', 'buffet',
-            'parasailing', 'lounge', 'scuba'
+            'parasailing', 'speedboat', 'jetski', 'trekking', 'lounge', 'scuba',
+            'attraction', 'permit'
         ]);
 
         function isPerPersonSlot(slotKey) {
             return PER_PERSON_SLOTS.has(slotKey);
+        }
+
+        function isPerPersonItem(slotKey, item) {
+            const pm = (item && (item.pricingMode || (item.details && item.details.pricingMode) || (item.seatPlan && item.seatPlan.pricingMode))) || '';
+            if (pm === 'per_seat' || pm === 'per_person') return true;
+            if (pm === 'per_vehicle' || pm === 'per_cabin' || pm === 'per_room' || pm === 'per_group') return false;
+            return PER_PERSON_SLOTS.has(slotKey);
+        }
+
+        const DEST_CHECK_META = {
+            coxsbazar: { season: 'Oct–Mar (Clear)', entry: 'Open Access', budget: '৳ 4,200 / pax' },
+            saintmartin: { season: 'Nov–Feb (Calm Sea)', entry: 'Jetty / Travel Pass', budget: '৳ 5,500 / pax' },
+            sajek: { season: 'All Year (Cloud Peak)', entry: 'Army Convoy 10AM/2PM', budget: '৳ 3,900 / pax' },
+            sylhet: { season: 'Jun–Feb (Tea & Haor)', entry: 'Open Access', budget: '৳ 3,200 / pax' },
+            sreemangal: { season: 'Oct–Mar (Breezy)', entry: 'Park / Sanctum Pass', budget: '৳ 2,800 / pax' },
+            bandarban: { season: 'Oct–Feb (Dry Trails)', entry: 'Upazila Permit', budget: '৳ 4,500 / pax' },
+            sundarbans: { season: 'Nov–Feb (Mild Tide)', entry: 'Forest Vessel Pass', budget: '৳ 6,500 / pax' },
+            jaflong: { season: 'Jun–Feb (Clear Water)', entry: 'Open Access', budget: '৳ 3,000 / pax' },
+            kuakata: { season: 'Oct–Mar (Sunrise)', entry: 'Open Access', budget: '৳ 3,400 / pax' },
+            tetulia: { season: 'Oct–Jan (Clear View)', entry: 'Open Access', budget: '৳ 3,200 / pax' }
+        };
+
+        function updateDestReadinessBanner() {
+            const origTitle = (document.getElementById('origin-display-title')?.textContent || 'Dhaka').split(',')[0].trim();
+            const destTitle = (document.getElementById('destination-display-title')?.textContent || "Cox's Bazar").split(',')[0].trim();
+            const slug = (document.getElementById('destination-select')?.value || 'coxsbazar').toLowerCase();
+            const meta = DEST_CHECK_META[slug] || { season: 'Oct–Mar (Pleasant)', entry: 'Standard Entry', budget: '৳ 3,800 / pax' };
+            const rEl = document.getElementById('dc-route');
+            const sEl = document.getElementById('dc-season');
+            const eEl = document.getElementById('dc-entry');
+            const bEl = document.getElementById('dc-budget');
+            if (rEl) rEl.textContent = `${origTitle} → ${destTitle}`;
+            if (sEl) sEl.textContent = meta.season;
+            if (eEl) eEl.textContent = meta.entry;
+            if (bEl) bEl.textContent = meta.budget;
         }
 
         // Trip Type & Group Composition State (Problem 3, 4, 10 & MySQL Live Sync)
@@ -8807,6 +8864,7 @@
 
         async function onDestinationChanged() {
             const dest = document.getElementById('destination-select')?.value;
+            updateDestReadinessBanner();
             await loadDatabaseInventory(dest);
             if (typeof renderAllCategoryServices === 'function') {
                 renderAllCategoryServices();
@@ -8876,44 +8934,48 @@
 
         function getItemPriceCalculation(slotKey, item, travelers) {
             if (!item) return { itemTotal: 0, perPersonShare: 0, subtitle: '' };
+            const pax = Math.max(1, parseInt(travelers, 10) || 1);
+            const nights = Math.max(1, calculateNights() || 1);
 
-            // Hotel / Resort / Cottage / Villa with selected room
-            if (item.selectedRoom) {
-                const roomPrice = item.selectedRoom.price;
-                const perPersonShare = Math.round(roomPrice / travelers);
-                return {
-                    itemTotal: roomPrice,
-                    perPersonShare: perPersonShare,
-                    subtitle: `BDT ${perPersonShare.toLocaleString()} / person (shared)`
-                };
-            }
-
-            // Dining with customized menu
-            if (item.selectedMenu) {
-                const rate = item.selectedMenu.perPersonPrice;
-                const itemTotal = rate * travelers;
+            if (item.selectedRoom || slotKey === 'hotel' || slotKey === 'resort' || slotKey === 'cottage' || slotKey === 'villa') {
+                const roomPrice = (item.selectedRoom && item.selectedRoom.price) ? item.selectedRoom.price : item.price;
+                const cap = (item.selectedRoom && item.selectedRoom.capacity) ? item.selectedRoom.capacity : 2;
+                const rooms = Math.max(1, Math.ceil(pax / cap));
+                const itemTotal = roomPrice * nights * rooms;
+                const perPersonShare = Math.round(itemTotal / pax);
                 return {
                     itemTotal: itemTotal,
-                    perPersonShare: rate,
-                    subtitle: `BDT ${rate.toLocaleString()} × ${travelers} pax`
+                    perPersonShare: perPersonShare,
+                    subtitle: `${rooms} Room × ${nights}N • BDT ${perPersonShare.toLocaleString()} / pax`
                 };
             }
 
-            // Standard per-person vs per-group
-            const isPerPerson = (item.pricingType === 'per_person') || isPerPersonSlot(slotKey);
+            if (item.selectedMenu) {
+                const rate = item.selectedMenu.perPersonPrice;
+                const itemTotal = rate * pax * nights;
+                return {
+                    itemTotal: itemTotal,
+                    perPersonShare: rate * nights,
+                    subtitle: `BDT ${rate.toLocaleString()} × ${pax} pax × ${nights}D`
+                };
+            }
+
+            const isPerPerson = isPerPersonItem(slotKey, item);
+            const isRoundTransit = ['bus', 'coach', 'flight', 'train', 'launch'].includes(slotKey) && currentTripType === 'round_trip';
+            const legMult = isRoundTransit ? 2 : 1;
             let itemTotal = 0;
             let perPersonShare = 0;
             let subtitle = '';
 
             if (isPerPerson) {
-                const count = (item.selectedSeats && item.selectedSeats.length > 0) ? item.selectedSeats.length : travelers;
-                itemTotal = item.price * count;
-                perPersonShare = item.price;
-                subtitle = `BDT ${item.price.toLocaleString()} × ${count} pax`;
+                const count = (item.selectedSeats && item.selectedSeats.length > 0) ? item.selectedSeats.length : pax;
+                itemTotal = item.price * count * legMult;
+                perPersonShare = item.price * legMult;
+                subtitle = `BDT ${item.price.toLocaleString()} × ${count} ${isRoundTransit ? 'seats (RT)' : 'pax'}`;
             } else {
                 itemTotal = item.price;
-                perPersonShare = Math.round(item.price / travelers);
-                subtitle = `BDT ${perPersonShare.toLocaleString()} / person (shared)`;
+                perPersonShare = Math.round(item.price / pax);
+                subtitle = `BDT ${item.price.toLocaleString()} group (BDT ${perPersonShare.toLocaleString()} / pax)`;
             }
 
             return { itemTotal, perPersonShare, subtitle };
@@ -10936,10 +10998,12 @@
                             id: v.id || `live-${v.name}`,
                             name: `${v.operator || 'Operator'} - ${v.name}`,
                             sub: `${v.specs || 'AC Coach'} • ${v.from} ➔ ${v.to} • ${v.depTime || '10:30 PM'} (${v.duration || '8h'})`,
-                            price: parseFloat(v.fare) || 1200,
+                            price: parseFloat(v.fare) || 850,
+                            pricingMode: v.pricingMode || 'per_seat',
+                            modeMeta: v.modeMeta || {},
                             img: v.photo || 'images/operators/bus_ena_sleeper_exact.png',
                             routeStops: (v.stoppages && v.stoppages.length > 0) ? v.stoppages.map(s => s.name || s.upazila) : [v.from, v.to],
-                            amenities: ['AC', 'Reclining Seat', 'Charging Port', 'Water Bottle'],
+                            amenities: ['Verified Carrier', 'Digital PNR', 'GPS Tracking'],
                             seatPlan: v.seatPlan,
                             stoppages: v.stoppages,
                             stageFares: v.stageFares,
@@ -10948,7 +11012,8 @@
                             linkedDestination: v.linkedDestination
                         };
                         const m = String(v.modeType || 'bus').toLowerCase();
-                        const targetSlots = m === 'bus' ? ['coach', 'bus'] : [m];
+                        const clsL = String(v.specs || '').toLowerCase();
+                        const targetSlots = m === 'bus' ? (clsL.includes('non-ac') ? ['bus'] : ['coach', 'bus']) : [m];
                         targetSlots.forEach(sk => {
                             if (Array.isArray(inventory[sk])) {
                                 inventory[sk] = [mappedItem, ...inventory[sk].filter(existing => existing.id !== mappedItem.id)];
@@ -11070,25 +11135,27 @@
 
             // Map slot to mockupSelections category
             let catId = null;
-            if (['bus', 'coach', 'flight', 'train', 'microbus', 'cng', 'launch', 'jeep', 'truck'].includes(slotName)) {
+            if (['bus', 'coach', 'flight', 'train', 'microbus', 'shuttle', 'cng', 'taxi', 'launch', 'jeep', 'truck'].includes(slotName)) {
                 catId = 'transit';
-                ['bus', 'coach', 'flight', 'train', 'microbus', 'cng', 'launch', 'jeep', 'truck'].forEach(s => {
+                ['bus', 'coach', 'flight', 'train', 'microbus', 'shuttle', 'cng', 'taxi', 'launch', 'jeep', 'truck'].forEach(s => {
                     if (s !== slotName) currentTour[s] = null;
                 });
+                const isPerPax = isPerPersonItem(slotName, itemToStore);
                 mockupSelections.transit = {
                     slotName: slotName,
                     id: item.id,
                     name: item.name,
                     price: item.price,
+                    pricingMode: item.pricingMode || (isPerPax ? 'per_seat' : 'per_vehicle'),
                     subType: slotName,
-                    unit: (slotName === 'microbus' || slotName === 'cng' || slotName === 'truck' ? 'vehicle' : 'person'),
+                    unit: isPerPax ? 'person' : 'vehicle',
                     selectedSeats: itemToStore.selectedSeats || [],
                     selectedTimeSlot: itemToStore.selectedTimeSlot || null,
                     bogie: itemToStore.bogie || null
                 };
-            } else if (['hotel', 'resort', 'cottage', 'villa'].includes(slotName)) {
+            } else if (['hotel', 'resort', 'cottage', 'villa', 'freshup'].includes(slotName)) {
                 catId = 'accommodation';
-                ['hotel', 'resort', 'cottage', 'villa'].forEach(s => {
+                ['hotel', 'resort', 'cottage', 'villa', 'freshup'].forEach(s => {
                     if (s !== slotName) currentTour[s] = null;
                 });
                 const effectivePrice = itemToStore.selectedRoom ? itemToStore.selectedRoom.price : item.price;
@@ -11097,8 +11164,9 @@
                     id: item.id,
                     name: item.name,
                     price: effectivePrice,
+                    pricingMode: (item.details && item.details.pricingMode) || (slotName === 'freshup' ? 'per_person' : 'per_room'),
                     subType: slotName,
-                    unit: 'night',
+                    unit: slotName === 'freshup' ? 'person' : 'night',
                     selectedRoom: itemToStore.selectedRoom || null
                 };
             } else if (['breakfast', 'lunch', 'dinner', 'bbq', 'cafe', 'traditionalfood', 'buffet'].includes(slotName)) {
@@ -11113,7 +11181,7 @@
                     unit: 'person',
                     selectedMenu: itemToStore.selectedMenu || null
                 };
-            } else if (['parasailing', 'speedboat', 'jetski', 'scuba', 'lounge'].includes(slotName)) {
+            } else if (['parasailing', 'speedboat', 'jetski', 'trekking', 'scuba', 'lounge'].includes(slotName)) {
                 catId = 'recreation';
                 mockupSelections.recreation = {
                     slotName: slotName,
@@ -11124,15 +11192,17 @@
                     unit: 'person',
                     selectedTimeSlot: itemToStore.selectedTimeSlot || null
                 };
-            } else if (['guide', 'permit', 'honeymoon'].includes(slotName)) {
+            } else if (['guide', 'permit', 'honeymoon', 'attraction'].includes(slotName)) {
                 catId = 'addons';
+                const isPerPax = isPerPersonItem(slotName, itemToStore);
                 mockupSelections.addons = {
                     slotName: slotName,
                     id: item.id,
                     name: item.name,
                     price: item.price,
+                    pricingMode: (item.details && item.details.pricingMode) || (isPerPax ? 'per_person' : 'per_group'),
                     subType: slotName,
-                    unit: 'package',
+                    unit: isPerPax ? 'person' : 'package',
                     selectedTimeSlot: itemToStore.selectedTimeSlot || null
                 };
             }
@@ -11821,8 +11891,8 @@
         function recalculateTotals() {
             const travelers = getTravelerCount();
             let grandTotal = 0;
+            let perPersonSum = 0;
             let configuredCount = 0;
-            const activeScenarios = new Set();
 
             for (const slotKey in currentTour) {
                 const item = currentTour[slotKey];
@@ -11830,10 +11900,11 @@
                     configuredCount++;
                     const calc = getItemPriceCalculation(slotKey, item, travelers);
                     grandTotal += calc.itemTotal;
+                    perPersonSum += calc.perPersonShare;
 
                     const priceEl = document.getElementById(`price-${slotKey}`);
                     const valEl = document.getElementById(`val-${slotKey}`);
-                    
+
                     let labelSuffix = '';
                     if (item.bogie && item.selectedSeats && item.selectedSeats.length > 0) {
                         labelSuffix = ` (${item.bogie}, Seats: ${item.selectedSeats.join(', ')})`;
@@ -11854,13 +11925,7 @@
                             <div style="font-size: 0.72rem; color: var(--st-text-muted); font-weight: 600;">${calc.subtitle}</div>
                         `;
                     }
-
-                    if (item.scenario) activeScenarios.add(item.scenario);
                 }
-            }
-
-            if (travelers > 1 && configuredCount > 0) {
-                activeScenarios.add("Scenario 5: Multi-Bed Cost Decomposition");
             }
 
             if (configuredCount === 0) {
@@ -11868,18 +11933,12 @@
                 document.getElementById('per-person-amount').textContent = '—';
                 document.getElementById('items-count-label').textContent = '0 Components Selected';
             } else {
-                const perPerson = travelers > 0 ? Math.round(grandTotal / travelers) : 0;
+                const perPerson = Math.round(perPersonSum);
                 document.getElementById('total-amount').textContent = `BDT ${grandTotal.toLocaleString()}`;
                 document.getElementById('per-person-amount').textContent = `BDT ${perPerson.toLocaleString()}`;
                 document.getElementById('items-count-label').textContent = `${configuredCount} Components Selected`;
             }
 
-            const scenList = document.getElementById('applied-scenarios-list');
-            if (scenList) {
-                scenList.innerHTML = Array.from(activeScenarios).map(s => `
-                    <span class="scen-tag">✓ ${s}</span>
-                `).join('') || '<span style="color: #64748b; font-size: 0.8rem;">Select components to activate real-world scenario calculations.</span>';
-            }
             updateBudgetMeterUI(grandTotal);
             if (typeof updateSidebarSummary === "function") updateSidebarSummary();
         }
@@ -13584,14 +13643,16 @@
                 const amenityPillsHtml = getCompactAmenityPills(catId, sk, item);
 
                 // Price and unit
+                const pm = item.pricingMode || (item.details && item.details.pricingMode) || '';
                 let unitText = 'per person';
-                if (catId === 'accommodation') {
-                    unitText = 'per night';
-                } else if (sk === 'microbus' || sk === 'cng' || sk === 'truck') {
-                    unitText = 'per vehicle';
-                } else if (sk === 'permit' || sk === 'honeymoon') {
-                    unitText = 'per tour';
-                }
+                if (pm === 'per_seat') unitText = 'per seat';
+                else if (pm === 'per_cabin') unitText = 'per cabin';
+                else if (pm === 'per_vehicle') unitText = 'per vehicle';
+                else if (pm === 'per_room' || (catId === 'accommodation' && sk !== 'freshup')) unitText = 'per night';
+                else if (pm === 'per_group' || sk === 'guide' || sk === 'honeymoon') unitText = 'per group';
+                else if (sk === 'freshup') unitText = 'per guest';
+                else if (sk === 'bus' || sk === 'coach' || sk === 'train' || sk === 'flight') unitText = 'per seat';
+                else if (sk === 'microbus' || sk === 'truck') unitText = 'per vehicle';
 
                 // Action Button handler & label
                 let actionBtnFn = '';
@@ -13653,7 +13714,6 @@
                         <div class="provider-details-wrap">
                             <div class="provider-name-text">${item.name}</div>
                             <div class="provider-sub-text">${cleanSub}</div>
-                            ${item.scenario ? `<div class="provider-meta-row"><span class="scen-tag" style="font-size: 0.68rem; padding: 1px 6px;">${item.scenario.split(':')[0]}</span></div>` : ''}
                         </div>
                         <div class="provider-timing-wrap">
                             <div class="provider-time-text">${timing.timeText}</div>
@@ -13783,6 +13843,7 @@
             ];
 
             let grandTotal = 0;
+            let perPersonSum = 0;
             let selectedCount = 0;
             let rowsHtml = '';
 
@@ -13791,45 +13852,68 @@
                 if (sel && sel.name) {
                     selectedCount++;
                     let itemPrice = 0;
+                    let itemPerPax = 0;
                     let metaInfo = '';
 
                     if (c.id === 'transit') {
                         const base = sel.price || 0;
-                        if (sel.unit === 'person') {
+                        const isPerPax = sel.unit === 'person' || sel.pricingMode === 'per_seat' || sel.pricingMode === 'per_person';
+                        if (isPerPax) {
                             const count = (sel.selectedSeats && sel.selectedSeats.length > 0) ? sel.selectedSeats.length : travelers;
-                            itemPrice = base * count * (currentTripType === 'one_way' ? 1 : 2);
+                            const mult = currentTripType === 'one_way' ? 1 : 2;
+                            itemPrice = base * count * mult;
+                            itemPerPax = base * mult;
                             const seatStr = (sel.selectedSeats && sel.selectedSeats.length > 0) ? `Seats: ${sel.selectedSeats.join(', ')}` : `${count} Seats`;
                             const timeStr = sel.selectedTimeSlot ? ` • ${sel.selectedTimeSlot}` : '';
                             const tripStr = currentTripType === 'one_way' ? ' (One-Way)' : ' (Round-Trip)';
                             metaInfo = `${seatStr}${timeStr}${tripStr}`;
                         } else {
                             itemPrice = base;
+                            itemPerPax = Math.round(base / travelers);
                             metaInfo = `Private Vehicle • ${cleanOrigin} ➔ ${cleanDest}`;
                         }
                     } else if (c.id === 'accommodation') {
                         const base = sel.price || 0;
-                        const capacity = (sel.selectedRoom && sel.selectedRoom.capacity) ? sel.selectedRoom.capacity : 2;
-                        const rooms = Math.ceil(travelers / capacity);
-                        itemPrice = base * nights * rooms;
-                        const roomName = sel.selectedRoom ? sel.selectedRoom.name : 'Standard Room';
-                        const floorStr = (sel.selectedRoom && sel.selectedRoom.chosenFloor) ? ` (${sel.selectedRoom.chosenFloor})` : '';
-                        metaInfo = `${roomName}${floorStr} • ${nights} Nights (${rooms} Room${rooms > 1 ? 's' : ''})`;
+                        if (sel.slotName === 'freshup' || sel.pricingMode === 'per_person') {
+                            itemPrice = base * travelers;
+                            itemPerPax = base;
+                            metaInfo = `Morning Fresh-up • ${travelers} Guests`;
+                        } else {
+                            const capacity = (sel.selectedRoom && sel.selectedRoom.capacity) ? sel.selectedRoom.capacity : 2;
+                            const rooms = Math.ceil(travelers / capacity);
+                            itemPrice = base * nights * rooms;
+                            itemPerPax = Math.round(itemPrice / travelers);
+                            const roomName = sel.selectedRoom ? sel.selectedRoom.name : 'Standard Room';
+                            const floorStr = (sel.selectedRoom && sel.selectedRoom.chosenFloor) ? ` (${sel.selectedRoom.chosenFloor})` : '';
+                            metaInfo = `${roomName}${floorStr} • ${nights}N (${rooms} Room${rooms > 1 ? 's' : ''})`;
+                        }
                     } else if (c.id === 'dining') {
                         const base = sel.price || 0;
                         itemPrice = base * travelers * nights;
-                        const menuTitle = sel.selectedMenu ? sel.selectedMenu.packageName : 'Full Board Menu';
+                        itemPerPax = base * nights;
+                        const menuTitle = sel.selectedMenu ? sel.selectedMenu.packageName : 'Meal Plan';
                         metaInfo = `${menuTitle} • ${travelers} Persons × ${nights} Days`;
                     } else if (c.id === 'recreation') {
                         const base = sel.price || 0;
                         itemPrice = base * travelers;
+                        itemPerPax = base;
                         const timeStr = sel.selectedTimeSlot ? `${sel.selectedTimeSlot} • ` : '';
                         metaInfo = `${timeStr}${travelers} Persons`;
                     } else if (c.id === 'addons') {
-                        itemPrice = sel.price || 0;
-                        metaInfo = `Full Trip Package Inclusion`;
+                        const base = sel.price || 0;
+                        if (sel.unit === 'person' || sel.pricingMode === 'per_person') {
+                            itemPrice = base * travelers;
+                            itemPerPax = base;
+                            metaInfo = `${travelers} Tickets`;
+                        } else {
+                            itemPrice = base;
+                            itemPerPax = Math.round(base / travelers);
+                            metaInfo = `Group Inclusion`;
+                        }
                     }
 
                     grandTotal += itemPrice;
+                    perPersonSum += itemPerPax;
 
                     rowsHtml += `
                         <div class="summary-comp-card" id="summary-card-${c.id}">
@@ -13849,8 +13933,8 @@
                                     <button type="button" class="btn-summary-comp edit" onclick="openSummaryItemEditor('${c.id}')" title="Replace or reconfigure this selection">
                                         <i class="material-icons" style="font-size: 13px;">edit</i> Replace
                                     </button>
-                                    <button type="button" class="btn-summary-comp remove" onclick="removeSummaryComponent('${c.id}')" title="Remove (Bad dewa) from trip">
-                                        <i class="material-icons" style="font-size: 13px;">close</i> Bad
+                                    <button type="button" class="btn-summary-comp remove" onclick="removeSummaryComponent('${c.id}')" title="Remove from trip">
+                                        <i class="material-icons" style="font-size: 13px;">close</i> Remove
                                     </button>
                                 </div>
                             </div>
@@ -13889,8 +13973,11 @@
             const totEl = document.getElementById('summary-price-total');
             if (totEl) totEl.textContent = `৳ ${grandTotal.toLocaleString()}`;
 
+            const perPaxEl = document.getElementById('summary-per-person-text');
+            if (perPaxEl) perPaxEl.textContent = `Per Person: ৳ ${Math.round(perPersonSum).toLocaleString()}`;
+
             const countEl = document.getElementById('summary-configured-count');
-            if (countEl) countEl.textContent = `${selectedCount} of 5 Components Selected`;
+            if (countEl) countEl.textContent = `${selectedCount} of 5 Selected`;
 
             const mobStickyTotal = document.getElementById('mobile-sticky-total');
             if (mobStickyTotal) mobStickyTotal.textContent = `৳ ${grandTotal.toLocaleString()}`;
@@ -13898,14 +13985,18 @@
             const oldTotal = document.getElementById('total-amount');
             if (oldTotal) oldTotal.textContent = `BDT ${grandTotal.toLocaleString()}`;
 
+            const oldPerPax = document.getElementById('per-person-amount');
+            if (oldPerPax) oldPerPax.textContent = `BDT ${Math.round(perPersonSum).toLocaleString()}`;
+
             // Route & Dates
             const routeEl = document.getElementById('summary-route-text');
             if (routeEl) routeEl.textContent = `${cleanOrigin} ➔ ${cleanDest}`;
 
-            const deptStr = document.getElementById('dept-date-display')?.textContent || '15 Nov 2025';
-            const retStr = document.getElementById('return-date-display')?.textContent || '18 Nov 2025';
+            const deptStr = document.getElementById('dept-date-display')?.textContent || 'Upcoming';
+            const retStr = document.getElementById('return-date-display')?.textContent || 'Return';
             const datesEl = document.getElementById('summary-dates-text');
             if (datesEl) datesEl.textContent = `${deptStr} – ${retStr}`;
+            if (typeof updateDestReadinessBanner === 'function') updateDestReadinessBanner();
 
             const travelersEl = document.getElementById('summary-travelers-text');
             const displayVal = document.getElementById('traveler-count-display')?.textContent || `${travelers} Travelers (${travelers} Adults)`;
@@ -14048,10 +14139,15 @@
                         }
                     } else if (c.id === 'accommodation') {
                         const base = sel.price || 0;
-                        const capacity = (sel.selectedRoom && sel.selectedRoom.capacity) ? sel.selectedRoom.capacity : 2;
-                        const rooms = Math.ceil(travelers / capacity);
-                        itemPrice = base * nights * rooms;
-                        meta = `${sel.selectedRoom ? sel.selectedRoom.name : 'Standard'} • ${nights} Nights (${rooms} Rooms)`;
+                        if (sel.slotName === 'freshup' || sel.pricingMode === 'per_person') {
+                            itemPrice = base * travelers;
+                            meta = `Morning Fresh-up • ${travelers} Guests`;
+                        } else {
+                            const capacity = (sel.selectedRoom && sel.selectedRoom.capacity) ? sel.selectedRoom.capacity : 2;
+                            const rooms = Math.ceil(travelers / capacity);
+                            itemPrice = base * nights * rooms;
+                            meta = `${sel.selectedRoom ? sel.selectedRoom.name : 'Standard'} • ${nights} Nights (${rooms} Rooms)`;
+                        }
                     } else if (c.id === 'dining') {
                         itemPrice = (sel.price || 0) * travelers * nights;
                         meta = `${sel.selectedMenu ? sel.selectedMenu.packageName : 'Meal Plan'} • ${travelers} Travelers`;
@@ -14059,8 +14155,13 @@
                         itemPrice = (sel.price || 0) * travelers;
                         meta = `${sel.selectedTimeSlot ? sel.selectedTimeSlot + ' • ' : ''}${travelers} Travelers`;
                     } else if (c.id === 'addons') {
-                        itemPrice = sel.price || 0;
-                        meta = 'Package Inclusion';
+                        if (sel.unit === 'person' || sel.pricingMode === 'per_person') {
+                            itemPrice = (sel.price || 0) * travelers;
+                            meta = `${travelers} Tickets`;
+                        } else {
+                            itemPrice = sel.price || 0;
+                            meta = 'Group Inclusion';
+                        }
                     }
                     total += itemPrice;
 
@@ -14172,14 +14273,29 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
-            const today = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            const d5 = new Date(now.getTime() + 5 * 86400000);
+            const d8 = new Date(now.getTime() + 8 * 86400000);
+            const fmtDate = d => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
             const deptInput = document.getElementById('dept-date');
             const retInput = document.getElementById('return-date');
-            if (deptInput) deptInput.setAttribute('min', today);
-            if (retInput) retInput.setAttribute('min', today);
+            if (deptInput) {
+                deptInput.setAttribute('min', today);
+                if (!deptInput.value) deptInput.value = d5.toISOString().split('T')[0];
+                const dDisp = document.getElementById('dept-date-display');
+                if (dDisp) dDisp.textContent = fmtDate(d5);
+            }
+            if (retInput) {
+                retInput.setAttribute('min', today);
+                if (!retInput.value) retInput.value = d8.toISOString().split('T')[0];
+                const rDisp = document.getElementById('return-date-display');
+                if (rDisp) rDisp.textContent = fmtDate(d8);
+            }
 
             // Initial sync with Hostinger MySQL Database + Live Fleet
             const initialDest = document.getElementById('destination-select')?.value || 'coxsbazar';
+            updateDestReadinessBanner();
             await Promise.all([
                 loadDatabaseInventory(initialDest),
                 (window.TRAVELUP_TRANSIT_NETWORK && typeof window.TRAVELUP_TRANSIT_NETWORK.syncFleetFromServer === 'function')
@@ -14363,7 +14479,7 @@
                 <span>© 2026 TravelUp Global. All rights reserved.</span>
             </div>
             <div style="font-weight: 700; color: #cbd5e1;">
-                DIU CSE Lab Project • Roll 39, 34, 36
+                Home-to-Destination Planner
             </div>
         </div>
     </footer>

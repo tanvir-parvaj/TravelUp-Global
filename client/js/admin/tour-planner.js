@@ -1,6 +1,7 @@
 /**
- * TravelUp Global — Admin Tour Planner (6 Dedicated Single-Table Sub-Pages)
- * Zero "Master vs Inventory" duplication; guided 3-step entry synced 1-to-1 with Public Tour Planner.
+ * TravelUp Global — Admin Tour Planner (Category-Specific Destination Workbenches)
+ * Distinct entry fields per Tour Category (Stays, Food, Activities, Permits, Guides, Destinations).
+ * Single-table views, affordable defaults, explicit pricingMode & zero placeholders.
  */
 (function () {
     'use strict';
@@ -10,47 +11,42 @@
             title: 'Destinations',
             icon: 'public',
             slots: [],
-            steps: ['1. Place', '2. Rate & Photo']
+            steps: ['1. Destination', '2. Season & Cost']
         },
         accommodation: {
             title: 'Stays & Fresh-up',
             icon: 'hotel',
             slots: ['hotel', 'resort', 'cottage', 'villa', 'freshup'],
             defaultImg: 'images/subcategories/sub_acc_hotel.png',
-            hasRooms: true,
-            steps: ['1. Place & Type', '2. Name & Rate', '3. Photo & Save']
+            steps: ['1. Spot & Category', '2. Rooms & Rate', '3. Amenities']
         },
         dining: {
             title: 'Food & Dining',
             icon: 'restaurant',
             slots: ['breakfast', 'lunch', 'dinner', 'bbq', 'buffet', 'cafe', 'traditionalfood'],
             defaultImg: 'images/categories/cat_food.png',
-            hasRooms: false,
-            steps: ['1. Place & Meal', '2. Menu & Rate', '3. Photo & Save']
+            steps: ['1. Spot & Meal', '2. Cuisine & Rate', '3. Photo']
         },
         activities: {
             title: 'Activities',
             icon: 'surfing',
-            slots: ['scuba', 'parasailing', 'speedboat', 'trekking', 'lounge'],
+            slots: ['parasailing', 'speedboat', 'scuba', 'trekking', 'lounge'],
             defaultImg: 'images/subcategories/sub_act_parasailing.png',
-            hasRooms: false,
-            steps: ['1. Place & Activity', '2. Name & Rate', '3. Photo & Save']
+            steps: ['1. Spot & Activity', '2. Session & Fee', '3. Photo']
         },
         attractions: {
-            title: 'Attractions',
+            title: 'Attractions & Permits',
             icon: 'confirmation_number',
             slots: ['attraction', 'permit'],
             defaultImg: 'images/subcategories/sub_att_waterfalls.png',
-            hasRooms: false,
-            steps: ['1. Place & Spot', '2. Entry & Fee', '3. Photo & Save']
+            steps: ['1. Spot & Pass', '2. Gate & Fee', '3. Photo']
         },
         guide_support: {
             title: 'Guides & Add-ons',
             icon: 'support_agent',
             slots: ['guide', 'honeymoon'],
             defaultImg: 'images/categories/cat_guide.png',
-            hasRooms: false,
-            steps: ['1. Place & Type', '2. Service & Rate', '3. Photo & Save']
+            steps: ['1. Spot & Role', '2. Scope & Rate', '3. Photo']
         }
     };
 
@@ -65,7 +61,7 @@
         { slug: 'all', label: 'All' }
     ];
 
-    function toCanonicalSlug(raw) {
+    function toCanon(raw) {
         const s = String(raw || '').trim().toLowerCase();
         if (!s || s === 'all') return 'all';
         if (s.includes('cox')) return 'coxsbazar';
@@ -96,26 +92,38 @@
         const cfg = SUBPAGE_CFG[subPage] || SUBPAGE_CFG.accommodation;
         if (subPage === 'destinations') {
             return {
-                name_en: '',
-                slug: '',
-                city: '',
-                country: 'Bangladesh',
-                travel_type: 'domestic',
-                price_bdt: 9500,
-                average_duration: '3 Days 2 Nights',
-                is_featured: 1,
+                name_en: '', slug: '', city: '', country: 'Bangladesh',
+                travel_type: 'domestic', price_bdt: 4500, average_duration: '3 Days 2 Nights',
+                best_season: 'Oct - Mar', climate_note: 'Dry & Pleasant', is_featured: 1,
                 image_url: 'images/subcategories/sub_att_beaches.png'
             };
         }
+        const defaultPrices = { accommodation: 1800, dining: 250, activities: 650, attractions: 100, guide_support: 800 };
+        const defaultPModes = { accommodation: 'per_room', dining: 'per_person', activities: 'per_person', attractions: 'per_person', guide_support: 'per_group' };
         return {
             destination_slug: 'coxsbazar',
             slot_key: cfg.slots[0] || 'hotel',
             domain_key: subPage,
             name: '',
             sub: '',
-            price: 2500,
-            has_rooms: cfg.hasRooms ? 1 : 0,
-            img: cfg.defaultImg || 'images/categories/cat_accommodation.png'
+            price: defaultPrices[subPage] || 500,
+            has_rooms: subPage === 'accommodation' ? 1 : 0,
+            img: cfg.defaultImg || 'images/categories/cat_accommodation.png',
+            details: {
+                pricingMode: defaultPModes[subPage] || 'per_person',
+                roomType: 'AC Couple Deluxe',
+                capacity: 2,
+                checkTime: 'Check-in 12:00 PM',
+                amenities: ['AC', 'WiFi'],
+                cuisine: 'Bangladeshi',
+                servingTime: 'Daily 1:00 PM - 10:00 PM',
+                menuItems: 'Steamed Rice, Curry, Salad',
+                activityTiming: 'Afternoon (03:00 PM)',
+                duration: '45 mins',
+                gearIncluded: 'Safety Jacket & Briefing',
+                openHours: '09:00 AM - 05:00 PM',
+                languages: 'Bangla, English'
+            }
         };
     }
 
@@ -130,17 +138,13 @@
                     state.search = '';
                 }
                 state.subPage = targetSub;
-            } else if (targetSub === 'cargo_logistics') {
-                state.subPage = 'guide_support';
             }
-
             if (opts.openNew) {
                 state.wizardOpen = true;
                 state.wizardStep = 1;
                 state.editId = null;
                 state.draft = freshDraft(state.subPage);
             }
-
             this.container = container;
             await this.loadData();
         },
@@ -151,24 +155,19 @@
                 state.destRows = destRes.rows || [];
                 const merged = [...CANON_DESTS];
                 state.destRows.forEach(d => {
-                    const sl = toCanonicalSlug(d.slug || d.name_en);
-                    if (sl && !merged.some(x => x.slug === sl)) {
-                        merged.push({ slug: sl, label: d.name_en });
-                    }
+                    const sl = toCanon(d.slug || d.name_en);
+                    if (sl && !merged.some(x => x.slug === sl)) merged.push({ slug: sl, label: d.name_en });
                 });
                 state.destinations = merged;
 
+                const cfg = SUBPAGE_CFG[state.subPage] || SUBPAGE_CFG.accommodation;
                 if (state.subPage !== 'destinations') {
-                    const invDomain = state.subPage === 'guide_support' ? 'all' : state.subPage;
-                    const invRes = await API.getInventoryComponents({ domain_key: invDomain, include_inactive: '1' });
-                    const raw = invRes.items || [];
-                    const cfg = SUBPAGE_CFG[state.subPage];
-                    state.rows = raw.filter(r => cfg.slots.includes(r.slot_key));
+                    const invRes = await API.getInventoryComponents({ domain_key: state.subPage, include_inactive: '1' });
+                    state.rows = (invRes.items || []).filter(r => cfg.slots.includes(r.slot_key));
                 }
-
                 this.paint();
             } catch (err) {
-                PortalShell.toast(err.message || 'Load failed', 'error');
+                if (this.container) this.container.innerHTML = `<div class="tug-card">${AdminApp.esc(err.message)}</div>`;
             }
         },
 
@@ -176,26 +175,23 @@
             const container = this.container;
             if (!container) return;
             const cfg = SUBPAGE_CFG[state.subPage] || SUBPAGE_CFG.accommodation;
-
-            if (state.subPage === 'destinations') {
-                this.paintDestinations(container, cfg);
-                return;
-            }
+            if (state.subPage === 'destinations') return this.paintDestinations(container);
 
             const q = state.search.trim().toLowerCase();
-            const list = state.rows.filter(r => {
-                if (state.slotFilter !== 'all' && r.slot_key !== state.slotFilter) return false;
-                if (state.destFilter !== 'all' && toCanonicalSlug(r.destination_slug) !== state.destFilter && r.destination_slug !== 'all') return false;
+            const list = state.rows.filter(s => {
+                if (state.destFilter !== 'all' && toCanon(s.destination_slug) !== state.destFilter) return false;
+                if (state.slotFilter !== 'all' && s.slot_key !== state.slotFilter) return false;
                 if (!q) return true;
-                return `${r.name} ${r.sub} ${r.slot_key} ${r.destination_slug}`.toLowerCase().includes(q);
+                return `${s.name} ${s.sub} ${s.slot_key} ${s.destination_slug}`.toLowerCase().includes(q);
             });
 
             container.innerHTML = `
                 <div class="adm-page-head">
                     <div class="adm-page-title-wrap">
                         <h1 class="adm-page-title">
+                            <i class="material-icons" style="color:var(--tug-primary);">${cfg.icon}</i>
                             <span>${AdminApp.esc(cfg.title)}</span>
-                            <span class="tug-badge tug-badge-info">${state.rows.length}</span>
+                            <span class="tug-badge tug-badge-primary">${state.rows.length}</span>
                         </h1>
                     </div>
                     <div class="adm-head-actions">
@@ -206,15 +202,12 @@
                     </div>
                 </div>
 
-                ${state.wizardOpen ? this.renderServiceWizardHtml(cfg) : ''}
+                ${state.wizardOpen ? this.renderWizardHtml(cfg) : ''}
 
                 <div class="adm-search-shell">
-                    <div class="adm-search-input-wrap">
-                        <i class="material-icons">search</i>
-                        <input type="text" id="tour-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search">
-                    </div>
+                    <div class="adm-search-input-wrap"><i class="material-icons">search</i><input type="text" id="tour-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search"></div>
                     <select id="tour-dest-filter" class="tug-select adm-select-sm" style="width:auto;min-width:130px;">
-                        <option value="all" ${state.destFilter === 'all' ? 'selected' : ''}>All Destinations</option>
+                        <option value="all" ${state.destFilter === 'all' ? 'selected' : ''}>All Spots</option>
                         ${state.destinations.filter(d => d.slug !== 'all').map(d => `<option value="${AdminApp.esc(d.slug)}" ${state.destFilter === d.slug ? 'selected' : ''}>${AdminApp.esc(d.label)}</option>`).join('')}
                     </select>
                     <div class="adm-filter-pills">
@@ -235,7 +228,7 @@
                                     <tr>
                                         <th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="tour_planner_inventory" aria-label="Select all"></th>
                                         <th>Name</th>
-                                        <th>Type</th>
+                                        <th>Category</th>
                                         <th>Destination</th>
                                         <th>Rate</th>
                                         <th>Live</th>
@@ -243,127 +236,127 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${list.map(s => `
-                                        <tr>
-                                            <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="tour_planner_inventory" value="${s.id}" aria-label="Select"></td>
-                                            <td>
-                                                <div style="display:flex;align-items:center;gap:10px;">
-                                                    <img src="${AdminApp.esc(s.img)}" class="adm-thumb" onerror="this.src='images/logo.png'">
-                                                    <div>
-                                                        <div class="adm-row-title">${AdminApp.esc(s.name)}</div>
-                                                        <div class="adm-row-sub">${AdminApp.esc(s.sub)}</div>
+                                    ${list.map(s => {
+                                        const det = s.details || {};
+                                        const pTag = (det.pricingMode || (s.has_rooms ? 'per_room' : 'per_person')).replace('_', ' ').toUpperCase();
+                                        return `
+                                            <tr>
+                                                <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="tour_planner_inventory" value="${s.id}" aria-label="Select"></td>
+                                                <td>
+                                                    <div style="display:flex;align-items:center;gap:10px;">
+                                                        <img src="${AdminApp.esc(s.img)}" class="adm-thumb" onerror="this.src='images/logo.png'">
+                                                        <div>
+                                                            <div class="adm-row-title">${AdminApp.esc(s.name)}</div>
+                                                            <div class="adm-row-sub">${AdminApp.esc(s.sub)}</div>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tug-badge tug-badge-primary">${AdminApp.esc(String(s.slot_key).toUpperCase())}</span></td>
-                                            <td>${AdminApp.esc(s.destination_slug)}</td>
-                                            <td class="tug-mono" style="font-weight:700;">${AdminApp.fmtTaka(s.price)}</td>
-                                            <td>
-                                                <label class="adm-switch">
-                                                    <input type="checkbox" ${s.is_active ? 'checked' : ''} data-toggle-inv="${s.id}">
-                                                    <span class="adm-switch-track"></span>
-                                                </label>
-                                            </td>
-                                            <td>
-                                                <div class="adm-actions-cell">
-                                                    <button type="button" class="adm-icon-btn" data-edit-inv="${s.id}"><i class="material-icons">edit</i></button>
-                                                    <button type="button" class="adm-icon-btn danger" data-del-inv="${s.id}"><i class="material-icons">delete</i></button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    `).join('')}
+                                                </td>
+                                                <td><span class="tug-badge tug-badge-primary">${AdminApp.esc(String(s.slot_key).toUpperCase())}</span></td>
+                                                <td>${AdminApp.esc(s.destination_slug)}</td>
+                                                <td class="tug-mono" style="font-weight:700;">${AdminApp.fmtTaka(s.price)}<div class="adm-row-sub">${AdminApp.esc(pTag)}</div></td>
+                                                <td><label class="adm-switch"><input type="checkbox" ${s.is_active ? 'checked' : ''} data-toggle-inv="${s.id}"><span class="adm-switch-track"></span></label></td>
+                                                <td><div class="adm-actions-cell"><button type="button" class="adm-icon-btn" data-edit-inv="${s.id}"><i class="material-icons">edit</i></button><button type="button" class="adm-icon-btn danger" data-del-inv="${s.id}"><i class="material-icons">delete</i></button></div></td>
+                                            </tr>`;
+                                    }).join('')}
                                 </tbody>
                             </table>
                         </div>
                     `}
                 </div>
             `;
-
             this.bindServiceEvents(container, cfg);
         },
 
-        renderServiceWizardHtml(cfg) {
+        renderWizardHtml(cfg) {
             const d = state.draft || freshDraft(state.subPage);
+            const det = d.details || {};
+            const sub = state.subPage;
             const step = state.wizardStep;
+            let body = '';
 
-            let stepHtml = '';
             if (step === 1) {
-                stepHtml = `
-                    <div class="adm-form-2" style="margin-bottom:12px;">
-                        <div class="adm-field">
-                            <label class="adm-label">Destination</label>
-                            <select id="tw-dest" class="tug-select">
-                                ${state.destinations.map(ds => `<option value="${AdminApp.esc(ds.slug)}" ${toCanonicalSlug(d.destination_slug) === ds.slug ? 'selected' : ''}>${AdminApp.esc(ds.label)}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div class="adm-field">
-                            <label class="adm-label">Type</label>
-                            <div class="adm-choice-grid">
-                                ${cfg.slots.map(sk => `
-                                    <button type="button" class="adm-choice-btn ${d.slot_key === sk ? 'active' : ''}" data-tw-slot="${sk}">${sk.toUpperCase()}</button>
-                                `).join('')}
-                            </div>
-                        </div>
-                    </div>
-                `;
+                body = `
+                    <div class="adm-form-2">
+                        <div class="adm-field"><label class="adm-label">Destination</label><select id="tw-dest" class="tug-select">${state.destinations.map(ds => `<option value="${AdminApp.esc(ds.slug)}" ${toCanon(d.destination_slug) === ds.slug ? 'selected' : ''}>${AdminApp.esc(ds.label)}</option>`).join('')}</select></div>
+                        <div class="adm-field"><label class="adm-label">Category</label><div class="adm-choice-grid">${cfg.slots.map(sk => `<button type="button" class="adm-choice-btn ${d.slot_key === sk ? 'active' : ''}" data-tw-slot="${sk}">${sk.toUpperCase()}</button>`).join('')}</div></div>
+                    </div>`;
             } else if (step === 2) {
-                stepHtml = `
-                    <div class="adm-form-2">
-                        <div class="adm-field">
-                            <label class="adm-label">Name</label>
-                            <input type="text" id="tw-name" class="tug-input" value="${AdminApp.esc(d.name)}">
-                        </div>
-                        <div class="adm-field">
-                            <label class="adm-label">Rate</label>
-                            <div class="adm-input-unit">
-                                <input type="number" id="tw-price" value="${d.price}">
-                                <span class="adm-unit-tag">BDT</span>
-                            </div>
-                        </div>
-                        <div class="adm-field">
-                            <label class="adm-label">Area / Note</label>
-                            <input type="text" id="tw-sub" class="tug-input" value="${AdminApp.esc(d.sub)}">
-                        </div>
-                        <div class="adm-field">
-                            <label class="adm-label">Charge</label>
-                            <select id="tw-rooms" class="tug-select">
-                                <option value="0" ${!d.has_rooms ? 'selected' : ''}>Unit</option>
-                                <option value="1" ${d.has_rooms ? 'selected' : ''}>Room</option>
-                            </select>
-                        </div>
-                    </div>
-                `;
+                if (sub === 'accommodation') {
+                    body = `
+                        <div class="adm-form-2">
+                            <div class="adm-field"><label class="adm-label">Property Name</label><input type="text" id="tw-name" class="tug-input" value="${AdminApp.esc(d.name)}"></div>
+                            <div class="adm-field"><label class="adm-label">Area</label><input type="text" id="tw-sub" class="tug-input" value="${AdminApp.esc(d.sub)}"></div>
+                            <div class="adm-field"><label class="adm-label">Room Tier</label><select id="tw-rtype" class="tug-select">${['Standard AC Couple', 'Sea-View Deluxe', 'Family 4-Bed Room', 'Eco Bamboo Cottage', 'Early Fresh-up 5AM-11AM'].map(r => `<option value="${r}" ${det.roomType === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+                            <div class="adm-field"><label class="adm-label">Max Guests</label><input type="number" id="tw-cap" class="tug-input" value="${det.capacity || 2}"></div>
+                            <div class="adm-field"><label class="adm-label">Charge Basis</label><select id="tw-pmode" class="tug-select"><option value="per_room" ${det.pricingMode === 'per_room' ? 'selected' : ''}>Per Room / Night</option><option value="per_person" ${det.pricingMode === 'per_person' ? 'selected' : ''}>Per Person</option></select></div>
+                            <div class="adm-field"><label class="adm-label">Nightly Rate</label><div class="adm-input-unit"><input type="number" id="tw-price" value="${d.price}"><span class="adm-unit-tag">BDT</span></div></div>
+                        </div>`;
+                } else if (sub === 'dining') {
+                    body = `
+                        <div class="adm-form-2">
+                            <div class="adm-field"><label class="adm-label">Restaurant / Menu</label><input type="text" id="tw-name" class="tug-input" value="${AdminApp.esc(d.name)}"></div>
+                            <div class="adm-field"><label class="adm-label">Cuisine</label><select id="tw-cuisine" class="tug-select">${['Bangladeshi', 'Coastal Seafood', 'Hill Tribal', 'Continental', 'Tea & Snacks'].map(c => `<option value="${c}" ${det.cuisine === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+                            <div class="adm-field"><label class="adm-label">Included Dishes</label><input type="text" id="tw-menu" class="tug-input" value="${AdminApp.esc(det.menuItems || '')}"></div>
+                            <div class="adm-field"><label class="adm-label">Serving Hours</label><input type="text" id="tw-time" class="tug-input" value="${AdminApp.esc(det.servingTime || '')}"></div>
+                            <div class="adm-field"><label class="adm-label">Rate / Person</label><div class="adm-input-unit"><input type="number" id="tw-price" value="${d.price}"><span class="adm-unit-tag">BDT</span></div></div>
+                            <div class="adm-field"><label class="adm-label">Location Note</label><input type="text" id="tw-sub" class="tug-input" value="${AdminApp.esc(d.sub)}"></div>
+                        </div>`;
+                } else if (sub === 'activities') {
+                    body = `
+                        <div class="adm-form-2">
+                            <div class="adm-field"><label class="adm-label">Activity Title</label><input type="text" id="tw-name" class="tug-input" value="${AdminApp.esc(d.name)}"></div>
+                            <div class="adm-field"><label class="adm-label">Session Timing</label><select id="tw-timing" class="tug-select">${['Sunrise (06:00 AM)', 'Morning (09:30 AM)', 'Afternoon (03:00 PM)', 'Sunset (05:00 PM)'].map(t => `<option value="${t}" ${det.activityTiming === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+                            <div class="adm-field"><label class="adm-label">Duration</label><input type="text" id="tw-dur" class="tug-input" value="${AdminApp.esc(det.duration || '')}"></div>
+                            <div class="adm-field"><label class="adm-label">Safety Gear</label><input type="text" id="tw-gear" class="tug-input" value="${AdminApp.esc(det.gearIncluded || '')}"></div>
+                            <div class="adm-field"><label class="adm-label">Fee / Person</label><div class="adm-input-unit"><input type="number" id="tw-price" value="${d.price}"><span class="adm-unit-tag">BDT</span></div></div>
+                            <div class="adm-field"><label class="adm-label">Spot Note</label><input type="text" id="tw-sub" class="tug-input" value="${AdminApp.esc(d.sub)}"></div>
+                        </div>`;
+                } else if (sub === 'attractions') {
+                    body = `
+                        <div class="adm-form-2">
+                            <div class="adm-field"><label class="adm-label">Spot / Permit</label><input type="text" id="tw-name" class="tug-input" value="${AdminApp.esc(d.name)}"></div>
+                            <div class="adm-field"><label class="adm-label">Gate Hours</label><input type="text" id="tw-hours" class="tug-input" value="${AdminApp.esc(det.openHours || '')}"></div>
+                            <div class="adm-field"><label class="adm-label">Charge Basis</label><select id="tw-pmode" class="tug-select"><option value="per_person" ${det.pricingMode === 'per_person' ? 'selected' : ''}>Per Ticket</option><option value="per_group" ${det.pricingMode === 'per_group' ? 'selected' : ''}>Per Group</option></select></div>
+                            <div class="adm-field"><label class="adm-label">Entry Fee</label><div class="adm-input-unit"><input type="number" id="tw-price" value="${d.price}"><span class="adm-unit-tag">BDT</span></div></div>
+                            <div class="adm-field adm-span-2"><label class="adm-label">Access Note</label><input type="text" id="tw-sub" class="tug-input" value="${AdminApp.esc(d.sub)}"></div>
+                        </div>`;
+                } else {
+                    body = `
+                        <div class="adm-form-2">
+                            <div class="adm-field"><label class="adm-label">Service Title</label><input type="text" id="tw-name" class="tug-input" value="${AdminApp.esc(d.name)}"></div>
+                            <div class="adm-field"><label class="adm-label">Languages / Gear</label><input type="text" id="tw-lang" class="tug-input" value="${AdminApp.esc(det.languages || '')}"></div>
+                            <div class="adm-field"><label class="adm-label">Charge Basis</label><select id="tw-pmode" class="tug-select"><option value="per_group" ${det.pricingMode === 'per_group' ? 'selected' : ''}>Per Group / Day</option><option value="per_person" ${det.pricingMode === 'per_person' ? 'selected' : ''}>Per Person</option></select></div>
+                            <div class="adm-field"><label class="adm-label">Rate</label><div class="adm-input-unit"><input type="number" id="tw-price" value="${d.price}"><span class="adm-unit-tag">BDT</span></div></div>
+                            <div class="adm-field adm-span-2"><label class="adm-label">Coverage</label><input type="text" id="tw-sub" class="tug-input" value="${AdminApp.esc(d.sub)}"></div>
+                        </div>`;
+                }
             } else {
-                stepHtml = `
+                const amList = ['AC', 'WiFi', 'Breakfast', 'Sea / Hill View', 'Pool', 'Hot Shower'];
+                const activeAms = new Set(det.amenities || []);
+                body = `
                     <div class="adm-form-2">
-                        <div class="adm-field adm-span-2">
-                            <label class="adm-label">Photo</label>
-                            ${AdminApp.uploadFieldHtml('tw-img', d.img)}
-                        </div>
-                    </div>
-                `;
+                        ${sub === 'accommodation' ? `
+                            <div class="adm-field adm-span-2">
+                                <label class="adm-label">Amenities</label>
+                                <div class="adm-check-grid">${amList.map(a => `<label class="adm-check-pill"><input type="checkbox" class="tw-am-chk" value="${a}" ${activeAms.has(a) ? 'checked' : ''}><span>${a}</span></label>`).join('')}</div>
+                            </div>
+                        ` : ''}
+                        <div class="adm-field adm-span-2"><label class="adm-label">Photo</label>${AdminApp.uploadFieldHtml('tw-img', d.img)}</div>
+                    </div>`;
             }
 
             return `
                 <div class="adm-wizard" id="tour-wizard">
                     <div class="adm-wizard-head">
                         <div class="adm-step-bar">
-                            ${cfg.steps.map((lbl, i) => {
-                                const n = i + 1;
-                                const cls = step === n ? 'active' : step > n ? 'done' : '';
-                                return `<button type="button" class="adm-step-pill ${cls}" data-tw-jump="${n}">${AdminApp.esc(lbl)}</button>`;
-                            }).join('')}
+                            ${cfg.steps.map((lbl, i) => `<button type="button" class="adm-step-pill ${step === i + 1 ? 'active' : step > i + 1 ? 'done' : ''}" data-tw-jump="${i + 1}">${AdminApp.esc(lbl)}</button>`).join('')}
                         </div>
                         <span class="tug-badge">${AdminApp.esc(String(d.slot_key).toUpperCase())} • ${AdminApp.esc(d.destination_slug)}</span>
                     </div>
-                    ${stepHtml}
+                    ${body}
                     <div class="adm-wizard-foot">
-                        <div>
-                            ${step > 1 ? `<button type="button" class="tug-btn tug-btn-sm" id="tw-prev">Back</button>` : `<button type="button" class="tug-btn tug-btn-sm" id="tw-cancel">Cancel</button>`}
-                        </div>
-                        <div style="display:flex;gap:8px;">
-                            ${step < 3 ? `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="tw-next">Next</button>` : `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="tw-save">Save</button>`}
-                        </div>
+                        <div>${step > 1 ? `<button type="button" class="tug-btn tug-btn-sm" id="tw-prev">Back</button>` : `<button type="button" class="tug-btn tug-btn-sm" id="tw-cancel">Cancel</button>`}</div>
+                        <div>${step < 3 ? `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="tw-next">Next</button>` : `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="tw-save">Save</button>`}</div>
                     </div>
                 </div>
             `;
@@ -372,26 +365,37 @@
         syncServiceInputs() {
             const d = state.draft;
             if (!d) return;
+            const det = d.details || (d.details = {});
             const g = id => document.getElementById(id);
             if (g('tw-dest')) d.destination_slug = g('tw-dest').value;
             if (g('tw-name')) d.name = g('tw-name').value.trim();
             if (g('tw-price')) d.price = parseFloat(g('tw-price').value) || 0;
             if (g('tw-sub')) d.sub = g('tw-sub').value.trim();
-            if (g('tw-rooms')) d.has_rooms = parseInt(g('tw-rooms').value, 10) || 0;
             if (g('tw-img')) d.img = g('tw-img').value.trim();
+            if (g('tw-rtype')) det.roomType = g('tw-rtype').value;
+            if (g('tw-cap')) det.capacity = parseInt(g('tw-cap').value, 10) || 2;
+            if (g('tw-pmode')) {
+                det.pricingMode = g('tw-pmode').value;
+                d.has_rooms = det.pricingMode === 'per_room' ? 1 : 0;
+            }
+            if (g('tw-cuisine')) det.cuisine = g('tw-cuisine').value;
+            if (g('tw-menu')) det.menuItems = g('tw-menu').value.trim();
+            if (g('tw-time')) det.servingTime = g('tw-time').value.trim();
+            if (g('tw-timing')) det.activityTiming = g('tw-timing').value;
+            if (g('tw-dur')) det.duration = g('tw-dur').value.trim();
+            if (g('tw-gear')) det.gearIncluded = g('tw-gear').value.trim();
+            if (g('tw-hours')) det.openHours = g('tw-hours').value.trim();
+            if (g('tw-lang')) det.languages = g('tw-lang').value.trim();
+            const chks = document.querySelectorAll('.tw-am-chk');
+            if (chks.length > 0) det.amenities = Array.from(chks).filter(c => c.checked).map(c => c.value);
         },
 
         bindServiceEvents(container, cfg) {
             document.getElementById('tp-tour-add-btn').addEventListener('click', () => {
-                if (state.wizardOpen) {
-                    state.wizardOpen = false;
-                    state.editId = null;
-                } else {
-                    state.wizardOpen = true;
-                    state.wizardStep = 1;
-                    state.editId = null;
-                    state.draft = freshDraft(state.subPage);
-                }
+                state.wizardOpen = !state.wizardOpen;
+                state.wizardStep = 1;
+                state.editId = null;
+                state.draft = freshDraft(state.subPage);
                 this.paint();
             });
 
@@ -401,16 +405,15 @@
                 container.querySelectorAll('[data-tw-slot]').forEach(btn => btn.addEventListener('click', () => {
                     this.syncServiceInputs();
                     state.draft.slot_key = btn.dataset.twSlot;
-                    state.draft.has_rooms = (cfg.hasRooms && btn.dataset.twSlot !== 'freshup') ? 1 : 0;
+                    state.draft.has_rooms = (state.subPage === 'accommodation' && btn.dataset.twSlot !== 'freshup') ? 1 : 0;
+                    if (btn.dataset.twSlot === 'freshup') state.draft.details.pricingMode = 'per_person';
                     this.paint();
                 }));
                 container.querySelectorAll('[data-tw-jump]').forEach(btn => btn.addEventListener('click', () => {
-                    const target = parseInt(btn.dataset.twJump, 10);
+                    const t = parseInt(btn.dataset.twJump, 10);
                     this.syncServiceInputs();
-                    if (target > 2 && (!state.draft.name || state.draft.price <= 0)) {
-                        return PortalShell.toast('Name and Rate required.', 'warn');
-                    }
-                    state.wizardStep = target;
+                    if (t > 2 && (!state.draft.name || state.draft.price <= 0)) return PortalShell.toast('Name and Rate required.', 'warn');
+                    state.wizardStep = t;
                     this.paint();
                 }));
                 const prev = document.getElementById('tw-prev');
@@ -420,9 +423,7 @@
                 const next = document.getElementById('tw-next');
                 if (next) next.addEventListener('click', () => {
                     this.syncServiceInputs();
-                    if (state.wizardStep === 2 && (!state.draft.name || state.draft.price <= 0)) {
-                        return PortalShell.toast('Name and valid Rate are required.', 'warn');
-                    }
+                    if (state.wizardStep === 2 && (!state.draft.name || state.draft.price <= 0)) return PortalShell.toast('Name and Rate required.', 'warn');
                     state.wizardStep = Math.min(3, state.wizardStep + 1);
                     this.paint();
                 });
@@ -430,16 +431,17 @@
                 if (save) save.addEventListener('click', async () => {
                     this.syncServiceInputs();
                     const d = state.draft;
-                    if (!d.name) return PortalShell.toast('Name is required.', 'warn');
+                    if (!d.name) return PortalShell.toast('Name required.', 'warn');
                     const payload = {
                         slot_key: d.slot_key,
                         domain_key: state.subPage,
-                        destination_slug: toCanonicalSlug(d.destination_slug),
+                        destination_slug: toCanon(d.destination_slug),
                         name: d.name,
-                        sub: d.sub || `${d.slot_key.toUpperCase()} • ${d.destination_slug}`,
+                        sub: d.sub || d.details.roomType || d.details.cuisine || d.details.duration || d.slot_key.toUpperCase(),
                         price: d.price,
                         has_rooms: d.has_rooms,
-                        img: d.img || cfg.defaultImg
+                        img: d.img || cfg.defaultImg,
+                        details: d.details
                     };
                     try {
                         if (state.editId) await API.updateInventoryComponent(state.editId, payload);
@@ -453,14 +455,12 @@
             }
 
             const sInp = document.getElementById('tour-search-inp');
-            if (sInp) {
-                sInp.addEventListener('input', e => {
-                    state.search = e.target.value;
-                    this.paint();
-                    const el = document.getElementById('tour-search-inp');
-                    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-                });
-            }
+            if (sInp) sInp.addEventListener('input', e => {
+                state.search = e.target.value;
+                this.paint();
+                const el = document.getElementById('tour-search-inp');
+                if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+            });
             const df = document.getElementById('tour-dest-filter');
             if (df) df.addEventListener('change', e => { state.destFilter = e.target.value; this.paint(); });
             container.querySelectorAll('[data-tour-slot]').forEach(btn => btn.addEventListener('click', () => { state.slotFilter = btn.dataset.tourSlot; this.paint(); }));
@@ -471,18 +471,21 @@
             container.querySelectorAll('[data-edit-inv]').forEach(btn => btn.addEventListener('click', () => {
                 const row = state.rows.find(r => String(r.id) === btn.dataset.editInv);
                 if (!row) return;
+                const base = freshDraft(state.subPage);
                 state.editId = row.id;
                 state.wizardOpen = true;
                 state.wizardStep = 1;
                 state.draft = {
-                    destination_slug: toCanonicalSlug(row.destination_slug || 'coxsbazar'),
+                    ...base,
+                    destination_slug: toCanon(row.destination_slug || 'coxsbazar'),
                     slot_key: row.slot_key || cfg.slots[0],
                     domain_key: state.subPage,
                     name: row.name || '',
                     sub: row.sub || '',
-                    price: parseFloat(row.price) || 1000,
+                    price: parseFloat(row.price) || base.price,
                     has_rooms: row.has_rooms ? 1 : 0,
-                    img: row.img || cfg.defaultImg
+                    img: row.img || cfg.defaultImg,
+                    details: { ...base.details, ...(row.details || {}) }
                 };
                 this.paint();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -493,11 +496,10 @@
                 PortalShell.toast('Deleted.', 'success');
                 await this.loadData();
             }));
-
             AdminApp.attachBulkTable({ container, resource: 'tour_planner_inventory', onDone: () => this.loadData() });
         },
 
-        paintDestinations(container, cfg) {
+        paintDestinations(container) {
             const q = state.search.trim().toLowerCase();
             const list = state.destRows.filter(d => {
                 if (state.slotFilter === 'featured' && !d.is_featured) return false;
@@ -510,95 +512,47 @@
 
             container.innerHTML = `
                 <div class="adm-page-head">
-                    <div class="adm-page-title-wrap">
-                        <h1 class="adm-page-title"><span>Destinations</span> <span class="tug-badge tug-badge-primary">${state.destRows.length}</span></h1>
-                    </div>
-                    <div class="adm-head-actions">
-                        <button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="dest-toggle-wiz">
-                            <i class="material-icons" style="font-size:16px;">${state.wizardOpen ? 'close' : 'add'}</i>
-                            ${state.wizardOpen ? 'Close' : 'Add'}
-                        </button>
-                    </div>
+                    <div class="adm-page-title-wrap"><h1 class="adm-page-title"><i class="material-icons" style="color:var(--tug-primary);">public</i><span>Destinations</span> <span class="tug-badge tug-badge-primary">${state.destRows.length}</span></h1></div>
+                    <div class="adm-head-actions"><button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="dest-toggle-wiz"><i class="material-icons" style="font-size:16px;">${state.wizardOpen ? 'close' : 'add'}</i>${state.wizardOpen ? 'Close' : 'Add'}</button></div>
                 </div>
-
                 ${state.wizardOpen ? `
                     <div class="adm-wizard" id="dest-wizard">
-                        <div class="adm-wizard-head">
-                            <div class="adm-step-bar">
-                                <button type="button" class="adm-step-pill ${state.wizardStep === 1 ? 'active' : 'done'}" data-dw-step="1">1. Place</button>
-                                <button type="button" class="adm-step-pill ${state.wizardStep === 2 ? 'active' : ''}" data-dw-step="2">2. Rate &amp; Photo</button>
-                            </div>
-                            <span class="tug-badge">${state.editId ? 'Edit' : 'New'}</span>
-                        </div>
+                        <div class="adm-wizard-head"><div class="adm-step-bar"><button type="button" class="adm-step-pill ${state.wizardStep === 1 ? 'active' : 'done'}" data-dw-step="1">1. Destination</button><button type="button" class="adm-step-pill ${state.wizardStep === 2 ? 'active' : ''}" data-dw-step="2">2. Season &amp; Cost</button></div><span class="tug-badge">${state.editId ? 'Edit' : 'New'}</span></div>
                         ${state.wizardStep === 1 ? `
                             <div class="adm-form-2">
-                                <div class="adm-field"><label class="adm-label">Name</label><input type="text" id="dd-name" class="tug-input" value="${AdminApp.esc(d.name_en)}"></div>
+                                <div class="adm-field"><label class="adm-label">Place Name</label><input type="text" id="dd-name" class="tug-input" value="${AdminApp.esc(d.name_en)}"></div>
                                 <div class="adm-field"><label class="adm-label">Slug</label><input type="text" id="dd-slug" class="tug-input" value="${AdminApp.esc(d.slug)}"></div>
-                                <div class="adm-field"><label class="adm-label">City</label><input type="text" id="dd-city" class="tug-input" value="${AdminApp.esc(d.city)}"></div>
+                                <div class="adm-field"><label class="adm-label">District</label><input type="text" id="dd-city" class="tug-input" value="${AdminApp.esc(d.city)}"></div>
                                 <div class="adm-field"><label class="adm-label">Country</label><input type="text" id="dd-country" class="tug-input" value="${AdminApp.esc(d.country)}"></div>
-                            </div>
-                        ` : `
+                            </div>` : `
                             <div class="adm-form-2">
-                                <div class="adm-field"><label class="adm-label">Fare BDT</label><input type="number" id="dd-bdt" class="tug-input" value="${d.price_bdt}"></div>
-                                <div class="adm-field"><label class="adm-label">Duration</label><input type="text" id="dd-dur" class="tug-input" value="${AdminApp.esc(d.average_duration)}"></div>
-                                <div class="adm-field"><label class="adm-label">Type</label><select id="dd-tt" class="tug-select"><option value="domestic" ${d.travel_type === 'domestic' ? 'selected' : ''}>Domestic</option><option value="international" ${d.travel_type === 'international' ? 'selected' : ''}>International</option></select></div>
+                                <div class="adm-field"><label class="adm-label">Budget / Person</label><div class="adm-input-unit"><input type="number" id="dd-bdt" value="${d.price_bdt}"><span class="adm-unit-tag">BDT</span></div></div>
+                                <div class="adm-field"><label class="adm-label">Ideal Stay</label><input type="text" id="dd-dur" class="tug-input" value="${AdminApp.esc(d.average_duration)}"></div>
+                                <div class="adm-field"><label class="adm-label">Scope</label><select id="dd-tt" class="tug-select"><option value="domestic" ${d.travel_type === 'domestic' ? 'selected' : ''}>Domestic</option><option value="international" ${d.travel_type === 'international' ? 'selected' : ''}>International</option></select></div>
                                 <div class="adm-field"><label class="adm-label">Featured</label><select id="dd-feat" class="tug-select"><option value="1" ${d.is_featured ? 'selected' : ''}>Yes</option><option value="0" ${!d.is_featured ? 'selected' : ''}>No</option></select></div>
-                                <div class="adm-field adm-span-2"><label class="adm-label">Photo</label>${AdminApp.uploadFieldHtml('dd-img', d.image_url)}</div>
-                            </div>
-                        `}
-                        <div class="adm-wizard-foot">
-                            <button type="button" class="tug-btn tug-btn-sm" id="dw-back">${state.wizardStep === 2 ? 'Back' : 'Cancel'}</button>
-                            ${state.wizardStep === 1 ? `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="dw-next">Next</button>` : `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="dw-save">Save</button>`}
-                        </div>
-                    </div>
-                ` : ''}
-
+                                <div class="adm-field adm-span-2"><label class="adm-label">Cover Photo</label>${AdminApp.uploadFieldHtml('dd-img', d.image_url)}</div>
+                            </div>`}
+                        <div class="adm-wizard-foot"><button type="button" class="tug-btn tug-btn-sm" id="dw-back">${state.wizardStep === 2 ? 'Back' : 'Cancel'}</button>${state.wizardStep === 1 ? `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="dw-next">Next</button>` : `<button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="dw-save">Save</button>`}</div>
+                    </div>` : ''}
                 <div class="adm-search-shell">
-                    <div class="adm-search-input-wrap">
-                        <i class="material-icons">search</i>
-                        <input type="text" id="dest-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search">
-                    </div>
-                    <div class="adm-filter-pills">
-                        ${['all', 'featured', 'domestic', 'international'].map(f => `<button type="button" class="adm-filter-pill ${state.slotFilter === f ? 'active' : ''}" data-dest-f="${f}">${f.charAt(0).toUpperCase() + f.slice(1)}</button>`).join('')}
-                    </div>
-                    <div class="adm-toolbar-right">
-                        <span class="tug-badge tug-badge-primary">${list.length} / ${state.destRows.length}</span>
-                        ${AdminApp.bulkBarHtml('destinations')}
-                    </div>
+                    <div class="adm-search-input-wrap"><i class="material-icons">search</i><input type="text" id="dest-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search"></div>
+                    <div class="adm-filter-pills">${['all', 'featured', 'domestic', 'international'].map(f => `<button type="button" class="adm-filter-pill ${state.slotFilter === f ? 'active' : ''}" data-dest-f="${f}">${f.charAt(0).toUpperCase() + f.slice(1)}</button>`).join('')}</div>
+                    <div class="adm-toolbar-right"><span class="tug-badge tug-badge-primary">${list.length} / ${state.destRows.length}</span>${AdminApp.bulkBarHtml('destinations')}</div>
                 </div>
-
-                <div class="tug-card">
-                    <div class="tug-table-wrap">
-                        <table class="tug-table adm-table">
-                            <thead><tr><th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="destinations" aria-label="Select all"></th><th>Name</th><th>Slug</th><th>Region</th><th>Fare BDT</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
-                            <tbody>
-                                ${list.map(row => `
-                                    <tr>
-                                        <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="destinations" value="${row.id}" aria-label="Select"></td>
-                                        <td>
-                                            <div style="display:flex;align-items:center;gap:10px;">
-                                                <img src="${AdminApp.esc(row.image_url)}" class="adm-thumb" onerror="this.src='images/logo.png'">
-                                                <div><div class="adm-row-title">${AdminApp.esc(row.name_en)}</div></div>
-                                            </div>
-                                        </td>
-                                        <td class="tug-mono">${AdminApp.esc(row.slug || '')}</td>
-                                        <td>${AdminApp.esc(row.city || '')}, ${AdminApp.esc(row.country || 'Bangladesh')}</td>
-                                        <td class="tug-mono" style="font-weight:700;">${AdminApp.fmtTaka(row.price_bdt)}</td>
-                                        <td>${AdminApp.badge(row.status || 'active')}</td>
-                                        <td>
-                                            <div class="adm-actions-cell">
-                                                <button type="button" class="adm-icon-btn" data-edit-dest="${row.id}"><i class="material-icons">edit</i></button>
-                                                <button type="button" class="adm-icon-btn danger" data-del-dest="${row.id}"><i class="material-icons">delete</i></button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <div class="tug-card"><div class="tug-table-wrap"><table class="tug-table adm-table">
+                    <thead><tr><th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="destinations" aria-label="Select all"></th><th>Place</th><th>Slug</th><th>Region</th><th>Start / Person</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+                    <tbody>${list.map(row => `
+                        <tr>
+                            <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="destinations" value="${row.id}" aria-label="Select"></td>
+                            <td><div style="display:flex;align-items:center;gap:10px;"><img src="${AdminApp.esc(row.image_url)}" class="adm-thumb" onerror="this.src='images/logo.png'"><div class="adm-row-title">${AdminApp.esc(row.name_en)}</div></div></td>
+                            <td class="tug-mono">${AdminApp.esc(row.slug || '')}</td>
+                            <td>${AdminApp.esc(row.city || '')}, ${AdminApp.esc(row.country || 'Bangladesh')}</td>
+                            <td class="tug-mono" style="font-weight:700;">${AdminApp.fmtTaka(row.price_bdt)}</td>
+                            <td>${AdminApp.badge(row.status || 'active')}</td>
+                            <td><div class="adm-actions-cell"><button type="button" class="adm-icon-btn" data-edit-dest="${row.id}"><i class="material-icons">edit</i></button><button type="button" class="adm-icon-btn danger" data-del-dest="${row.id}"><i class="material-icons">delete</i></button></div></td>
+                        </tr>`).join('')}</tbody>
+                </table></div></div>
             `;
-
             const syncDest = () => {
                 const g = id => document.getElementById(id);
                 if (g('dd-name')) state.draft.name_en = g('dd-name').value.trim();
@@ -611,73 +565,23 @@
                 if (g('dd-feat')) state.draft.is_featured = parseInt(g('dd-feat').value, 10);
                 if (g('dd-img')) state.draft.image_url = g('dd-img').value.trim();
             };
-
-            document.getElementById('dest-toggle-wiz').addEventListener('click', () => {
-                state.wizardOpen = !state.wizardOpen;
-                state.wizardStep = 1;
-                state.editId = null;
-                state.draft = freshDraft('destinations');
-                this.paint();
-            });
+            document.getElementById('dest-toggle-wiz').addEventListener('click', () => { state.wizardOpen = !state.wizardOpen; state.wizardStep = 1; state.editId = null; state.draft = freshDraft('destinations'); this.paint(); });
             if (state.wizardOpen) {
-                const dw = document.getElementById('dest-wizard');
-                if (dw) AdminApp.bindUploadFields(dw);
+                const dw = document.getElementById('dest-wizard'); if (dw) AdminApp.bindUploadFields(dw);
                 container.querySelectorAll('[data-dw-step]').forEach(b => b.addEventListener('click', () => { syncDest(); state.wizardStep = parseInt(b.dataset.dwStep, 10); this.paint(); }));
-                document.getElementById('dw-back').addEventListener('click', () => {
-                    syncDest();
-                    if (state.wizardStep === 2) { state.wizardStep = 1; this.paint(); }
-                    else { state.wizardOpen = false; state.editId = null; this.paint(); }
-                });
-                const nxt = document.getElementById('dw-next');
-                if (nxt) nxt.addEventListener('click', () => { syncDest(); if (!state.draft.name_en) return PortalShell.toast('Name required.', 'warn'); state.wizardStep = 2; this.paint(); });
-                const sv = document.getElementById('dw-save');
-                if (sv) sv.addEventListener('click', async () => {
-                    syncDest();
-                    const payload = { ...state.draft, status: 'active', is_active: 1 };
-                    try {
-                        if (state.editId) await API.updateResource('destinations', state.editId, payload);
-                        else await API.createResource('destinations', payload);
-                        PortalShell.toast('Saved.', 'success');
-                        state.wizardOpen = false;
-                        state.editId = null;
-                        await this.loadData();
-                    } catch (err) { PortalShell.toast(err.message, 'error'); }
-                });
+                document.getElementById('dw-back').addEventListener('click', () => { syncDest(); if (state.wizardStep === 2) { state.wizardStep = 1; this.paint(); } else { state.wizardOpen = false; state.editId = null; this.paint(); } });
+                const nxt = document.getElementById('dw-next'); if (nxt) nxt.addEventListener('click', () => { syncDest(); if (!state.draft.name_en) return PortalShell.toast('Name required.', 'warn'); state.wizardStep = 2; this.paint(); });
+                const sv = document.getElementById('dw-save'); if (sv) sv.addEventListener('click', async () => { syncDest(); const payload = { ...state.draft, status: 'active', is_active: 1 }; try { if (state.editId) await API.updateResource('destinations', state.editId, payload); else await API.createResource('destinations', payload); PortalShell.toast('Saved.', 'success'); state.wizardOpen = false; state.editId = null; await this.loadData(); } catch (err) { PortalShell.toast(err.message, 'error'); } });
             }
-
-            document.getElementById('dest-search-inp').addEventListener('input', e => {
-                state.search = e.target.value;
-                this.paint();
-                const el = document.getElementById('dest-search-inp');
-                if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-            });
+            document.getElementById('dest-search-inp').addEventListener('input', e => { state.search = e.target.value; this.paint(); const el = document.getElementById('dest-search-inp'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
             container.querySelectorAll('[data-dest-f]').forEach(b => b.addEventListener('click', () => { state.slotFilter = b.dataset.destF; this.paint(); }));
             container.querySelectorAll('[data-edit-dest]').forEach(btn => btn.addEventListener('click', () => {
-                const r = state.destRows.find(x => String(x.id) === btn.dataset.editDest);
-                if (!r) return;
-                state.editId = r.id;
-                state.wizardOpen = true;
-                state.wizardStep = 1;
-                state.draft = {
-                    name_en: r.name_en || '',
-                    slug: r.slug || '',
-                    city: r.city || '',
-                    country: r.country || 'Bangladesh',
-                    travel_type: r.travel_type || 'domestic',
-                    price_bdt: parseFloat(r.price_bdt) || 6500,
-                    average_duration: r.average_duration || '3 Days 2 Nights',
-                    is_featured: r.is_featured ? 1 : 0,
-                    image_url: r.image_url || 'images/subcategories/sub_att_beaches.png'
-                };
-                this.paint();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                const r = state.destRows.find(x => String(x.id) === btn.dataset.editDest); if (!r) return;
+                state.editId = r.id; state.wizardOpen = true; state.wizardStep = 1;
+                state.draft = { name_en: r.name_en || '', slug: r.slug || '', city: r.city || '', country: r.country || 'Bangladesh', travel_type: r.travel_type || 'domestic', price_bdt: parseFloat(r.price_bdt) || 4500, average_duration: r.average_duration || '3 Days 2 Nights', is_featured: r.is_featured ? 1 : 0, image_url: r.image_url || 'images/subcategories/sub_att_beaches.png' };
+                this.paint(); window.scrollTo({ top: 0, behavior: 'smooth' });
             }));
-            container.querySelectorAll('[data-del-dest]').forEach(btn => btn.addEventListener('click', async () => {
-                if (!confirm('Delete destination?')) return;
-                await API.deleteResource('destinations', btn.dataset.delDest);
-                PortalShell.toast('Deleted.', 'success');
-                await this.loadData();
-            }));
+            container.querySelectorAll('[data-del-dest]').forEach(btn => btn.addEventListener('click', async () => { if (!confirm('Delete?')) return; await API.deleteResource('destinations', btn.dataset.delDest); await this.loadData(); }));
             AdminApp.attachBulkTable({ container, resource: 'destinations', onDone: () => this.loadData() });
         }
     };

@@ -121,8 +121,19 @@
         },
 
         setActiveNav(viewId, label, domTarget = null) {
-            document.querySelectorAll('.tug-nav-item[data-view]').forEach(btn => {
+            document.querySelectorAll('.tug-nav-item[data-view], .tug-subnav-item[data-view]').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.view === viewId);
+            });
+            document.querySelectorAll('.tug-nav-branch').forEach(branch => {
+                const parentBtn = branch.querySelector('.tug-nav-parent');
+                const hasActiveChild = Boolean(branch.querySelector(`.tug-subnav-item[data-view="${viewId}"]`));
+                const isSelfActive = Boolean(parentBtn && parentBtn.dataset.parentView === viewId);
+                if (hasActiveChild || isSelfActive) {
+                    branch.classList.add('open');
+                }
+                if (parentBtn) {
+                    parentBtn.classList.toggle('parent-active', hasActiveChild || isSelfActive);
+                }
             });
             const resolvedDomId = domTarget || `view-${viewId}`;
             document.querySelectorAll('.tug-view').forEach(v => {
@@ -147,15 +158,28 @@
             this.searchRegistry = [];
             (config.sidebarGroups || []).forEach(grp => {
                 (grp.items || []).forEach(item => {
-                    this.searchRegistry.push({
-                        label: item.label,
-                        group: grp.title,
-                        icon: item.icon,
-                        action: () => {
-                            if (item.href) window.location.href = item.href;
-                            else if (config.onNavigate) config.onNavigate(item.id, item.label);
-                        }
-                    });
+                    if (Array.isArray(item.children) && item.children.length > 0) {
+                        item.children.forEach(ch => {
+                            this.searchRegistry.push({
+                                label: ch.label,
+                                group: item.label,
+                                icon: ch.icon || item.icon,
+                                action: () => {
+                                    if (config.onNavigate) config.onNavigate(ch.id, ch.label);
+                                }
+                            });
+                        });
+                    } else {
+                        this.searchRegistry.push({
+                            label: item.label,
+                            group: grp.title,
+                            icon: item.icon,
+                            action: () => {
+                                if (item.href) window.location.href = item.href;
+                                else if (config.onNavigate) config.onNavigate(item.id, item.label);
+                            }
+                        });
+                    }
                 });
             });
             (config.extraCommands || []).forEach(c => this.searchRegistry.push(c));
@@ -186,19 +210,44 @@
                         ${config.sidebarGroups.map(grp => `
                             <div class="tug-nav-group">
                                 <div class="tug-group-title">${esc(grp.title)}</div>
-                                ${(grp.items || []).map(item => item.href ? `
-                                    <a href="${esc(item.href)}" class="tug-nav-item ${item.active ? 'active' : ''}" title="${esc(item.label)}">
-                                        <i class="material-icons">${esc(item.icon || 'circle')}</i>
-                                        <span class="tug-nav-label">${esc(item.label)}</span>
-                                        ${item.badge ? `<span class="tug-nav-badge">${esc(item.badge)}</span>` : ''}
-                                    </a>
-                                ` : `
-                                    <button type="button" class="tug-nav-item ${item.id === config.defaultView ? 'active' : ''}" data-view="${esc(item.id)}" data-label="${esc(item.label)}" title="${esc(item.label)}">
-                                        <span class="tug-nav-icon"><i class="material-icons">${esc(item.icon || 'dashboard')}</i></span>
-                                        <span class="tug-nav-label">${esc(item.label)}</span>
-                                        ${item.badge ? `<span class="tug-nav-badge" id="nav-badge-${esc(item.id)}">${esc(item.badge)}</span>` : ''}
-                                    </button>
-                                `).join('')}
+                                ${(grp.items || []).map(item => {
+                                    if (Array.isArray(item.children) && item.children.length > 0) {
+                                        const isParentOpen = item.children.some(c => c.id === config.defaultView) || item.id === config.defaultView;
+                                        return `
+                                            <div class="tug-nav-branch ${isParentOpen ? 'open' : ''}">
+                                                <button type="button" class="tug-nav-item tug-nav-parent ${isParentOpen ? 'parent-active' : ''}" data-parent-view="${esc(item.id)}" title="${esc(item.label)}">
+                                                    <span class="tug-nav-icon"><i class="material-icons">${esc(item.icon || 'folder')}</i></span>
+                                                    <span class="tug-nav-label">${esc(item.label)}</span>
+                                                    <i class="material-icons tug-nav-chevron">expand_more</i>
+                                                </button>
+                                                <div class="tug-submenu">
+                                                    ${item.children.map(ch => `
+                                                        <button type="button" class="tug-subnav-item ${ch.id === config.defaultView ? 'active' : ''}" data-view="${esc(ch.id)}" data-label="${esc(ch.label)}" title="${esc(ch.label)}">
+                                                            <span class="tug-subnav-dot"></span>
+                                                            <span class="tug-nav-label">${esc(ch.label)}</span>
+                                                        </button>
+                                                    `).join('')}
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+                                    if (item.href) {
+                                        return `
+                                            <a href="${esc(item.href)}" class="tug-nav-item ${item.active ? 'active' : ''}" title="${esc(item.label)}">
+                                                <i class="material-icons">${esc(item.icon || 'circle')}</i>
+                                                <span class="tug-nav-label">${esc(item.label)}</span>
+                                                ${item.badge ? `<span class="tug-nav-badge">${esc(item.badge)}</span>` : ''}
+                                            </a>
+                                        `;
+                                    }
+                                    return `
+                                        <button type="button" class="tug-nav-item ${item.id === config.defaultView ? 'active' : ''}" data-view="${esc(item.id)}" data-label="${esc(item.label)}" title="${esc(item.label)}">
+                                            <span class="tug-nav-icon"><i class="material-icons">${esc(item.icon || 'dashboard')}</i></span>
+                                            <span class="tug-nav-label">${esc(item.label)}</span>
+                                            ${item.badge ? `<span class="tug-nav-badge" id="nav-badge-${esc(item.id)}">${esc(item.badge)}</span>` : ''}
+                                        </button>
+                                    `;
+                                }).join('')}
                             </div>
                         `).join('')}
                     </nav>
@@ -231,7 +280,23 @@
                     });
                 });
 
-                sidebarEl.querySelectorAll('button.tug-nav-item[data-view]').forEach(btn => {
+                sidebarEl.querySelectorAll('.tug-nav-parent[data-parent-view]').forEach(pBtn => {
+                    pBtn.addEventListener('click', () => {
+                        const branch = pBtn.closest('.tug-nav-branch');
+                        if (!branch) return;
+                        const wasOpen = branch.classList.contains('open');
+                        branch.classList.toggle('open', !wasOpen);
+                        if (!wasOpen) {
+                            const firstSub = branch.querySelector('.tug-subnav-item[data-view]');
+                            if (firstSub && config.onNavigate) {
+                                this.setActiveNav(firstSub.dataset.view, firstSub.dataset.label);
+                                config.onNavigate(firstSub.dataset.view, firstSub.dataset.label);
+                            }
+                        }
+                    });
+                });
+
+                sidebarEl.querySelectorAll('button.tug-nav-item[data-view], button.tug-subnav-item[data-view]').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const vid = btn.dataset.view;
                         const lbl = btn.dataset.label;

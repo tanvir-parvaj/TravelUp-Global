@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Travel Planner — Upazila-to-Upazila Multimodal Transit Engine — TravelUp Global</title>
+    <title>Travel Planner — Route-to-Route Multi-Modal Transit — TravelUp Global</title>
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -230,15 +230,71 @@
         /* Search Filter Box */
         .search-strip {
             background: #ffffff;
-            border: 1px solid var(--st-border);
-            border-radius: 0 0 8px 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 0 0 14px 14px;
             padding: 1.15rem 1.5rem;
-            margin: 0 0 1.25rem;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+            margin: 0 0 1rem;
+            box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12);
             display: grid;
-            grid-template-columns: 1.35fr 1.35fr 1.1fr 0.9fr;
-            gap: 1.25rem;
-            align-items: start;
+            grid-template-columns: 1.35fr auto 1.35fr 1fr 0.8fr;
+            gap: 0.85rem;
+            align-items: end;
+        }
+        .btn-route-swap {
+            width: 40px;
+            height: 42px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0284c7;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-route-swap:hover {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+        }
+        .tp-mode-strip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 1.15rem;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 0.65rem 1rem;
+        }
+        .tp-mode-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .tp-mode-chip:hover {
+            border-color: #0284c7;
+            color: #0284c7;
+        }
+        .tp-mode-chip.active {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+        }
+        @media (max-width: 900px) {
+            .search-strip { grid-template-columns: 1fr; align-items: stretch; }
+            .btn-route-swap { width: 100%; height: 34px; }
         }
 
         .search-field {
@@ -2328,24 +2384,27 @@
 
     <div class="container">
 
-        <!-- Popular Bangladesh Express Corridors Strip -->
+        <!-- Popular Express Route Corridors -->
         <div class="demo-preset-strip">
             <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 800; color: #475569;">
                 <i class="material-icons" style="font-size:17px;color:#0284c7;">alt_route</i>
-                <span>Popular Corridors:</span>
+                <span>Routes:</span>
             </div>
             <div class="demo-buttons">
-                <button type="button" class="btn-demo-pill active" onclick="autoFillDemo('Dhaka - Mirpur 10', 'Rangpur - Pirganj Bazar', 4)">
-                    Dhaka &rarr; Rangpur
+                <button type="button" class="btn-demo-pill active" onclick="autoFillDemo('Dhaka - Terminal', 'Chattogram - Station / Dampara', 4)">
+                    Dhaka &rarr; Chattogram
                 </button>
-                <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Savar', 'Cox\'s Bazar - Kolatoli', 2)">
-                    Savar &rarr; Cox's Bazar
+                <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Terminal', 'Sylhet - Kadamtoli / Station', 4)">
+                    Dhaka &rarr; Sylhet
                 </button>
-                <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Rangpur - Pirganj Bazar', 'Cox\'s Bazar - Teknaf', 4)">
-                    Pirganj &rarr; Teknaf
+                <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Sayedabad', 'Cox\'s Bazar - Terminal', 4)">
+                    Dhaka &rarr; Cox's Bazar
                 </button>
-                <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Uttara', 'Rangamati - Sajek Valley', 10)">
-                    Dhaka &rarr; Sajek Valley
+                <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Sadarghat', 'Barishal - Launch Ghat', 2)">
+                    Dhaka &rarr; Barishal
+                </button>
+                <button type="button" class="btn-demo-pill" onclick="autoFillDemo('Dhaka - Gabtoli', 'Kolkata - Salt Lake', 2)">
+                    Dhaka &rarr; Kolkata
                 </button>
                 <button type="button" class="btn-demo-reset" onclick="resetSearchFields()">
                     <i class="material-icons" style="font-size: 14px;">restart_alt</i> Reset
@@ -2353,51 +2412,66 @@
             </div>
             <div style="font-size: 0.75rem; font-weight: 700; color: #10b981; margin-left: auto; display:flex; align-items:center; gap:5px;">
                 <span style="width:7px;height:7px;border-radius:99px;background:#10b981;display:inline-block;"></span>
-                Live Fleet MySQL Synced
+                Live Route Engine
             </div>
         </div>
 
         <!-- Search Filter Strip -->
         <div class="search-strip" id="search-strip">
             <div class="search-field" id="field-origin" onclick="openLocationPicker('origin')" style="cursor: pointer;">
-                <label>From <span style="color: #ef4444;">*</span></label>
+                <label>From</label>
                 <div class="search-loc-trigger" id="origin-trigger">
                     <div class="search-loc-left">
-                        <i class="material-icons search-loc-icon" style="color: #0284c7;">place</i>
-                        <span class="search-loc-text" id="origin-display-title">Dhaka - Mirpur 10</span>
+                        <i class="material-icons search-loc-icon" style="color: #0284c7;">my_location</i>
+                        <span class="search-loc-text" id="origin-display-title">Dhaka - Terminal</span>
                     </div>
                     <i class="material-icons search-loc-chevron">expand_more</i>
                 </div>
-                <input type="hidden" id="origin-select" value="Dhaka - Mirpur 10">
+                <input type="hidden" id="origin-select" value="Dhaka - Terminal">
                 <input type="hidden" id="origin-upazila-id" value="BD-DIV-06-DIST-08-UPZ-001">
                 <span class="error-hint">Required</span>
             </div>
 
+            <button type="button" class="btn-route-swap" onclick="swapRouteLocations()" title="Swap From & To">
+                <i class="material-icons" style="font-size:20px;">swap_horiz</i>
+            </button>
+
             <div class="search-field" id="field-destination" onclick="openLocationPicker('destination')" style="cursor: pointer;">
-                <label>To <span style="color: #ef4444;">*</span></label>
+                <label>To</label>
                 <div class="search-loc-trigger" id="destination-trigger">
                     <div class="search-loc-left">
                         <i class="material-icons search-loc-icon" style="color: #10b981;">place</i>
-                        <span class="search-loc-text" id="destination-display-title">Rangpur - Pirganj Bazar</span>
+                        <span class="search-loc-text" id="destination-display-title">Chattogram - Station / Dampara</span>
                     </div>
                     <i class="material-icons search-loc-chevron">expand_more</i>
                 </div>
-                <input type="hidden" id="destination-select" value="Rangpur - Pirganj Bazar">
+                <input type="hidden" id="destination-select" value="Chattogram - Station / Dampara">
                 <input type="hidden" id="destination-place-id" value="">
                 <span class="error-hint">Required</span>
             </div>
 
             <div class="search-field" id="field-dept-date">
-                <label>Date <span style="color: #ef4444;">*</span></label>
+                <label>Date</label>
                 <input type="date" id="dept-date" onchange="onSearchFieldChanged()">
                 <span class="error-hint">Required</span>
             </div>
 
             <div class="search-field" id="field-travelers">
-                <label>Guests <span style="color: #ef4444;">*</span></label>
+                <label>Seats</label>
                 <input type="number" id="traveler-count" value="4" min="1" max="50" oninput="onSearchFieldChanged()" onchange="onSearchFieldChanged()">
                 <span class="error-hint">Min 1</span>
             </div>
+        </div>
+
+        <!-- Mode Quick Filter Strip -->
+        <div class="tp-mode-strip" id="tp-mode-strip">
+            <button type="button" class="tp-mode-chip active" onclick="filterTravelStageMode('all', this)"><i class="material-icons" style="font-size:15px;">hub</i>All Modes</button>
+            <button type="button" class="tp-mode-chip" onclick="filterTravelStageMode('bus', this)"><i class="material-icons" style="font-size:15px;">directions_bus</i>Bus</button>
+            <button type="button" class="tp-mode-chip" onclick="filterTravelStageMode('train', this)"><i class="material-icons" style="font-size:15px;">train</i>Train</button>
+            <button type="button" class="tp-mode-chip" onclick="filterTravelStageMode('flight', this)"><i class="material-icons" style="font-size:15px;">flight</i>Flight</button>
+            <button type="button" class="tp-mode-chip" onclick="filterTravelStageMode('launch', this)"><i class="material-icons" style="font-size:15px;">directions_boat</i>Launch</button>
+            <button type="button" class="tp-mode-chip" onclick="filterTravelStageMode('local', this)"><i class="material-icons" style="font-size:15px;">hail</i>Local &amp; Shuttle</button>
+            <button type="button" class="tp-mode-chip" onclick="filterTravelStageMode('cargo', this)"><i class="material-icons" style="font-size:15px;">local_shipping</i>Cargo</button>
         </div>
 
         <!-- Workspace: Sticky Left Stage & Summary Sidebar + Multi-Modal Journey Builder -->
@@ -2771,7 +2845,7 @@
                         </div>
                         <div style="display: flex; align-items: center; gap: 0.35rem;">
                             <span style="width: 14px; height: 14px; border-radius: 3px; background: #fdf2f8; border: 1px solid #f472b6; display: inline-block;"></span>
-                            <span style="color: #be185d;">Scenario 3: Female Priority</span>
+                            <span style="color: #be185d;">Ladies Priority</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 0.35rem;">
                             <span style="width: 14px; height: 14px; border-radius: 3px; background: var(--st-primary); display: inline-block;"></span>
@@ -2840,6 +2914,23 @@
                         </div>
                         <button type="button" class="btn-checkout" style="padding: 0.6rem 1.5rem; font-size: 0.875rem; background: #059669;" onclick="confirmTrainSeatSelection()">
                             Confirm Train Seats
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Launch Deck & Cabin Picker -->
+                <div id="launch-picker-wrap" style="display: none;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                        <button type="button" class="btn-demo-reset" onclick="backToItemsList()">
+                            <i class="material-icons" style="font-size: 16px;">arrow_back</i> Back to List
+                        </button>
+                        <div style="font-size: 0.85rem; font-weight: 800; color: #0369a1;" id="launch-picker-title">Launch Deck &amp; Cabin</div>
+                    </div>
+                    <div id="launch-picker-content"></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--st-border); padding-top: 1rem; margin-top: 1rem;">
+                        <div id="launch-cost-summary" style="font-size: 0.875rem; color: #475569;"></div>
+                        <button type="button" class="btn-checkout" style="padding: 0.6rem 1.5rem; font-size: 0.875rem;" onclick="confirmLaunchSelection()">
+                            Confirm Launch Selection
                         </button>
                     </div>
                 </div>
@@ -3383,11 +3474,61 @@
             ]
         };
 
-        // Slots classified as Per-Person tickets vs whole-vehicle charters
         const PER_PERSON_SLOTS = new Set(['coach', 'bus', 'flight', 'train', 'launch', 'shuttle']);
+
+        function isPerPersonItem(slotKey, item) {
+            const pm = (item && (item.pricingMode || (item.seatPlan && item.seatPlan.pricingMode))) || '';
+            if (pm === 'per_seat' || pm === 'per_person') return true;
+            if (pm === 'per_vehicle' || pm === 'per_cabin' || pm === 'per_room' || pm === 'per_group') return false;
+            return PER_PERSON_SLOTS.has(slotKey);
+        }
 
         function isPerPersonSlot(slotKey) {
             return PER_PERSON_SLOTS.has(slotKey);
+        }
+
+        function swapRouteLocations() {
+            const oInp = document.getElementById('origin-select');
+            const dInp = document.getElementById('destination-select');
+            const oTxt = document.getElementById('origin-display-title');
+            const dTxt = document.getElementById('destination-display-title');
+            if (!oInp || !dInp) return;
+            const tmp = oInp.value;
+            oInp.value = dInp.value;
+            dInp.value = tmp;
+            if (oTxt && dTxt) {
+                const tt = oTxt.textContent;
+                oTxt.textContent = dTxt.textContent;
+                dTxt.textContent = tt;
+            }
+            onSearchFieldChanged();
+        }
+
+        function filterTravelStageMode(modeKey, btnEl) {
+            document.querySelectorAll('.tp-mode-chip').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            const map = {
+                all: ['slot-cng', 'slot-sedan', 'slot-microbus', 'slot-coach', 'slot-bus', 'slot-flight', 'slot-train', 'slot-launch', 'slot-shuttle', 'slot-jeep', 'slot-dest_cng', 'slot-dest_micro', 'slot-truck'],
+                bus: ['slot-coach', 'slot-bus'],
+                train: ['slot-train'],
+                flight: ['slot-flight'],
+                launch: ['slot-launch'],
+                local: ['slot-cng', 'slot-sedan', 'slot-microbus', 'slot-shuttle', 'slot-jeep', 'slot-dest_cng', 'slot-dest_micro'],
+                cargo: ['slot-truck']
+            };
+            const visible = new Set(map[modeKey] || map.all);
+            document.querySelectorAll('.pcb-content .c-item').forEach(el => {
+                el.style.display = visible.has(el.id) ? 'flex' : 'none';
+            });
+            document.querySelectorAll('.pcb-content .content-label').forEach(lbl => {
+                if (modeKey === 'all') { lbl.style.display = 'flex'; return; }
+                let next = lbl.nextElementSibling, hasVis = false;
+                while (next && !next.classList.contains('content-label')) {
+                    if (next.classList.contains('c-item') && visible.has(next.id)) { hasVis = true; break; }
+                    next = next.nextElementSibling;
+                }
+                lbl.style.display = hasVis ? 'flex' : 'none';
+            });
         }
 
         function getTravelerCount() {
@@ -3418,20 +3559,25 @@
         function getItemPriceCalculation(slotKey, item, travelers) {
             if (!item) return { itemTotal: 0, perPersonShare: 0, subtitle: '' };
 
-            const isPerPerson = isPerPersonSlot(slotKey);
+            const isPerPerson = isPerPersonItem(slotKey, item);
+            const pax = Math.max(1, parseInt(travelers, 10) || 1);
             let itemTotal = 0;
             let perPersonShare = 0;
             let subtitle = '';
 
             if (isPerPerson) {
-                const count = (item.selectedSeats && item.selectedSeats.length > 0) ? item.selectedSeats.length : travelers;
+                const count = (item.selectedSeats && item.selectedSeats.length > 0) ? item.selectedSeats.length : pax;
                 itemTotal = item.price * count;
                 perPersonShare = item.price;
-                subtitle = `BDT ${item.price.toLocaleString()} × ${count} seats`;
+                subtitle = `BDT ${item.price.toLocaleString()} × ${count} ${count > 1 ? 'seats' : 'seat'}`;
             } else {
                 itemTotal = item.price;
-                perPersonShare = Math.round(item.price / travelers);
-                subtitle = `BDT ${perPersonShare.toLocaleString()} / traveler (shared)`;
+                perPersonShare = Math.round(item.price / pax);
+                const pm = item.pricingMode || 'per_vehicle';
+                const unitTxt = pm === 'per_cabin' ? 'cabin' : pm === 'per_kg' ? 'trip' : 'vehicle';
+                subtitle = pax > 1
+                    ? `BDT ${item.price.toLocaleString()} / ${unitTxt} (BDT ${perPersonShare.toLocaleString()} / pax)`
+                    : `BDT ${item.price.toLocaleString()} / ${unitTxt}`;
             }
 
             return { itemTotal, perPersonShare, subtitle };
@@ -3441,7 +3587,8 @@
         let selectedSeats = ['A1', 'A2', 'B1', 'B2'];
         let selectedFlightSeats = ['2A', '2B', '2C', '2D'];
         let selectedTrainSeats = ['S-12', 'S-13', 'S-14', 'S-15'];
-        let selectedTrainBogie = 'Coach A';
+        let selectedTrainBogie = 'Coach Ka';
+        let selectedLaunchTier = 'Chair Deck';
         let pendingSlot = null;
         let pendingItem = null;
 
@@ -3450,6 +3597,7 @@
             const busWrap = document.getElementById('bus-seat-picker-wrap');
             const flightWrap = document.getElementById('flight-seat-picker-wrap');
             const trainWrap = document.getElementById('train-seat-picker-wrap');
+            const launchWrap = document.getElementById('launch-picker-wrap');
             const specsWrap = document.getElementById('vehicle-specs-picker-wrap');
             const detailsWrap = document.getElementById('modal-item-details-view');
             const titleEl = document.getElementById('modal-category-title');
@@ -3457,6 +3605,7 @@
             if (busWrap) busWrap.style.display = 'none';
             if (flightWrap) flightWrap.style.display = 'none';
             if (trainWrap) trainWrap.style.display = 'none';
+            if (launchWrap) launchWrap.style.display = 'none';
             if (specsWrap) specsWrap.style.display = 'none';
             if (detailsWrap) detailsWrap.style.display = 'none';
             if (listEl) listEl.style.display = 'block';
@@ -3843,6 +3992,55 @@
             });
         }
 
+        function openLaunchPicker(slotName, itemId) {
+            const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
+            if (!item) return;
+            pendingSlot = slotName;
+            pendingItem = item;
+            const listEl = document.getElementById('modal-items-list');
+            const launchWrap = document.getElementById('launch-picker-wrap');
+            const titleEl = document.getElementById('modal-category-title');
+            const lTitle = document.getElementById('launch-picker-title');
+            const contentEl = document.getElementById('launch-picker-content');
+            const sumEl = document.getElementById('launch-cost-summary');
+            const meta = item.modeMeta || {};
+            const travelers = getTravelerCount();
+            const isPerPerson = isPerPersonItem(slotName, item);
+
+            if (titleEl) titleEl.textContent = item.name;
+            if (lTitle) lTitle.textContent = `${meta.launchUnit || item.specs || 'Deck / Cabin'} • ${meta.deckLevel || 'River Deck'}`;
+            listEl.style.display = 'none';
+            launchWrap.style.display = 'block';
+
+            const calc = getItemPriceCalculation(slotName, item, travelers);
+            contentEl.innerHTML = `
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:1rem;">
+                    <div style="display:flex;gap:12px;align-items:center;margin-bottom:0.85rem;">
+                        <img src="${item.img}" style="width:74px;height:56px;border-radius:8px;object-fit:cover;">
+                        <div>
+                            <div style="font-weight:800;font-size:0.95rem;color:#0f172a;">${item.name}</div>
+                            <div style="font-size:0.78rem;color:#64748b;">${item.sub || ''}</div>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:0.78rem;">
+                        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;"><span style="color:#64748b;display:block;">Unit</span><strong>${meta.launchUnit || item.specs || 'Deck'}</strong></div>
+                        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;"><span style="color:#64748b;display:block;">Level</span><strong>${meta.deckLevel || '2nd Deck'}</strong></div>
+                        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;"><span style="color:#64748b;display:block;">Gate</span><strong>${meta.boardingGate || 'Sadarghat'}</strong></div>
+                    </div>
+                </div>
+            `;
+            if (sumEl) {
+                sumEl.innerHTML = isPerPerson
+                    ? `<strong>BDT ${calc.itemTotal.toLocaleString()}</strong> <span style="color:#64748b;">(${calc.subtitle})</span>`
+                    : `Cabin Total: <strong>BDT ${calc.itemTotal.toLocaleString()}</strong> <span style="color:#16a34a;font-weight:700;">(${calc.subtitle})</span>`;
+            }
+        }
+
+        function confirmLaunchSelection() {
+            if (!pendingSlot || !pendingItem) return;
+            selectComponent(pendingSlot, pendingItem.id);
+        }
+
         // Vehicle Specs Customizer
         function openVehicleSpecsPicker(slotName, itemId) {
             const item = (inventory[slotName] || []).find(x => String(x.id) === String(itemId));
@@ -3858,13 +4056,15 @@
             const contentEl = document.getElementById('vehicle-specs-content');
 
             if (vNameEl) vNameEl.textContent = `${item.name}`;
-            if (titleEl) titleEl.textContent = `Vehicle Specs & Reservation - ${item.name}`;
+            if (titleEl) titleEl.textContent = `Vehicle Specs & Rate - ${item.name}`;
 
             listEl.style.display = 'none';
             specsWrap.style.display = 'block';
 
             const travelers = getTravelerCount();
-            const perPersonShare = Math.round(item.price / travelers);
+            const isPerPerson = isPerPersonItem(slotName, item);
+            const calc = getItemPriceCalculation(slotName, item, travelers);
+            const meta = item.modeMeta || {};
 
             contentEl.innerHTML = `
                 <div style="background: #f8fafc; border: 1px solid var(--st-border); border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem;">
@@ -3874,41 +4074,25 @@
                             <div style="font-weight: 800; font-size: 1rem; color: var(--st-text);">${item.name}</div>
                             <div style="font-size: 0.8rem; color: var(--st-text-muted);">${item.sub}</div>
                             <div style="font-size: 0.85rem; font-weight: 800; color: var(--st-primary); margin-top: 0.25rem;">
-                                BDT ${item.price.toLocaleString()} (Shared amongst ${travelers} travelers = BDT ${perPersonShare.toLocaleString()} / person)
+                                ${isPerPerson ? `BDT ${calc.itemTotal.toLocaleString()} (${calc.subtitle})` : `BDT ${calc.itemTotal.toLocaleString()} Full Reserve (${calc.subtitle})`}
                             </div>
                         </div>
                     </div>
 
-                    <div style="font-size: 0.825rem; font-weight: 800; color: #334155; margin-bottom: 0.65rem;">
-                        Included Verified Features & Vehicle Specs:
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; font-size: 0.825rem;">
-                        <label style="display: flex; align-items: center; gap: 0.5rem; background: #ffffff; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px;">
-                            <input type="checkbox" checked disabled>
-                            <span>Air Conditioning (Full AC)</span>
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 0.5rem; background: #ffffff; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px;">
-                            <input type="checkbox" checked disabled>
-                            <span>Live GPS Fleet Tracking</span>
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 0.5rem; background: #ffffff; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px;">
-                            <input type="checkbox" checked disabled>
-                            <span>Luggage Compartment & Carrier</span>
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 0.5rem; background: #ffffff; padding: 0.5rem 0.75rem; border: 1px solid var(--st-border); border-radius: 6px;">
-                            <input type="checkbox" checked disabled>
-                            <span>Verified Driver & Safety Token</span>
-                        </label>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; font-size: 0.825rem;">
+                        <div style="background:#fff;padding:0.55rem 0.75rem;border:1px solid #e2e8f0;border-radius:6px;">Pricing: <strong>${isPerPerson ? 'Per Seat' : 'Full Vehicle'}</strong></div>
+                        <div style="background:#fff;padding:0.55rem 0.75rem;border:1px solid #e2e8f0;border-radius:6px;">Capacity: <strong>${(item.seatPlan && item.seatPlan.totalSeats) || 4} Seats</strong></div>
+                        <div style="background:#fff;padding:0.55rem 0.75rem;border:1px solid #e2e8f0;border-radius:6px;">Luggage: <strong>${meta.maxBags || meta.maxWeightKg ? (meta.maxWeightKg ? meta.maxWeightKg + ' kg' : meta.maxBags) : 'Standard Carrier'}</strong></div>
+                        <div style="background:#fff;padding:0.55rem 0.75rem;border:1px solid #e2e8f0;border-radius:6px;">Tracking: <strong>Live GPS Active</strong></div>
                     </div>
                 </div>
             `;
 
             const summaryEl = document.getElementById('vehicle-specs-cost-summary');
             if (summaryEl) {
-                summaryEl.innerHTML = `
-                    Total Charter: <strong>BDT ${item.price.toLocaleString()}</strong> 
-                    <span style="color: #16a34a; font-weight: 700;">(BDT ${perPersonShare.toLocaleString()} / traveler for ${travelers} pax)</span>
-                `;
+                summaryEl.innerHTML = isPerPerson
+                    ? `Total (${travelers} Seats): <strong>BDT ${calc.itemTotal.toLocaleString()}</strong> <span style="color:#64748b;">(${calc.subtitle})</span>`
+                    : `Total Vehicle: <strong>BDT ${calc.itemTotal.toLocaleString()}</strong> <span style="color:#16a34a;font-weight:700;">(${calc.subtitle})</span>`;
             }
         }
 
@@ -3949,6 +4133,8 @@
                     proceedBtn.textContent = 'Proceed to Flight Seats';
                 } else if (item.hasTrainSeats || slotName === 'train') {
                     proceedBtn.textContent = 'Proceed to Train Seats';
+                } else if (slotName === 'launch') {
+                    proceedBtn.textContent = 'Proceed to Deck & Cabin';
                 } else if (item.hasSpecs) {
                     proceedBtn.textContent = 'Proceed to Specs & Reserve';
                 } else {
@@ -4094,6 +4280,8 @@
                 openFlightSeatPicker(slotName, itemId);
             } else if (pendingItem.hasTrainSeats || slotName === 'train') {
                 openTrainSeatPicker(slotName, itemId);
+            } else if (slotName === 'launch') {
+                openLaunchPicker(slotName, itemId);
             } else if (pendingItem.hasSpecs) {
                 openVehicleSpecsPicker(slotName, itemId);
             } else {
@@ -4118,24 +4306,32 @@
                             operator_id: v.operator_id || null,
                             source_table: 'transit_vehicles',
                             name: `${v.operator || 'Operator'} - ${v.name}`,
-                            sub: `${v.specs || 'AC Coach'} • ${v.from} -> ${v.to} • ${v.depTime || '10:30 PM'} (${v.duration || '8h'})`,
-                            price: parseFloat(v.fare) || 1200,
+                            sub: `${v.specs || 'Standard'} • ${v.from} -> ${v.to} • ${v.depTime || 'Flexible'} (${v.duration || 'Direct'})`,
+                            price: parseFloat(v.fare) || 850,
+                            pricingMode: v.pricingMode || 'per_seat',
+                            modeMeta: v.modeMeta || {},
+                            from: v.from,
+                            to: v.to,
                             img: v.photo || 'images/operators/bus_ena_sleeper_exact.png',
                             routeStops: (v.stoppages && v.stoppages.length > 0) ? v.stoppages.map(s => s.name || s.upazila) : [v.from, v.to],
-                            amenities: ['AC', 'Reclining Seat', 'Charging Port'],
+                            amenities: ['Verified Carrier', 'Digital PNR', 'GPS Tracking'],
                             seatPlan: v.seatPlan,
                             stoppages: v.stoppages,
                             stageFares: v.stageFares,
                             regNo: v.regNo,
                             operator: v.operator,
-                            linkedDestination: v.linkedDestination
+                            hasSpecs: ['cng', 'taxi', 'microbus', 'jeep', 'truck'].includes(String(v.modeType || '').toLowerCase())
                         };
                         const m = String(v.modeType || 'bus').toLowerCase();
+                        const clsLower = String(v.specs || '').toLowerCase();
                         let targetSlots = [m];
-                        if (m === 'bus') targetSlots = ['coach', 'bus'];
+                        if (m === 'bus') {
+                            targetSlots = clsLower.includes('non-ac') ? ['bus'] : ['coach', 'bus'];
+                        }
                         else if (m === 'taxi') targetSlots = ['sedan'];
                         else if (m === 'microbus') targetSlots = ['microbus', 'shuttle', 'dest_micro'];
                         else if (m === 'cng') targetSlots = ['cng', 'dest_cng'];
+                        else if (m === 'truck') targetSlots = ['truck'];
 
                         targetSlots.forEach(sk => {
                             if (!groupedLive[sk]) groupedLive[sk] = [];
@@ -4210,7 +4406,6 @@
             titleEl.textContent = formatSlotTitle(slotName);
 
             const travelers = getTravelerCount();
-            const isPerPerson = isPerPersonSlot(slotName);
 
             if (items.length === 0) {
                 listEl.innerHTML = `
@@ -4221,26 +4416,29 @@
                 `;
             } else {
                 listEl.innerHTML = items.map(item => {
-                    const priceLabel = isPerPerson 
-                        ? `BDT ${item.price.toLocaleString()} <span style="font-size: 0.75rem; color: #64748b; font-weight: normal;">/ seat</span>`
-                        : `BDT ${item.price.toLocaleString()} <span style="font-size: 0.75rem; color: #64748b; font-weight: normal;">/ vehicle</span>`;
+                    const isPerPerson = isPerPersonItem(slotName, item);
+                    const pm = item.pricingMode || (isPerPerson ? 'per_seat' : 'per_vehicle');
+                    const unitBadge = isPerPerson ? '/ seat' : pm === 'per_cabin' ? '/ cabin' : '/ vehicle';
+                    const priceLabel = `BDT ${item.price.toLocaleString()} <span style="font-size: 0.75rem; color: #64748b; font-weight: normal;">${unitBadge}</span>`;
 
                     const totalSubtitle = (isPerPerson && travelers > 1)
-                        ? `<div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">Total: BDT ${(item.price * travelers).toLocaleString()}</div>`
+                        ? `<div style="font-size: 0.72rem; color: #0284c7; font-weight: 700; margin-top: 2px;">${travelers} seats: BDT ${(item.price * travelers).toLocaleString()}</div>`
                         : (!isPerPerson && travelers > 1)
-                        ? `<div style="font-size: 0.72rem; color: #16a34a; font-weight: 700; margin-top: 2px;">BDT ${Math.round(item.price / travelers).toLocaleString()} / traveler</div>`
+                        ? `<div style="font-size: 0.72rem; color: #16a34a; font-weight: 700; margin-top: 2px;">Shared: BDT ${Math.round(item.price / travelers).toLocaleString()} / pax</div>`
                         : '';
 
                     const safeId = String(item.id).replace(/'/g, "\\'");
                     const detailsBtn = `<button type="button" class="btn-item-details" onclick="showItemDetails('${slotName}', '${safeId}')"><i class="material-icons" style="font-size: 14px;">info</i> Details</button>`;
 
                     let actionBtn = `<button class="btn-choose" onclick="selectComponent('${slotName}', '${safeId}')">Select</button>`;
-                    if (item.hasSeats || slotName === 'bus' || slotName === 'coach' || (item.seatPlan && item.seatPlan.totalSeats >= 20)) {
+                    if (slotName === 'bus' || slotName === 'coach') {
                         actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openSeatPicker('${slotName}', '${safeId}')"><span>Seats</span> <i class="material-icons" style="font-size: 14px;">airline_seat_recline_extra</i></button>`;
                     } else if (item.hasFlightSeats || slotName === 'flight') {
                         actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openFlightSeatPicker('${slotName}', '${safeId}')"><span>Seats</span> <i class="material-icons" style="font-size: 14px;">flight</i></button>`;
                     } else if (item.hasTrainSeats || slotName === 'train') {
-                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', '${safeId}')"><span>Seats</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openTrainSeatPicker('${slotName}', '${safeId}')"><span>Bogie</span> <i class="material-icons" style="font-size: 14px;">train</i></button>`;
+                    } else if (slotName === 'launch') {
+                        actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openLaunchPicker('${slotName}', '${safeId}')"><span>Deck / Cabin</span> <i class="material-icons" style="font-size: 14px;">directions_boat</i></button>`;
                     } else if (item.hasSpecs) {
                         actionBtn = `<button class="btn-choose" style="display: inline-flex; align-items: center; gap: 0.35rem;" onclick="openVehicleSpecsPicker('${slotName}', '${safeId}')"><span>Specs</span> <i class="material-icons" style="font-size: 14px;">tune</i></button>`;
                     }
@@ -4717,8 +4915,8 @@
         function recalculateTotals() {
             const travelers = getTravelerCount();
             let grandTotal = 0;
+            let perPersonSum = 0;
             let configuredCount = 0;
-            const activeScenarios = new Set();
 
             for (const slotKey in currentTour) {
                 const item = currentTour[slotKey];
@@ -4726,6 +4924,7 @@
                     configuredCount++;
                     const calc = getItemPriceCalculation(slotKey, item, travelers);
                     grandTotal += calc.itemTotal;
+                    perPersonSum += calc.perPersonShare;
 
                     const priceEl = document.getElementById(`price-${slotKey}`);
                     const valEl = document.getElementById(`val-${slotKey}`);
@@ -4747,13 +4946,7 @@
                             <div style="font-size: 0.72rem; color: var(--st-text-muted); font-weight: 600;">${calc.subtitle}</div>
                         `;
                     }
-
-                    if (item.scenario) activeScenarios.add(item.scenario);
                 }
-            }
-
-            if (travelers > 1 && configuredCount > 0) {
-                activeScenarios.add("Per-Person Group Fare Split");
             }
 
             const origTxt = document.getElementById('origin-select')?.value || 'Origin';
@@ -4773,16 +4966,14 @@
                 if (sbPer) sbPer.textContent = '—';
                 if (sbCnt) sbCnt.textContent = '0 legs';
             } else {
-                const perPerson = travelers > 0 ? Math.round(grandTotal / travelers) : 0;
+                const perPerson = Math.round(perPersonSum);
                 document.getElementById('total-amount').textContent = `BDT ${grandTotal.toLocaleString()}`;
                 document.getElementById('per-person-amount').textContent = `BDT ${perPerson.toLocaleString()}`;
-                document.getElementById('items-count-label').textContent = `${configuredCount} Components Selected`;
+                document.getElementById('items-count-label').textContent = `${configuredCount} Legs Selected`;
                 if (sbGrand) sbGrand.textContent = `BDT ${grandTotal.toLocaleString()}`;
                 if (sbPer) sbPer.textContent = `BDT ${perPerson.toLocaleString()}`;
                 if (sbCnt) sbCnt.textContent = `${configuredCount} leg${configuredCount > 1 ? 's' : ''}`;
             }
-
-
         }
 
         // Actions: Split-Bill, B2B Quote, Print & Checkout (Wired to Live MySQL API)
@@ -4992,51 +5183,32 @@
 
             if (titleEl) {
                 titleEl.textContent = (mode === 'origin')
-                    ? 'Select Origin Location (From)'
-                    : 'Select Destination Location (To)';
+                    ? 'Origin Hub / City (From)'
+                    : 'Arrival Hub / City (To)';
             }
             if (subEl) {
                 subEl.textContent = (mode === 'origin')
-                    ? 'Choose your starting location to plan your journey'
-                    : 'Choose your destination across Bangladesh';
+                    ? 'Select starting district or transit stand'
+                    : 'Select target city, station, airport or ghat';
             }
             if (searchInput) {
                 searchInput.removeAttribute('placeholder');
             }
             if (mapSub) {
-                mapSub.textContent = (mode === 'origin')
-                    ? '8 Divisions • 64 Districts • 495 Upazilas'
-                    : '8 Divisions • 64 Districts • 375 Tourist Destinations';
+                mapSub.textContent = '8 Divisions • 64 Districts • 495 Upazilas';
             }
 
-            if (mode === 'destination') {
-                const currentDestVal = (document.getElementById('destination-select')?.value || '').toLowerCase();
-                const dests = data.destinations || [];
-                let existing = dests.find(d => currentDestVal.includes(d.name_en.toLowerCase()));
-                if (!existing && data.upazilas) {
-                    const upzMatch = data.upazilas.find(u => currentDestVal.includes(u.name_en.toLowerCase()));
-                    if (upzMatch) {
-                        locPickerActiveDivision = upzMatch.division_id;
-                        locPickerActiveDistrict = upzMatch.district_id;
-                        locPickerActiveUpazila = upzMatch;
-                    }
-                }
-                if (existing) {
-                    locPickerActiveDivision = existing.division_id;
-                    locPickerActiveDistrict = existing.district_id;
-                    locPickerActiveDestination = existing;
-                }
-            } else {
-                const currentOriginVal = (document.getElementById('origin-select')?.value || '').toLowerCase();
-                if (data.upazilas && data.upazilas.length > 0) {
-                    const match = data.upazilas.find(u => currentOriginVal.includes(u.name_en.toLowerCase()))
-                               || data.upazilas.find(u => u.name_en.toLowerCase().includes('mirpur'))
-                               || data.upazilas[0];
-                    if (match) {
-                        locPickerActiveDivision = match.division_id;
-                        locPickerActiveDistrict = match.district_id;
-                        locPickerActiveUpazila = match;
-                    }
+            const currentVal = (mode === 'destination'
+                ? (document.getElementById('destination-select')?.value || '')
+                : (document.getElementById('origin-select')?.value || '')).toLowerCase();
+            if (data.upazilas && data.upazilas.length > 0) {
+                const match = data.upazilas.find(u => currentVal.includes(u.name_en.toLowerCase()))
+                           || data.upazilas.find(u => u.name_en.toLowerCase().includes('mirpur'))
+                           || data.upazilas[0];
+                if (match) {
+                    locPickerActiveDivision = match.division_id;
+                    locPickerActiveDistrict = match.district_id;
+                    locPickerActiveUpazila = match;
                 }
             }
 
@@ -5064,11 +5236,7 @@
         }
 
         function switchLocTab(tabName) {
-            if (activeLocationPickerMode === 'destination' && tabName === 'upazila') {
-                tabName = 'destination_spot';
-            } else if (activeLocationPickerMode === 'origin' && tabName === 'destination_spot') {
-                tabName = 'upazila';
-            }
+            if (tabName === 'destination_spot') tabName = 'upazila';
             locPickerActiveTab = tabName;
             renderLocationView();
         }
@@ -5111,30 +5279,12 @@
         function selectLocationDistrict(districtId, advance = true) {
             locPickerActiveDistrict = districtId;
             const data = getLocationsData();
-
-            if (activeLocationPickerMode === 'destination') {
-                const destsInDist = (data.destinations || []).filter(d => d.district_id === districtId);
-                if (destsInDist.length > 0) {
-                    const exists = destsInDist.find(d => locPickerActiveDestination && d.destination_id === locPickerActiveDestination.destination_id);
-                    locPickerActiveDestination = exists || destsInDist[0];
-                } else {
-                    locPickerActiveDestination = null;
-                }
-
-                if (advance) {
-                    locPickerActiveTab = 'destination_spot';
-                }
-            } else {
-                const upzsInDist = data.upazilas.filter(u => u.district_id === districtId);
-                if (upzsInDist.length > 0) {
-                    const exists = upzsInDist.find(u => locPickerActiveUpazila && u.upazila_id === locPickerActiveUpazila.upazila_id);
-                    locPickerActiveUpazila = exists || upzsInDist[0];
-                }
-
-                if (advance) {
-                    locPickerActiveTab = 'upazila';
-                }
+            const upzsInDist = data.upazilas.filter(u => u.district_id === districtId);
+            if (upzsInDist.length > 0) {
+                const exists = upzsInDist.find(u => locPickerActiveUpazila && u.upazila_id === locPickerActiveUpazila.upazila_id);
+                locPickerActiveUpazila = exists || upzsInDist[0];
             }
+            if (advance) locPickerActiveTab = 'upazila';
             renderLocationView();
         }
 
@@ -5600,27 +5750,18 @@
             const mode = activeLocationPickerMode;
 
             if (mode === 'destination') {
-                let dest = locPickerActiveDestination;
-                if (!dest) {
-                    const destsInDist = (data.destinations || []).filter(d => d.district_id === locPickerActiveDistrict);
-                    if (destsInDist.length > 0) dest = destsInDist[0];
+                if (!locPickerActiveUpazila) {
+                    const firstUpz = data.upazilas.filter(u => u.district_id === locPickerActiveDistrict)[0];
+                    if (firstUpz) locPickerActiveUpazila = firstUpz;
                 }
-
-                let fullTitle = '';
-                if (dest) {
-                    fullTitle = `${dest.name_en}, ${dest.district_name_en}`;
-                } else {
-                    const activeDist = data.districts.find(d => d.district_id === locPickerActiveDistrict);
-                    fullTitle = activeDist ? `${activeDist.name_en} District` : 'Destination';
-                }
+                const upz = locPickerActiveUpazila;
+                const activeDist = data.districts.find(d => d.district_id === locPickerActiveDistrict);
+                const fullTitle = upz ? `${upz.name_en}, ${upz.district_name_en}` : (activeDist ? `${activeDist.name_en}` : 'Arrival City');
 
                 const tEl = document.getElementById('destination-display-title');
                 const valInput = document.getElementById('destination-select');
-                const placeIdInput = document.getElementById('destination-place-id');
-
                 if (tEl) tEl.textContent = fullTitle;
                 if (valInput) valInput.value = fullTitle;
-                if (placeIdInput && dest) placeIdInput.value = dest.destination_id;
 
                 const fDest = document.getElementById('field-destination');
                 if (fDest) fDest.classList.remove('has-error');
@@ -5653,9 +5794,14 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
-            const today = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            const defDate = new Date(now.getTime() + 3 * 86400000).toISOString().split('T')[0];
             const deptInput = document.getElementById('dept-date');
-            if (deptInput) deptInput.setAttribute('min', today);
+            if (deptInput) {
+                deptInput.setAttribute('min', today);
+                if (!deptInput.value) deptInput.value = defDate;
+            }
 
             if (window.TRAVELUP_TRANSIT_NETWORK && typeof window.TRAVELUP_TRANSIT_NETWORK.syncFleetFromServer === 'function') {
                 await window.TRAVELUP_TRANSIT_NETWORK.syncFleetFromServer();
@@ -5671,29 +5817,27 @@
     <!-- Clean Smart Route Recommendation Modal (3-Tier Curated Switch) -->
     <div class="smart-route-modal-overlay" id="smart-route-modal" style="display: none;" onclick="onSmartRouteModalOverlayClick(event)">
         <div class="smart-route-modal-box" onclick="event.stopPropagation()">
-            <!-- Modal Header -->
             <div class="smart-route-modal-header">
                 <div style="display: flex; align-items: center; gap: 0.65rem;">
                     <div class="smart-route-modal-icon">
                         <i class="material-icons">auto_awesome</i>
                     </div>
                     <div>
-                        <div class="smart-route-modal-title">Recommended Route Options</div>
-            <!-- Multi-Modal Transit Filter Pills -->
-            <div class="transit-mode-filter-bar" style="display: flex; align-items: center; gap: 6px; padding: 0.6rem 1.25rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; overflow-x: auto; -webkit-overflow-scrolling: touch;">
-                <span style="font-size: 0.75rem; font-weight: 700; color: #64748b; white-space: nowrap;">Mode Filter:</span>
-                <button type="button" class="dash-pill-btn active" id="filter-mode-all" onclick="setTransitFilterMode('all', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">All Modes</button>
-                <button type="button" class="dash-pill-btn" id="filter-mode-bus" onclick="setTransitFilterMode('bus', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">🚌 Buses</button>
-                <button type="button" class="dash-pill-btn" id="filter-mode-train" onclick="setTransitFilterMode('train', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">🚆 Trains</button>
-                <button type="button" class="dash-pill-btn" id="filter-mode-flight" onclick="setTransitFilterMode('flight', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">✈️ Flights</button>
-                <button type="button" class="dash-pill-btn" id="filter-mode-launch" onclick="setTransitFilterMode('launch', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">🚢 Launch</button>
-            </div>
-                        <div class="smart-route-modal-sub" id="smart-route-modal-route-name">Connecting Transit Roadmap</div>
+                        <div class="smart-route-modal-title">Route Options</div>
+                        <div class="smart-route-modal-sub" id="smart-route-modal-route-name">Transit Roadmap</div>
                     </div>
                 </div>
                 <button type="button" class="smart-route-close-btn" onclick="closeSmartRouteModal()" title="Close dialog">
                     <i class="material-icons">close</i>
                 </button>
+            </div>
+            <div class="transit-mode-filter-bar" style="display: flex; align-items: center; gap: 6px; padding: 0.6rem 1.25rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; overflow-x: auto;">
+                <span style="font-size: 0.75rem; font-weight: 700; color: #64748b; white-space: nowrap;">Mode:</span>
+                <button type="button" class="dash-pill-btn active" id="filter-mode-all" onclick="setTransitFilterMode('all', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">All</button>
+                <button type="button" class="dash-pill-btn" id="filter-mode-bus" onclick="setTransitFilterMode('bus', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">Bus</button>
+                <button type="button" class="dash-pill-btn" id="filter-mode-train" onclick="setTransitFilterMode('train', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">Train</button>
+                <button type="button" class="dash-pill-btn" id="filter-mode-flight" onclick="setTransitFilterMode('flight', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">Flight</button>
+                <button type="button" class="dash-pill-btn" id="filter-mode-launch" onclick="setTransitFilterMode('launch', this)" style="padding: 3px 10px; font-size: 0.75rem; border-radius: 999px; cursor: pointer;">Launch</button>
             </div>
 
             <!-- 3 Segmented Toggle Switches -->
@@ -5970,7 +6114,7 @@
                 <span>© 2026 TravelUp Global. All rights reserved.</span>
             </div>
             <div style="font-weight: 700; color: #cbd5e1;">
-                DIU CSE Lab Project • Roll 39, 34, 36
+                Multi-Modal Route &amp; Carrier Engine
             </div>
         </div>
     </footer>

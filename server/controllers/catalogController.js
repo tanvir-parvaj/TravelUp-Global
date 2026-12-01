@@ -143,15 +143,38 @@ exports.updateOperatorStatus = async (req, res) => {
     }
 };
 
+function inferDefaultPricingMode(modeType, classType, fare) {
+    const m = String(modeType || 'bus').toLowerCase();
+    const cls = String(classType || '').toLowerCase();
+    const numFare = parseFloat(fare) || 0;
+    if (m === 'bus' || m === 'train' || m === 'flight') return 'per_seat';
+    if (m === 'launch') return cls.includes('cabin') || cls.includes('suite') ? 'per_cabin' : 'per_seat';
+    if (m === 'truck') return cls.includes('per kg') || cls.includes('parcel') ? 'per_kg' : 'per_vehicle';
+    if (m === 'taxi' || m === 'microbus') return cls.includes('shared') || cls.includes('seat') ? 'per_seat' : 'per_vehicle';
+    if (m === 'jeep') return (cls.includes('shared') || cls.includes('per seat') || (numFare > 0 && numFare <= 1200)) ? 'per_seat' : 'per_vehicle';
+    if (m === 'cng') return (cls.includes('reserve') || cls.includes('full')) ? 'per_vehicle' : 'per_seat';
+    return 'per_seat';
+}
+
 function formatVehicleRow(v) {
-    let seatMap = {};
+    let rawSeatMap = {};
     let stoppages = [];
     let stageFares = [];
-    try { if (v.seat_map_json) seatMap = JSON.parse(v.seat_map_json); } catch {}
+    try { if (v.seat_map_json) rawSeatMap = JSON.parse(v.seat_map_json); } catch {}
     try { if (v.stoppages_json) stoppages = JSON.parse(v.stoppages_json); } catch {}
     try { if (v.stage_fares_json) stageFares = JSON.parse(v.stage_fares_json); } catch {}
 
-    const seatValues = Object.values(seatMap || {});
+    const pricingMode = (rawSeatMap && typeof rawSeatMap._pricingMode === 'string')
+        ? rawSeatMap._pricingMode
+        : inferDefaultPricingMode(v.mode_type, v.class_type, v.base_fare);
+    const modeMeta = (rawSeatMap && rawSeatMap._meta && typeof rawSeatMap._meta === 'object') ? rawSeatMap._meta : {};
+
+    const seatMap = {};
+    Object.entries(rawSeatMap || {}).forEach(([k, val]) => {
+        if (!k.startsWith('_')) seatMap[k] = val;
+    });
+
+    const seatValues = Object.values(seatMap);
     const femaleSeats = seatValues.filter(x => x === 'female').length;
     const vipSeats = seatValues.filter(x => x === 'vip').length;
     const blockedSeats = seatValues.filter(x => x === 'blocked').length;
@@ -165,6 +188,8 @@ function formatVehicleRow(v) {
         modeType: v.mode_type || 'bus',
         specs: v.class_type || 'AC Chair',
         categoryType: v.class_type || 'AC Chair',
+        pricingMode,
+        modeMeta,
         fare: parseFloat(v.base_fare) || 0,
         duration: v.duration || '8h 00m',
         originUpazila: v.origin_upazila || '',
@@ -184,6 +209,8 @@ function formatVehicleRow(v) {
             femaleSeats,
             vipSeats,
             blockedSeats,
+            pricingMode,
+            modeMeta,
             seatMap
         },
         isActive: Boolean(v.is_active)
@@ -269,8 +296,11 @@ async function saveVehicleInternal(req, res, existingId = null) {
         const stoppages = Array.isArray(b.stoppages) ? b.stoppages : [];
         const stageFares = Array.isArray(b.stageFares) ? b.stageFares : [];
         const seatPlan = b.seatPlan && typeof b.seatPlan === 'object' ? b.seatPlan : { preset: '2x2-40', totalSeats: 40, seatMap: {} };
-        const seatMap = seatPlan.seatMap || {};
-        const blockedCount = Object.values(seatMap).filter(v => v === 'blocked').length;
+        const cleanSeatMap = {};
+        Object.entries(seatPlan.seatMap || {}).forEach(([k, val]) => {
+            if (!k.startsWith('_')) cleanSeatMap[k] = val;
+        });
+        const blockedCount = Object.values(cleanSeatMap).filter(v => v === 'blocked').length;
         const totalSeats = Number(seatPlan.totalSeats) || 40;
         const availableSeats = Math.max(0, totalSeats - blockedCount);
 
@@ -282,7 +312,15 @@ async function saveVehicleInternal(req, res, existingId = null) {
             else if (specsLower.includes('launch') || specsLower.includes('ship') || specsLower.includes('ferry')) modeType = 'launch';
             else if (specsLower.includes('jeep') || specsLower.includes('chander')) modeType = 'jeep';
             else if (specsLower.includes('micro') || specsLower.includes('hiace')) modeType = 'microbus';
+            else if (specsLower.includes('truck') || specsLower.includes('cargo')) modeType = 'truck';
         }
+        const resolvedPricingMode = b.pricingMode || seatPlan.pricingMode || inferDefaultPricingMode(modeType, b.specs || b.class_type, b.fare);
+        const resolvedMeta = (b.modeMeta && typeof b.modeMeta === 'object') ? b.modeMeta : (seatPlan.modeMeta && typeof seatPlan.modeMeta === 'object' ? seatPlan.modeMeta : {});
+        const seatMap = {
+            ...cleanSeatMap,
+            _pricingMode: resolvedPricingMode,
+            _meta: resolvedMeta
+        };
         const canonicalDest = b.linkedDestination ? normalizeSlug(b.linkedDestination) : 'all';
 
         await conn.beginTransaction();

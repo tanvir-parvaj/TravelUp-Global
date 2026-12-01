@@ -24,8 +24,11 @@
     };
 
     const SUBPAGE_MAP = {
+        'travel-bus': { module: 'travel-planner', subPage: 'bus', title: 'Intercity Bus', hash: 'travel-planner/bus' },
+        'travel-train': { module: 'travel-planner', subPage: 'train', title: 'Railway / Train', hash: 'travel-planner/train' },
+        'travel-flight': { module: 'travel-planner', subPage: 'flight', title: 'Air / Flight', hash: 'travel-planner/flight' },
+        'travel-launch': { module: 'travel-planner', subPage: 'launch', title: 'Launch / Ship', hash: 'travel-planner/launch' },
         'travel-first-mile': { module: 'travel-planner', subPage: 'first-mile', title: 'First-Mile', hash: 'travel-planner/first-mile' },
-        'travel-intercity': { module: 'travel-planner', subPage: 'intercity', title: 'Intercity', hash: 'travel-planner/intercity' },
         'travel-shuttle': { module: 'travel-planner', subPage: 'shuttle', title: 'Shuttle', hash: 'travel-planner/shuttle' },
         'travel-last-mile': { module: 'travel-planner', subPage: 'last-mile', title: 'Last-Mile', hash: 'travel-planner/last-mile' },
         'travel-cargo': { module: 'travel-planner', subPage: 'cargo', title: 'Cargo', hash: 'travel-planner/cargo' },
@@ -140,7 +143,7 @@
                 if (found) return { navId: found[0], moduleId: mod, subPage: sub };
                 return { navId: mod, moduleId: mod, subPage: sub };
             }
-            if (clean === 'travel-planner') return { navId: 'travel-intercity', moduleId: 'travel-planner', subPage: 'intercity' };
+            if (clean === 'travel-planner') return { navId: 'travel-bus', moduleId: 'travel-planner', subPage: 'bus' };
             if (clean === 'tour-planner') return { navId: 'tour-accommodation', moduleId: 'tour-planner', subPage: 'accommodation' };
             return { navId: clean, moduleId: clean, subPage: null };
         },
@@ -327,40 +330,47 @@
             const allowed = ROLE_NAV_ACCESS[this.role] || ROLE_NAV_ACCESS.support_agent;
             const sidebarGroups = [
                 {
-                    title: 'Core',
+                    title: 'Core Operations',
                     items: [
-                        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }
-                    ].filter(i => allowed.includes('dashboard'))
+                        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+                        {
+                            id: 'travel-planner',
+                            label: 'Travel Planner',
+                            icon: 'directions_bus',
+                            children: [
+                                { id: 'travel-bus', label: 'Intercity Bus', icon: 'directions_bus' },
+                                { id: 'travel-train', label: 'Railway / Train', icon: 'train' },
+                                { id: 'travel-flight', label: 'Air / Flight', icon: 'flight' },
+                                { id: 'travel-launch', label: 'Launch / Ship', icon: 'directions_boat' },
+                                { id: 'travel-first-mile', label: 'First-Mile', icon: 'hail' },
+                                { id: 'travel-shuttle', label: 'Shuttle', icon: 'airport_shuttle' },
+                                { id: 'travel-last-mile', label: 'Last-Mile', icon: 'terrain' },
+                                { id: 'travel-cargo', label: 'Cargo', icon: 'local_shipping' },
+                                { id: 'travel-operators', label: 'Operators & Sync', icon: 'sync_alt' }
+                            ]
+                        },
+                        {
+                            id: 'tour-planner',
+                            label: 'Tour Planner',
+                            icon: 'explore',
+                            children: [
+                                { id: 'tour-destinations', label: 'Destinations', icon: 'public' },
+                                { id: 'tour-accommodation', label: 'Stays & Fresh-up', icon: 'hotel' },
+                                { id: 'tour-dining', label: 'Food & Dining', icon: 'restaurant' },
+                                { id: 'tour-activities', label: 'Activities', icon: 'surfing' },
+                                { id: 'tour-attractions', label: 'Attractions', icon: 'confirmation_number' },
+                                { id: 'tour-guide_support', label: 'Guides & Add-ons', icon: 'support_agent' }
+                            ]
+                        },
+                        { id: 'packages', label: 'Packages & Coupons', icon: 'card_travel' }
+                    ].filter(i => allowed.includes(i.id))
                 },
-                ...(allowed.includes('travel-planner') ? [{
-                    title: 'Travel Planner',
-                    items: [
-                        { id: 'travel-first-mile', label: '1. First-Mile', icon: 'hail' },
-                        { id: 'travel-intercity', label: '2. Intercity', icon: 'directions_bus' },
-                        { id: 'travel-shuttle', label: '3. Shuttle', icon: 'airport_shuttle' },
-                        { id: 'travel-last-mile', label: '4. Last-Mile', icon: 'terrain' },
-                        { id: 'travel-cargo', label: '5. Cargo', icon: 'local_shipping' },
-                        { id: 'travel-operators', label: 'Operators & Sync', icon: 'sync_alt' }
-                    ]
-                }] : []),
-                ...(allowed.includes('tour-planner') ? [{
-                    title: 'Tour Planner',
-                    items: [
-                        { id: 'tour-destinations', label: 'Destinations', icon: 'public' },
-                        { id: 'tour-accommodation', label: 'Stays & Fresh-up', icon: 'hotel' },
-                        { id: 'tour-dining', label: 'Food & Dining', icon: 'restaurant' },
-                        { id: 'tour-activities', label: 'Activities', icon: 'surfing' },
-                        { id: 'tour-attractions', label: 'Attractions', icon: 'confirmation_number' },
-                        { id: 'tour-guide_support', label: 'Guides & Add-ons', icon: 'support_agent' }
-                    ]
-                }] : []),
                 {
-                    title: 'Operations',
+                    title: 'Transactions & Governance',
                     items: [
-                        { id: 'packages', label: 'Packages & Coupons', icon: 'card_travel' },
                         { id: 'bookings', label: 'Bookings & Ops', icon: 'confirmation_number' },
-                        { id: 'finance', label: 'Finance', icon: 'account_balance_wallet' },
-                        { id: 'staff', label: 'Security', icon: 'admin_panel_settings' }
+                        { id: 'finance', label: 'Payments & Finance', icon: 'account_balance_wallet' },
+                        { id: 'staff', label: 'Members & Security', icon: 'admin_panel_settings' }
                     ].filter(i => allowed.includes(i.id))
                 }
             ].filter(g => g.items.length > 0);
@@ -380,8 +390,11 @@
                 fallbackUser: this.user,
                 sidebarGroups,
                 extraCommands: [
+                    { label: 'New Intercity Bus', group: 'Travel Planner', icon: 'directions_bus', action: () => this.navigate('travel-bus', { openNew: true }) },
+                    { label: 'New Train Route', group: 'Travel Planner', icon: 'train', action: () => this.navigate('travel-train', { openNew: true }) },
+                    { label: 'New Flight Route', group: 'Travel Planner', icon: 'flight', action: () => this.navigate('travel-flight', { openNew: true }) },
+                    { label: 'New Launch / Ship', group: 'Travel Planner', icon: 'directions_boat', action: () => this.navigate('travel-launch', { openNew: true }) },
                     { label: 'New First-Mile Ride', group: 'Travel Planner', icon: 'hail', action: () => this.navigate('travel-first-mile', { openNew: true }) },
-                    { label: 'New Intercity Coach / Flight', group: 'Travel Planner', icon: 'directions_bus', action: () => this.navigate('travel-intercity', { openNew: true }) },
                     { label: 'New Hotel / Fresh-up', group: 'Tour Planner', icon: 'hotel', action: () => this.navigate('tour-accommodation', { openNew: true }) },
                     { label: 'New Destination', group: 'Tour Planner', icon: 'public', action: () => this.navigate('tour-destinations', { openNew: true }) },
                     { label: 'New Tour Package', group: 'Operations', icon: 'card_travel', action: () => this.navigate('packages', { openNew: true }) }

@@ -121,6 +121,9 @@ exports.saveTrip = async (req, res) => {
         // 1. Server-side authoritative fare & coupon calculation
         const pricing = await pricingService.recomputeCustomTripCheckout(conn, {
             components_data,
+            trip_type,
+            departure_date,
+            return_date,
             travelers_count,
             adults_count,
             children_count,
