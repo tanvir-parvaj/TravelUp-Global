@@ -936,6 +936,11 @@
                     <div id="book-pkg-rate" style="font-size: 0.825rem; color: #0284c7; margin-top: 2px;"></div>
                 </div>
 
+                <div id="book-veh-wrap" style="margin-bottom: 1rem; display: none;">
+                    <label style="font-size: 0.775rem; font-weight: 700; color: #475569; display: block; margin-bottom: 0.25rem;">Travel Planner Fleet *</label>
+                    <select id="book-vehicle-id" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px; font-family: inherit;"></select>
+                </div>
+
                 <form id="quick-book-form" onsubmit="handleQuickBookingSubmit(event)">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
                         <div>
@@ -1354,6 +1359,7 @@
 
                             <div class="pkg-scenarios-row">
                                 ${scenariosHtml}
+                                ${(pkg.linkedVehicles || []).slice(0, 2).map(v => `<span class="scen-tag-sm" style="background:#eff6ff;color:#1d4ed8;">&#128652; ${window.escapeHtml ? window.escapeHtml(v.name) : v.name}</span>`).join('')}
                             </div>
 
                             <div class="pkg-footer">
@@ -1364,6 +1370,7 @@
                                 </div>
 
                                 <div class="pkg-actions">
+                                    ${pkg.dbId ? `<a href="preview.html?type=package&id=${pkg.dbId}" target="_blank" class="btn-pkg-details" title="Showcase Preview"><i class="material-icons" style="font-size: 16px;">open_in_new</i></a>` : ''}
                                     ${pkg.dbId ? `<button type="button" class="btn-pkg-details" onclick="togglePkgWishlist(${pkg.dbId}, ${pkg.destId || 'null'}, this)" title="Save"><i class="material-icons" style="font-size: 16px;">favorite_border</i></button>` : ''}
                                     <button type="button" class="btn-pkg-details" onclick="openPackageDetails(${pkg.id})" title="View Details">
                                         <i class="material-icons" style="font-size: 16px;">visibility</i>
@@ -1509,10 +1516,35 @@
                     </div>
                 </div>
 
+                ${(pkg.linkedVehicles && pkg.linkedVehicles.length) ? `
+                <div style="margin-top: 1.25rem; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 1rem;">
+                    <div style="font-weight: 800; font-size: 0.9rem; color: #0369a1; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 6px;">
+                        <i class="material-icons" style="font-size: 18px;">directions_bus</i>
+                        <span>Connected Travel Planner Fleet (${pkg.linkedVehicles.length})</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem;">
+                        ${pkg.linkedVehicles.map(v => `
+                            <a href="preview.html?type=transit&id=${v.id}" target="_blank" style="display:flex;align-items:center;gap:8px;padding:0.55rem;border-radius:8px;background:#fff;border:1px solid #e0f2fe;text-decoration:none;color:inherit;">
+                                <img src="${v.photo || 'images/logo.png'}" onerror="this.src='images/logo.png'" style="width:40px;height:40px;border-radius:6px;object-fit:cover;">
+                                <div style="min-width:0;flex:1;">
+                                    <div style="font-size:0.8rem;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.name}</div>
+                                    <div style="font-size:0.7rem;color:#64748b;">${v.from || ''} &rarr; ${v.to || ''}</div>
+                                    <div style="font-size:0.74rem;font-weight:800;color:#0369a1;">BDT ${Math.round(v.fare || 0).toLocaleString()}</div>
+                                </div>
+                            </a>
+                        `).join('')}
+                    </div>
+                </div>` : ''}
+
                 <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 1rem;">
+                    ${pkg.dbId ? `<a href="preview.html?type=package&id=${pkg.dbId}" target="_blank" class="btn-pkg-details" style="padding: 0.65rem 1rem;"><i class="material-icons" style="font-size: 16px;">visibility</i><span>Full Preview</span></a>` : ''}
                     <a href="travel-planner.html?dest=${pkg.destId}" class="btn-pkg-details" style="padding: 0.65rem 1rem;">
+                        <i class="material-icons" style="font-size: 16px;">directions_bus</i>
+                        <span>Travel Planner</span>
+                    </a>
+                    <a href="trip-planner.html?dest=${pkg.destId}" class="btn-pkg-details" style="padding: 0.65rem 1rem;">
                         <i class="material-icons" style="font-size: 16px;">tune</i>
-                        <span>Customize in Travel Planner</span>
+                        <span>360° Tour Planner</span>
                     </a>
                     <button type="button" class="btn-pkg-book" style="padding: 0.65rem 1.5rem;" onclick="closePackageModal(); openBookingModal(${pkg.id});">
                         <i class="material-icons" style="font-size: 16px;">flash_on</i>
@@ -1542,6 +1574,19 @@
 
             if (nameEl) nameEl.textContent = pkg.title;
             if (rateEl) rateEl.textContent = `All-inclusive rate: BDT ${pkg.priceBdt.toLocaleString()} per traveler • ${pkg.durationLabel}`;
+
+            const vehWrap = document.getElementById('book-veh-wrap');
+            const vehSel = document.getElementById('book-vehicle-id');
+            if (vehWrap && vehSel) {
+                const vList = Array.isArray(pkg.linkedVehicles) ? pkg.linkedVehicles : [];
+                if (vList.length) {
+                    vehSel.innerHTML = vList.map(v => `<option value="${v.id}">${v.name} (${v.operator || 'Verified'} • ${v.from || ''} → ${v.to || ''} • ${v.depTime || ''})</option>`).join('');
+                    vehWrap.style.display = 'block';
+                } else {
+                    vehSel.innerHTML = '';
+                    vehWrap.style.display = 'none';
+                }
+            }
 
             // Set min departure date to tomorrow
             const tomorrow = new Date();
@@ -1651,6 +1696,10 @@
             const email = document.getElementById('book-email') ? document.getElementById('book-email').value.trim() : '';
             const totalNumeric = parseInt(String(document.getElementById('bill-total').textContent).replace(/[^\d]/g, ''), 10) || (currentBookingPackage.priceBdt * travelers);
 
+            const vehSelEl = document.getElementById('book-vehicle-id');
+            const chosenVehId = vehSelEl && vehSelEl.value ? parseInt(vehSelEl.value, 10) : null;
+            const chosenVehLabel = vehSelEl && vehSelEl.selectedIndex >= 0 ? vehSelEl.options[vehSelEl.selectedIndex].text : '';
+
             if (window.Auth && Auth.isLoggedIn() && window.API && !API.isOfflinePreviewMode()) {
                 try {
                     const res = await API.createBooking({
@@ -1661,7 +1710,7 @@
                         total_price: totalNumeric,
                         coupon_code: activeBookingCoupon ? activeBookingCoupon.code : null,
                         currency: 'BDT',
-                        special_notes: `Package: ${currentBookingPackage.title} | Lead: ${leadName} (${phone}${email ? ', ' + email : ''})`,
+                        special_notes: `Package: ${currentBookingPackage.title}${chosenVehLabel ? ' | Fleet #' + chosenVehId + ': ' + chosenVehLabel : ''} | Lead: ${leadName} (${phone}${email ? ', ' + email : ''})`,
                         is_split_bill: travelers > 1
                     });
                     closeBookingModal();
@@ -1761,7 +1810,9 @@
                             scenarios: ['Live MySQL Catalog'],
                             itinerary: parsedDays,
                             included: (p.included_services || 'Transport, Stay, Guide').split(',').map(s => s.trim()),
-                            excluded: ['Personal Expenses']
+                            excluded: ['Personal Expenses'],
+                            vehicleIds: Array.isArray(p.vehicle_ids) ? p.vehicle_ids : [],
+                            linkedVehicles: Array.isArray(p.linked_vehicles) ? p.linked_vehicles : []
                         };
                     });
                     MASTER_PACKAGES.splice(0, MASTER_PACKAGES.length, ...mappedList);
@@ -1769,12 +1820,13 @@
             } catch {}
         }
 
-        // Initialize on DOM Ready (?search=, ?cat=, ?category=)
+        // Initialize on DOM Ready (?search=, ?cat=, ?category=, ?pkg=)
         document.addEventListener('DOMContentLoaded', async () => {
             await hydrateDbPackages();
             const urlParams = new URLSearchParams(window.location.search);
             const searchParam = urlParams.get('search') || urlParams.get('q');
             const catParam = urlParams.get('cat') || urlParams.get('category');
+            const pkgParam = urlParams.get('pkg');
 
             if (searchParam) {
                 const searchEl = document.getElementById('package-search-input');
@@ -1793,6 +1845,10 @@
                 filterPackages();
             } else {
                 renderPackages(MASTER_PACKAGES);
+            }
+            if (pkgParam) {
+                const targetPkg = MASTER_PACKAGES.find(x => String(x.dbId) === String(pkgParam) || String(x.id) === String(pkgParam));
+                if (targetPkg) openPackageDetails(targetPkg.id);
             }
         });
     </script>

@@ -13,6 +13,12 @@
             slots: [],
             steps: ['1. Destination', '2. Season & Cost']
         },
+        transit: {
+            title: 'Travel & Transit',
+            icon: 'directions_bus',
+            slots: ['bus', 'coach', 'train', 'flight', 'launch', 'microbus', 'shuttle', 'taxi', 'cng', 'jeep'],
+            steps: []
+        },
         accommodation: {
             title: 'Stays & Fresh-up',
             icon: 'hotel',
@@ -81,6 +87,7 @@
         destFilter: 'all',
         rows: [],
         destRows: [],
+        transitRows: [],
         destinations: CANON_DESTS,
         wizardOpen: false,
         wizardStep: 1,
@@ -161,7 +168,10 @@
                 state.destinations = merged;
 
                 const cfg = SUBPAGE_CFG[state.subPage] || SUBPAGE_CFG.accommodation;
-                if (state.subPage !== 'destinations') {
+                if (state.subPage === 'transit') {
+                    const flRes = await API.getFleet({ include_inactive: '1' });
+                    state.transitRows = flRes.vehicles || [];
+                } else if (state.subPage !== 'destinations') {
                     const invRes = await API.getInventoryComponents({ domain_key: state.subPage, include_inactive: '1' });
                     state.rows = (invRes.items || []).filter(r => cfg.slots.includes(r.slot_key));
                 }
@@ -176,6 +186,7 @@
             if (!container) return;
             const cfg = SUBPAGE_CFG[state.subPage] || SUBPAGE_CFG.accommodation;
             if (state.subPage === 'destinations') return this.paintDestinations(container);
+            if (state.subPage === 'transit') return this.paintTransit(container);
 
             const q = state.search.trim().toLowerCase();
             const list = state.rows.filter(s => {
@@ -255,7 +266,7 @@
                                                 <td>${AdminApp.esc(s.destination_slug)}</td>
                                                 <td class="tug-mono" style="font-weight:700;">${AdminApp.fmtTaka(s.price)}<div class="adm-row-sub">${AdminApp.esc(pTag)}</div></td>
                                                 <td><label class="adm-switch"><input type="checkbox" ${s.is_active ? 'checked' : ''} data-toggle-inv="${s.id}"><span class="adm-switch-track"></span></label></td>
-                                                <td><div class="adm-actions-cell"><button type="button" class="adm-icon-btn" data-edit-inv="${s.id}"><i class="material-icons">edit</i></button><button type="button" class="adm-icon-btn danger" data-del-inv="${s.id}"><i class="material-icons">delete</i></button></div></td>
+                                                <td><div class="adm-actions-cell"><a class="adm-icon-btn" href="preview.html?type=inventory&id=${s.id}" target="_blank" title="Preview"><i class="material-icons">visibility</i></a><button type="button" class="adm-icon-btn" data-edit-inv="${s.id}"><i class="material-icons">edit</i></button><button type="button" class="adm-icon-btn danger" data-del-inv="${s.id}"><i class="material-icons">delete</i></button></div></td>
                                             </tr>`;
                                     }).join('')}
                                 </tbody>
@@ -499,6 +510,123 @@
             AdminApp.attachBulkTable({ container, resource: 'tour_planner_inventory', onDone: () => this.loadData() });
         },
 
+        paintTransit(container) {
+            const q = state.search.trim().toLowerCase();
+            const modeMap = {
+                all: () => true,
+                bus: m => ['bus', 'coach'].includes(m),
+                train: m => m === 'train',
+                flight: m => m === 'flight',
+                launch: m => m === 'launch',
+                local: m => ['microbus', 'shuttle', 'taxi', 'cng', 'jeep'].includes(m)
+            };
+            const fn = modeMap[state.slotFilter] || modeMap.all;
+            const list = state.transitRows.filter(v => {
+                const m = String(v.modeType || '').toLowerCase();
+                if (!fn(m)) return false;
+                if (!q) return true;
+                return `${v.name} ${v.operator} ${v.from} ${v.to} ${v.modeType} ${v.linkedDestination || ''}`.toLowerCase().includes(q);
+            });
+            const modeToHash = m => {
+                if (m === 'coach' || m === 'bus') return 'travel-planner/bus';
+                if (['microbus', 'taxi', 'cng'].includes(m)) return 'travel-planner/first-mile';
+                if (m === 'jeep') return 'travel-planner/last-mile';
+                return `travel-planner/${m || 'bus'}`;
+            };
+
+            container.innerHTML = `
+                <div class="adm-page-head">
+                    <div class="adm-page-title-wrap">
+                        <h1 class="adm-page-title">
+                            <i class="material-icons" style="color:var(--tug-primary);">directions_bus</i>
+                            <span>Travel &amp; Transit</span>
+                            <span class="tug-badge tug-badge-primary">${state.transitRows.length}</span>
+                        </h1>
+                    </div>
+                    <div class="adm-head-actions">
+                        <a href="#travel-planner/bus" class="tug-btn tug-btn-primary tug-btn-sm">
+                            <i class="material-icons" style="font-size:16px;">add</i> Add
+                        </a>
+                    </div>
+                </div>
+                <div class="adm-search-shell">
+                    <div class="adm-search-input-wrap"><i class="material-icons">search</i><input type="text" id="tt-search-inp" value="${AdminApp.esc(state.search)}" aria-label="Search"></div>
+                    <div class="adm-filter-pills">
+                        ${[['all','All'],['bus','Bus'],['train','Train'],['flight','Flight'],['launch','Launch'],['local','Local']].map(([k, lbl]) => `
+                            <button type="button" class="adm-filter-pill ${state.slotFilter === k ? 'active' : ''}" data-tt-f="${k}">${lbl}</button>
+                        `).join('')}
+                    </div>
+                    <div class="adm-toolbar-right">
+                        <span class="tug-badge tug-badge-success">${list.length} / ${state.transitRows.length}</span>
+                        ${AdminApp.bulkBarHtml('transit_vehicles')}
+                    </div>
+                </div>
+                <div class="tug-card">
+                    ${list.length === 0 ? AdminApp.emptyState('directions_bus', 'No transit items match.') : `
+                        <div class="tug-table-wrap">
+                            <table class="tug-table adm-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="transit_vehicles" aria-label="Select all"></th>
+                                        <th>Vehicle</th>
+                                        <th>Mode</th>
+                                        <th>Route</th>
+                                        <th>Fare</th>
+                                        <th>Live</th>
+                                        <th style="text-align:right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${list.map(v => `
+                                        <tr>
+                                            <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="transit_vehicles" value="${v.id}" aria-label="Select"></td>
+                                            <td>
+                                                <div style="display:flex;align-items:center;gap:10px;">
+                                                    <img src="${AdminApp.esc(v.photo)}" class="adm-thumb" onerror="this.src='images/logo.png'">
+                                                    <div>
+                                                        <div class="adm-row-title">${AdminApp.esc(v.name)}</div>
+                                                        <div class="adm-row-sub">${AdminApp.esc(v.operator || '')}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td><span class="tug-badge tug-badge-primary">${AdminApp.esc(String(v.modeType || '').toUpperCase())}</span></td>
+                                            <td>${AdminApp.esc(v.from)} &rarr; ${AdminApp.esc(v.to)}<div class="adm-row-sub">${AdminApp.esc(v.depTime || '')}</div></td>
+                                            <td class="tug-mono" style="font-weight:700;">${AdminApp.fmtTaka(v.fare)}</td>
+                                            <td><label class="adm-switch"><input type="checkbox" ${v.isActive ? 'checked' : ''} data-toggle-tt-veh="${v.id}"><span class="adm-switch-track"></span></label></td>
+                                            <td>
+                                                <div class="adm-actions-cell">
+                                                    <a class="adm-icon-btn" href="preview.html?type=transit&id=${v.id}" target="_blank" title="Preview"><i class="material-icons">visibility</i></a>
+                                                    <a class="adm-icon-btn" href="#${AdminApp.esc(modeToHash(String(v.modeType || '').toLowerCase()))}" title="Edit"><i class="material-icons">edit</i></a>
+                                                    <button type="button" class="adm-icon-btn danger" data-del-tt-veh="${v.id}"><i class="material-icons">delete</i></button>
+                                                </div>
+                                            </td>
+                                        </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `}
+                </div>
+            `;
+            document.getElementById('tt-search-inp').addEventListener('input', e => {
+                state.search = e.target.value;
+                this.paintTransit(container);
+                const el = document.getElementById('tt-search-inp');
+                if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+            });
+            container.querySelectorAll('[data-tt-f]').forEach(b => b.addEventListener('click', () => { state.slotFilter = b.dataset.ttF; this.paintTransit(container); }));
+            container.querySelectorAll('[data-toggle-tt-veh]').forEach(chk => chk.addEventListener('change', async () => {
+                try { await API.toggleFleetStatus(chk.dataset.toggleTtVeh); PortalShell.toast('Status updated.', 'success'); }
+                catch (err) { PortalShell.toast(err.message, 'error'); chk.checked = !chk.checked; }
+            }));
+            container.querySelectorAll('[data-del-tt-veh]').forEach(btn => btn.addEventListener('click', async () => {
+                if (!confirm('Delete from all planners and packages?')) return;
+                await API.deleteFleetVehicle(btn.dataset.delTtVeh);
+                PortalShell.toast('Deleted across all synced modules.', 'success');
+                await this.loadData();
+            }));
+            AdminApp.attachBulkTable({ container, resource: 'transit_vehicles', onDone: () => this.loadData() });
+        },
+
         paintDestinations(container) {
             const q = state.search.trim().toLowerCase();
             const list = state.destRows.filter(d => {
@@ -549,7 +677,7 @@
                             <td>${AdminApp.esc(row.city || '')}, ${AdminApp.esc(row.country || 'Bangladesh')}</td>
                             <td class="tug-mono" style="font-weight:700;">${AdminApp.fmtTaka(row.price_bdt)}</td>
                             <td>${AdminApp.badge(row.status || 'active')}</td>
-                            <td><div class="adm-actions-cell"><button type="button" class="adm-icon-btn" data-edit-dest="${row.id}"><i class="material-icons">edit</i></button><button type="button" class="adm-icon-btn danger" data-del-dest="${row.id}"><i class="material-icons">delete</i></button></div></td>
+                            <td><div class="adm-actions-cell"><a class="adm-icon-btn" href="preview.html?type=destination&id=${row.id}" target="_blank" title="Preview"><i class="material-icons">visibility</i></a><button type="button" class="adm-icon-btn" data-edit-dest="${row.id}"><i class="material-icons">edit</i></button><button type="button" class="adm-icon-btn danger" data-del-dest="${row.id}"><i class="material-icons">delete</i></button></div></td>
                         </tr>`).join('')}</tbody>
                 </table></div></div>
             `;

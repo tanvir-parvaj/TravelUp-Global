@@ -1,6 +1,7 @@
 const { pool } = require('../config/db');
 const { normalizeRole, logSecurityAudit, getClientIp } = require('../utils/security');
 const { expandSlugAliases, normalizeSlug } = require('../utils/slugs');
+const { cascadeDeleteVehicles } = require('../utils/cascadeDelete');
 
 // 1. Get Canonical 8 Domains + Subcategories + Live Dual-Table Counts
 exports.getDomains = async (req, res) => {
@@ -422,20 +423,26 @@ exports.createFleetVehicle = (req, res) => saveVehicleInternal(req, res, null);
 exports.updateFleetVehicle = (req, res) => saveVehicleInternal(req, res, req.params.id);
 
 exports.deleteFleetVehicle = async (req, res) => {
+    const conn = await pool.getConnection();
     try {
         const { id } = req.params;
         const role = normalizeRole(req.user.role);
-        const [[existing]] = await pool.query('SELECT id, operator_id FROM transit_vehicles WHERE id = ? LIMIT 1', [id]);
+        const [[existing]] = await conn.query('SELECT id, operator_id FROM transit_vehicles WHERE id = ? LIMIT 1', [id]);
         if (!existing) return res.status(404).json({ success: false, message: 'Vehicle not found' });
 
         if ((role === 'operator_owner' || role === 'operator_staff') && Number(existing.operator_id) !== Number(req.user.organization_id)) {
             return res.status(403).json({ success: false, message: 'Forbidden: You can only delete your own organization vehicles.' });
         }
 
-        await pool.query('DELETE FROM transit_vehicles WHERE id = ?', [id]);
-        return res.json({ success: true, message: 'Vehicle removed from MySQL fleet.' });
+        await conn.beginTransaction();
+        await cascadeDeleteVehicles(conn, [id]);
+        await conn.commit();
+        return res.json({ success: true, message: 'Vehicle deleted everywhere.' });
     } catch (err) {
+        await conn.rollback().catch(() => {});
         return res.status(500).json({ success: false, message: 'Failed to delete vehicle', error: err.message });
+    } finally {
+        conn.release();
     }
 };
 
@@ -498,6 +505,177 @@ exports.getPublicBlogs = async (req, res) => {
         return res.json({ success: true, blogs: rows });
     } catch (err) {
         return res.status(500).json({ success: false, message: 'Failed to load blogs', error: err.message });
+    }
+};
+
+exports.getPreviewItem = async (req, res) => {
+    try {
+        const type = String(req.params.type || '').toLowerCase();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ success: false, message: 'Valid ID required.' });
+
+        if (type === 'transit') {
+            const [[v]] = await pool.query('SELECT * FROM transit_vehicles WHERE id = ? LIMIT 1', [id]);
+            if (!v) return res.status(404).json({ success: false, message: 'Transit item not found.' });
+            let rawSm = {};
+            try { if (v.seat_map_json) rawSm = JSON.parse(v.seat_map_json); } catch {}
+            const formatted = formatVehicleRow(v);
+            return res.json({
+                success: true,
+                type: 'transit',
+                item: { ...formatted, design: rawSm._design || {} }
+            });
+        }
+
+        if (type === 'inventory') {
+            const [[row]] = await pool.query('SELECT * FROM tour_planner_inventory WHERE id = ? LIMIT 1', [id]);
+            if (!row) return res.status(404).json({ success: false, message: 'Tour item not found.' });
+            let det = {};
+            try { if (row.details_json) det = JSON.parse(row.details_json); } catch {}
+            return res.json({
+                success: true,
+                type: 'inventory',
+                item: {
+                    ...row,
+                    price: parseFloat(row.price) || 0,
+                    details: det,
+                    design: det._design || {}
+                }
+            });
+        }
+
+        if (type === 'destination') {
+            const [[d]] = await pool.query('SELECT * FROM destinations WHERE id = ? LIMIT 1', [id]);
+            if (!d) return res.status(404).json({ success: false, message: 'Destination not found.' });
+            let addInfo = {};
+            try { if (d.additional_info_json) addInfo = JSON.parse(d.additional_info_json); } catch {}
+            const aliases = expandSlugAliases(d.slug || d.name_en);
+            const ph = aliases.map(() => '?').join(', ');
+            const [linkedInv] = await pool.query(
+                `SELECT id, slot_key, domain_key, name, price, img FROM tour_planner_inventory WHERE is_active = 1 AND (LOWER(destination_slug) IN (${ph}) OR destination_slug = 'all') LIMIT 12`,
+                aliases
+            );
+            const [linkedVehicles] = await pool.query(
+                `SELECT id, mode_type, coach_name, operator_name, base_fare, origin_terminal, dest_terminal, photo_url FROM transit_vehicles WHERE is_active = 1 AND (LOWER(linked_destination) IN (${ph}) OR linked_destination = 'all') LIMIT 8`,
+                aliases
+            );
+            return res.json({
+                success: true,
+                type: 'destination',
+                item: {
+                    ...d,
+                    price_bdt: parseFloat(d.price_bdt) || 0,
+                    additional_info: addInfo,
+                    design: addInfo._design || {},
+                    linked_services: linkedInv,
+                    linked_vehicles: linkedVehicles
+                }
+            });
+        }
+
+        if (type === 'package') {
+            const [[p]] = await pool.query(
+                `SELECT p.*, d.name_en AS destination_name, d.slug AS destination_slug, d.city, d.country, d.image_url AS destination_image
+                 FROM packages p LEFT JOIN destinations d ON p.destination_id = d.id WHERE p.id = ? LIMIT 1`,
+                [id]
+            );
+            if (!p) return res.status(404).json({ success: false, message: 'Package not found.' });
+            let hl = {};
+            try { if (p.highlights_json) hl = JSON.parse(p.highlights_json); } catch {}
+            if (Array.isArray(hl)) hl = { items: hl };
+            let itinerary = [];
+            try { if (p.itinerary_json) itinerary = JSON.parse(p.itinerary_json); } catch {}
+            const vehIds = Array.isArray(hl.vehicle_ids) ? hl.vehicle_ids.map(Number).filter(Boolean) : [];
+            let linkedVehicles = [];
+            if (vehIds.length > 0) {
+                const ph = vehIds.map(() => '?').join(', ');
+                const [vRows] = await pool.query(`SELECT * FROM transit_vehicles WHERE id IN (${ph}) AND is_active = 1`, vehIds);
+                linkedVehicles = vRows.map(formatVehicleRow);
+            }
+            return res.json({
+                success: true,
+                type: 'package',
+                item: {
+                    ...p,
+                    price_bdt: parseFloat(p.price_bdt) || 0,
+                    itinerary,
+                    highlights: hl.items || [],
+                    vehicle_ids: vehIds,
+                    linked_vehicles: linkedVehicles,
+                    design: hl._design || {}
+                }
+            });
+        }
+
+        return res.status(400).json({ success: false, message: `Unsupported preview type '${type}'.` });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to load preview item', error: err.message });
+    }
+};
+
+exports.savePreviewDesign = async (req, res) => {
+    try {
+        const type = String(req.params.type || '').toLowerCase();
+        const id = parseInt(req.params.id, 10);
+        const design = (req.body && req.body.design && typeof req.body.design === 'object') ? req.body.design : (req.body || {});
+        if (!id) return res.status(400).json({ success: false, message: 'Valid ID required.' });
+
+        if (type === 'transit') {
+            const [[v]] = await pool.query('SELECT id, seat_map_json FROM transit_vehicles WHERE id = ? LIMIT 1', [id]);
+            if (!v) return res.status(404).json({ success: false, message: 'Vehicle not found.' });
+            let sm = {};
+            try { if (v.seat_map_json) sm = JSON.parse(v.seat_map_json); } catch {}
+            sm._design = { ...(sm._design || {}), ...design };
+            await pool.query(
+                `UPDATE transit_vehicles SET seat_map_json = ?, photo_url = COALESCE(?, photo_url) WHERE id = ?`,
+                [JSON.stringify(sm), design.heroImage || null, id]
+            );
+            return res.json({ success: true, message: 'Preview design saved.', design: sm._design });
+        }
+
+        if (type === 'inventory') {
+            const [[row]] = await pool.query('SELECT id, details_json FROM tour_planner_inventory WHERE id = ? LIMIT 1', [id]);
+            if (!row) return res.status(404).json({ success: false, message: 'Item not found.' });
+            let det = {};
+            try { if (row.details_json) det = JSON.parse(row.details_json); } catch {}
+            det._design = { ...(det._design || {}), ...design };
+            await pool.query(
+                `UPDATE tour_planner_inventory SET details_json = ?, img = COALESCE(?, img) WHERE id = ?`,
+                [JSON.stringify(det), design.heroImage || null, id]
+            );
+            return res.json({ success: true, message: 'Preview design saved.', design: det._design });
+        }
+
+        if (type === 'destination') {
+            const [[d]] = await pool.query('SELECT id, additional_info_json FROM destinations WHERE id = ? LIMIT 1', [id]);
+            if (!d) return res.status(404).json({ success: false, message: 'Destination not found.' });
+            let addInfo = {};
+            try { if (d.additional_info_json) addInfo = JSON.parse(d.additional_info_json); } catch {}
+            addInfo._design = { ...(addInfo._design || {}), ...design };
+            await pool.query(
+                `UPDATE destinations SET additional_info_json = ?, image_url = COALESCE(?, image_url) WHERE id = ?`,
+                [JSON.stringify(addInfo), design.heroImage || null, id]
+            );
+            return res.json({ success: true, message: 'Destination preview design saved.', design: addInfo._design });
+        }
+
+        if (type === 'package') {
+            const [[p]] = await pool.query('SELECT id, highlights_json FROM packages WHERE id = ? LIMIT 1', [id]);
+            if (!p) return res.status(404).json({ success: false, message: 'Package not found.' });
+            let hl = {};
+            try { if (p.highlights_json) hl = JSON.parse(p.highlights_json); } catch {}
+            if (Array.isArray(hl)) hl = { items: hl };
+            hl._design = { ...(hl._design || {}), ...design };
+            await pool.query(
+                `UPDATE packages SET highlights_json = ?, image_url = COALESCE(?, image_url) WHERE id = ?`,
+                [JSON.stringify(hl), design.heroImage || null, id]
+            );
+            return res.json({ success: true, message: 'Package preview design saved.', design: hl._design });
+        }
+
+        return res.status(400).json({ success: false, message: `Unsupported preview type '${type}'.` });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to save preview design', error: err.message });
     }
 };
 

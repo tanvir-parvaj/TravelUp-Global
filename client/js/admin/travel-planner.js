@@ -293,6 +293,7 @@
                     </td>
                     <td>
                         <div class="adm-actions-cell">
+                            <a class="adm-icon-btn" href="preview.html?type=transit&id=${v.id}" target="_blank" title="Preview"><i class="material-icons">visibility</i></a>
                             <button type="button" class="adm-icon-btn" data-edit-veh="${v.id}"><i class="material-icons">edit</i></button>
                             <button type="button" class="adm-icon-btn danger" data-del-veh="${v.id}"><i class="material-icons">delete</i></button>
                         </div>

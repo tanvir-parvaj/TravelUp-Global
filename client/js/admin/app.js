@@ -34,6 +34,7 @@
         'travel-cargo': { module: 'travel-planner', subPage: 'cargo', title: 'Cargo', hash: 'travel-planner/cargo' },
         'travel-operators': { module: 'travel-planner', subPage: 'operators', title: 'Operators & Sync', hash: 'travel-planner/operators' },
         'tour-destinations': { module: 'tour-planner', subPage: 'destinations', title: 'Destinations', hash: 'tour-planner/destinations' },
+        'tour-transit': { module: 'tour-planner', subPage: 'transit', title: 'Travel & Transit', hash: 'tour-planner/transit' },
         'tour-accommodation': { module: 'tour-planner', subPage: 'accommodation', title: 'Stays & Fresh-up', hash: 'tour-planner/accommodation' },
         'tour-dining': { module: 'tour-planner', subPage: 'dining', title: 'Food & Dining', hash: 'tour-planner/dining' },
         'tour-activities': { module: 'tour-planner', subPage: 'activities', title: 'Activities', hash: 'tour-planner/activities' },
@@ -355,6 +356,7 @@
                             icon: 'explore',
                             children: [
                                 { id: 'tour-destinations', label: 'Destinations', icon: 'public' },
+                                { id: 'tour-transit', label: 'Travel & Transit', icon: 'directions_bus' },
                                 { id: 'tour-accommodation', label: 'Stays & Fresh-up', icon: 'hotel' },
                                 { id: 'tour-dining', label: 'Food & Dining', icon: 'restaurant' },
                                 { id: 'tour-activities', label: 'Activities', icon: 'surfing' },

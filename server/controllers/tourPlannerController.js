@@ -10,6 +10,7 @@ const { expandSlugAliases } = require('../utils/slugs');
 exports.getInventory = async (req, res) => {
     try {
         const { destination, slot_key } = req.query;
+        const TRANSIT_SLOTS = new Set(['bus', 'coach', 'flight', 'train', 'launch', 'microbus', 'shuttle', 'taxi', 'cng', 'jeep', 'truck']);
 
         let query = 'SELECT * FROM tour_planner_inventory WHERE is_active = 1';
         const params = [];
@@ -29,21 +30,16 @@ exports.getInventory = async (req, res) => {
         query += ' ORDER BY slot_key ASC, price ASC';
 
         const [rows] = await pool.query(query, params);
-
-        // Group rows by slot_key for immediate consumption by the PC Builder UI
         const groupedInventory = {};
+        let totalCount = 0;
+
         rows.forEach(row => {
-            if (!groupedInventory[row.slot_key]) {
-                groupedInventory[row.slot_key] = [];
-            }
+            if (TRANSIT_SLOTS.has(String(row.slot_key || '').toLowerCase())) return;
+            if (!groupedInventory[row.slot_key]) groupedInventory[row.slot_key] = [];
 
             let parsedDetails = null;
             if (row.details_json) {
-                try {
-                    parsedDetails = JSON.parse(row.details_json);
-                } catch (e) {
-                    parsedDetails = null;
-                }
+                try { parsedDetails = JSON.parse(row.details_json); } catch {}
             }
 
             groupedInventory[row.slot_key].push({
@@ -51,19 +47,89 @@ exports.getInventory = async (req, res) => {
                 name: row.name,
                 sub: row.sub,
                 price: parseFloat(row.price),
+                pricingMode: (parsedDetails && parsedDetails.pricingMode) || (row.has_rooms ? 'per_room' : 'per_person'),
                 img: row.img,
                 hasSeats: Boolean(row.has_seats),
                 hasRooms: Boolean(row.has_rooms),
                 bogie: row.bogie,
                 scenario: row.scenario_tag,
                 destination: row.destination_slug,
+                source_table: 'tour_planner_inventory',
                 details: parsedDetails
             });
+            totalCount++;
+        });
+
+        // Always populate transit slots directly from unified transit_vehicles pool
+        let vehSql = 'SELECT * FROM transit_vehicles WHERE is_active = 1';
+        const vehParams = [];
+        if (destination && destination !== 'all') {
+            const aliases = expandSlugAliases(destination);
+            const placeholders = aliases.map(() => '?').join(', ');
+            vehSql += ` AND (LOWER(linked_destination) IN (${placeholders}) OR linked_destination = "all" OR linked_destination IS NULL)`;
+            vehParams.push(...aliases);
+        }
+        vehSql += ' ORDER BY base_fare ASC, id DESC';
+        const [vehRows] = await pool.query(vehSql, vehParams);
+
+        const pushTransitSlot = (sk, item) => {
+            if (slot_key && slot_key !== sk) return;
+            if (!groupedInventory[sk]) groupedInventory[sk] = [];
+            groupedInventory[sk].push(item);
+            totalCount++;
+        };
+
+        vehRows.forEach(v => {
+            let sm = {};
+            try { if (v.seat_map_json) sm = JSON.parse(v.seat_map_json); } catch {}
+            const m = String(v.mode_type || 'bus').toLowerCase();
+            const cls = String(v.class_type || '').toLowerCase();
+            const pMode = (sm && sm._pricingMode) || (['bus', 'train', 'flight'].includes(m) ? 'per_seat' : (m === 'cng' || m === 'jeep' ? 'per_seat' : 'per_vehicle'));
+            const meta = (sm && sm._meta) || {};
+            const baseItem = {
+                id: v.id,
+                vehicle_id: v.id,
+                operator_id: v.operator_id,
+                operator: v.operator_name,
+                source_table: 'transit_vehicles',
+                name: `${v.operator_name ? v.operator_name + ' - ' : ''}${v.coach_name}`,
+                sub: `${v.class_type || m.toUpperCase()} • ${v.origin_terminal} ➔ ${v.dest_terminal}`,
+                price: parseFloat(v.base_fare) || 0,
+                pricingMode: pMode,
+                modeMeta: meta,
+                img: v.photo_url || 'images/operators/bus_ena_sleeper_exact.png',
+                hasSeats: m === 'bus',
+                hasFlightSeats: m === 'flight',
+                hasTrainSeats: m === 'train',
+                hasRooms: false,
+                destination: v.linked_destination || 'all',
+                seatPlan: { preset: v.seat_preset || '2x2-40', totalSeats: Number(v.total_seats) || 40, pricingMode: pMode, modeMeta: meta },
+                details: {
+                    type: v.class_type || m.toUpperCase(),
+                    schedule: `Departure: ${v.dep_time || 'Flexible'} ➔ Arrival: ${v.arr_time || 'Direct'}`,
+                    duration: v.duration || 'Direct',
+                    pricingMode: pMode,
+                    ...meta
+                }
+            };
+
+            if (m === 'bus') {
+                if (cls.includes('non-ac')) pushTransitSlot('bus', baseItem);
+                else {
+                    pushTransitSlot('coach', baseItem);
+                    pushTransitSlot('bus', baseItem);
+                }
+            } else if (m === 'microbus') {
+                pushTransitSlot('microbus', baseItem);
+                pushTransitSlot('shuttle', baseItem);
+            } else {
+                pushTransitSlot(m, baseItem);
+            }
         });
 
         return res.json({
             success: true,
-            count: rows.length,
+            count: totalCount,
             inventory: groupedInventory
         });
     } catch (error) {

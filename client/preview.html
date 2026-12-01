@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TravelUp Global — Item Preview &amp; Design Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        :root {
+            --pv-accent: #0F766E;
+            --pv-accent-soft: rgba(15, 118, 110, 0.12);
+            --pv-bg: #F8FAFC;
+            --pv-surface: #FFFFFF;
+            --pv-border: #E2E8F0;
+            --pv-text: #0F172A;
+            --pv-muted: #64748B;
+            --pv-font: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--pv-bg);
+            color: var(--pv-text);
+            font-family: var(--pv-font);
+            min-height: 100vh;
+        }
+        body.font-serif { --pv-font: 'Playfair Display', Georgia, serif; }
+        body.font-mono { --pv-font: 'JetBrains Mono', monospace; }
+
+        .pv-topbar {
+            position: sticky; top: 0; z-index: 40;
+            background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--pv-border);
+            padding: 12px 24px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        }
+        .pv-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--pv-text); font-weight: 800; font-size: 16px; }
+        .pv-brand img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+        .pv-top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .pv-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 9px 15px; border-radius: 10px; font-weight: 600; font-size: 13px;
+            border: 1px solid var(--pv-border); background: #fff; color: var(--pv-text);
+            cursor: pointer; text-decoration: none; transition: 0.18s;
+        }
+        .pv-btn:hover { border-color: var(--pv-accent); color: var(--pv-accent); }
+        .pv-btn-primary { background: var(--pv-accent); color: #fff; border-color: var(--pv-accent); }
+        .pv-btn-primary:hover { filter: brightness(1.06); color: #fff; }
+        .pv-btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+        .pv-shell { display: flex; max-width: 1380px; margin: 0 auto; padding: 24px; gap: 24px; align-items: flex-start; }
+        .pv-canvas { flex: 1; min-width: 0; }
+
+        /* Layouts */
+        .pv-hero {
+            position: relative; border-radius: 22px; overflow: hidden;
+            background: linear-gradient(135deg, #0F172A, #1E293B);
+            color: #fff; border: 1px solid var(--pv-border);
+            margin-bottom: 24px; box-shadow: 0 18px 40px -18px rgba(15,23,42,0.28);
+        }
+        .pv-hero-showcase { min-height: 360px; display: flex; flex-direction: column; justify-content: flex-end; }
+        .pv-hero-showcase .pv-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.52; }
+        .pv-hero-showcase .pv-hero-grad { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.88) 100%); }
+        .pv-hero-showcase .pv-hero-body { position: relative; z-index: 2; padding: 32px; }
+
+        .pv-hero-split { display: grid; grid-template-columns: 1.15fr 1fr; background: #fff; color: var(--pv-text); }
+        .pv-hero-split .pv-hero-img-col { position: relative; min-height: 320px; background: #0F172A; }
+        .pv-hero-split .pv-hero-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .pv-hero-split .pv-hero-body { padding: 32px; display: flex; flex-direction: column; justify-content: center; }
+
+        .pv-hero-compact { display: flex; align-items: center; gap: 20px; padding: 22px; background: #fff; color: var(--pv-text); }
+        .pv-hero-compact .pv-compact-thumb { width: 112px; height: 112px; border-radius: 16px; object-fit: cover; flex-shrink: 0; background: #E2E8F0; }
+
+        .pv-badge {
+            display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+            padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+            background: var(--pv-accent); color: #fff; margin-bottom: 12px;
+        }
+        .pv-title { margin: 0 0 8px; font-size: clamp(24px, 3vw, 36px); font-weight: 800; line-height: 1.15; }
+        .pv-sub { margin: 0; font-size: 15px; opacity: 0.86; line-height: 1.5; }
+        .pv-hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+        .pv-meta-chip {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px;
+            font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.14); backdrop-filter: blur(6px);
+        }
+        .pv-hero-split .pv-meta-chip, .pv-hero-compact .pv-meta-chip {
+            background: var(--pv-accent-soft); color: var(--pv-accent);
+        }
+
+        .pv-grid-main { display: grid; grid-template-columns: 1.6fr 1fr; gap: 22px; align-items: start; }
+        .pv-card {
+            background: var(--pv-surface); border: 1px solid var(--pv-border);
+            border-radius: 18px; padding: 22px; margin-bottom: 20px;
+            box-shadow: 0 6px 20px -12px rgba(15,23,42,0.12);
+        }
+        .pv-card-title { margin: 0 0 14px; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; color: var(--pv-text); }
+        .pv-card-title .material-icons { color: var(--pv-accent); font-size: 20px; }
+
+        .pv-spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+        .pv-spec-box { padding: 12px 14px; border-radius: 12px; background: #F8FAFC; border: 1px solid var(--pv-border); }
+        .pv-spec-k { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--pv-muted); margin-bottom: 4px; }
+        .pv-spec-v { font-size: 14px; font-weight: 700; color: var(--pv-text); }
+
+        .pv-seat-grid { display: inline-grid; gap: 6px; padding: 14px; background: #F1F5F9; border-radius: 14px; border: 1px solid var(--pv-border); }
+        .pv-seat {
+            width: 34px; height: 34px; border-radius: 8px; background: #fff; border: 1.5px solid #CBD5E1;
+            display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700;
+            font-family: 'JetBrains Mono', monospace; color: #334155; cursor: pointer;
+        }
+        .pv-seat.picked { background: var(--pv-accent); border-color: var(--pv-accent); color: #fff; }
+        .pv-seat-aisle { width: 16px; }
+
+        .pv-price-card { position: sticky; top: 82px; border: 2px solid var(--pv-accent); }
+        .pv-price-big { font-size: 32px; font-weight: 800; color: var(--pv-accent); font-family: 'JetBrains Mono', monospace; }
+        .pv-qty-row { display: flex; align-items: center; justify-content: space-between; margin: 14px 0; padding: 10px 12px; background: #F8FAFC; border-radius: 12px; border: 1px solid var(--pv-border); }
+        .pv-qty-ctrl { display: flex; align-items: center; gap: 8px; }
+        .pv-qty-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--pv-border); background: #fff; font-weight: 800; cursor: pointer; }
+
+        .pv-linked-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+        .pv-linked-item {
+            display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px;
+            border: 1px solid var(--pv-border); background: #fff; text-decoration: none; color: inherit; transition: 0.16s;
+        }
+        .pv-linked-item:hover { border-color: var(--pv-accent); transform: translateY(-2px); }
+        .pv-linked-item img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #E2E8F0; }
+
+        /* Admin Design Studio Panel */
+        .pv-studio {
+            width: 340px; flex-shrink: 0; background: #fff; border: 1px solid var(--pv-border);
+            border-radius: 18px; padding: 18px; position: sticky; top: 82px;
+            box-shadow: 0 20px 44px -20px rgba(15,23,42,0.22);
+            display: none; max-height: calc(100vh - 104px); overflow-y: auto;
+        }
+        .pv-studio.open { display: block; }
+        .pv-st-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--pv-border); }
+        .pv-st-head h3 { margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+        .pv-field { margin-bottom: 12px; }
+        .pv-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--pv-muted); margin-bottom: 5px; }
+        .pv-input, .pv-select, .pv-textarea {
+            width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--pv-border);
+            font-size: 13px; font-family: inherit; color: var(--pv-text); background: #F8FAFC;
+        }
+        .pv-swatches { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .pv-swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+        .pv-swatch.active { border-color: #0F172A; transform: scale(1.1); }
+        .pv-layout-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .pv-layout-pill {
+            padding: 8px 6px; border-radius: 9px; border: 1px solid var(--pv-border);
+            background: #F8FAFC; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+        }
+        .pv-layout-pill.active { background: var(--pv-accent); color: #fff; border-color: var(--pv-accent); }
+        .pv-toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 13px; font-weight: 600; }
+        .pv-toast {
+            position: fixed; bottom: 22px; right: 22px; z-index: 90;
+            background: #0F172A; color: #fff; padding: 11px 18px; border-radius: 12px;
+            font-size: 13px; font-weight: 600; display: none; box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+        }
+        @media (max-width: 980px) {
+            .pv-shell { flex-direction: column; padding: 14px; }
+            .pv-grid-main { grid-template-columns: 1fr; }
+            .pv-hero-split { grid-template-columns: 1fr; }
+            .pv-studio { width: 100%; position: static; max-height: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="pv-topbar">
+        <a href="index.html" class="pv-brand">
+            <img src="images/logo.png" alt="TravelUp" onerror="this.style.display='none'">
+            <span>TravelUp Preview</span>
+        </a>
+        <div class="pv-top-actions">
+            <a href="admin.html" id="pv-back-admin" class="pv-btn pv-btn-sm" style="display:none;"><i class="material-icons" style="font-size:16px;">arrow_back</i> Admin Panel</a>
+            <button type="button" id="pv-studio-toggle" class="pv-btn pv-btn-primary pv-btn-sm" style="display:none;"><i class="material-icons" style="font-size:16px;">palette</i> Design Studio</button>
+            <a href="#" id="pv-planner-cta" class="pv-btn pv-btn-sm"><i class="material-icons" style="font-size:16px;">open_in_new</i> Open Planner</a>
+        </div>
+    </header>
+
+    <main class="pv-shell">
+        <div class="pv-canvas" id="pv-canvas">
+            <div class="pv-card" style="text-align:center;padding:56px 24px;">
+                <i class="material-icons" style="font-size:40px;color:#94A3B8;">hourglass_top</i>
+                <p style="margin:10px 0 0;font-weight:600;color:#64748B;">Loading preview...</p>
+            </div>
+        </div>
+
+        <aside class="pv-studio" id="pv-studio">
+            <div class="pv-st-head">
+                <h3><i class="material-icons" style="color:var(--pv-accent);font-size:19px;">tune</i> Design Studio</h3>
+                <button type="button" id="pv-studio-close" class="pv-btn pv-btn-sm">Hide</button>
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Layout</label>
+                <div class="pv-layout-pills" id="st-layouts">
+                    <button type="button" class="pv-layout-pill" data-st-layout="showcase">Showcase</button>
+                    <button type="button" class="pv-layout-pill" data-st-layout="split">Split</button>
+                    <button type="button" class="pv-layout-pill" data-st-layout="compact">Compact</button>
+                </div>
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Accent</label>
+                <div class="pv-swatches" id="st-swatches">
+                    <button type="button" class="pv-swatch" data-st-color="#0F766E" style="background:#0F766E;"></button>
+                    <button type="button" class="pv-swatch" data-st-color="#1E40AF" style="background:#1E40AF;"></button>
+                    <button type="button" class="pv-swatch" data-st-color="#7C3AED" style="background:#7C3AED;"></button>
+                    <button type="button" class="pv-swatch" data-st-color="#C2410C" style="background:#C2410C;"></button>
+                    <button type="button" class="pv-swatch" data-st-color="#0F172A" style="background:#0F172A;"></button>
+                    <input type="color" id="st-color-picker" value="#0F766E" style="width:32px;height:28px;border:none;background:none;cursor:pointer;">
+                </div>
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Typography</label>
+                <select id="st-font" class="pv-select">
+                    <option value="sans">Modern Sans</option>
+                    <option value="serif">Editorial Serif</option>
+                    <option value="mono">Technical Mono</option>
+                </select>
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Badge Text</label>
+                <input type="text" id="st-badge" class="pv-input">
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Headline</label>
+                <input type="text" id="st-headline" class="pv-input">
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Subtitle</label>
+                <input type="text" id="st-subtitle" class="pv-input">
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Hero Photo</label>
+                <div style="display:flex;gap:6px;">
+                    <input type="text" id="st-hero" class="pv-input">
+                    <label class="pv-btn pv-btn-sm" style="white-space:nowrap;">Upload<input type="file" id="st-upload" accept="image/*" hidden></label>
+                </div>
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Custom Note</label>
+                <textarea id="st-note" class="pv-textarea" rows="2"></textarea>
+            </div>
+            <div class="pv-field">
+                <label class="pv-label">Sections</label>
+                <label class="pv-toggle-row"><span>Show Photo</span><input type="checkbox" id="st-s-gallery"></label>
+                <label class="pv-toggle-row"><span>Show Specs</span><input type="checkbox" id="st-s-specs"></label>
+                <label class="pv-toggle-row"><span>Show Linked Items</span><input type="checkbox" id="st-s-linked"></label>
+                <label class="pv-toggle-row"><span>Show Estimator</span><input type="checkbox" id="st-s-calc"></label>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;">
+                <button type="button" id="st-reset" class="pv-btn" style="flex:1;justify-content:center;">Reset</button>
+                <button type="button" id="st-save" class="pv-btn pv-btn-primary" style="flex:2;justify-content:center;"><i class="material-icons" style="font-size:16px;">save</i> Save Design</button>
+            </div>
+        </aside>
+    </main>
+
+    <div class="pv-toast" id="pv-toast"></div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+    (function () {
+        const params = new URLSearchParams(window.location.search);
+        const type = (params.get('type') || 'transit').toLowerCase();
+        const id = params.get('id');
+
+        const state = {
+            type,
+            id,
+            item: null,
+            qty: 1,
+            pickedSeats: new Set(),
+            isStaff: false,
+            design: {
+                layout: 'showcase',
+                accentColor: '#0F766E',
+                fontTheme: 'sans',
+                badgeText: '',
+                headline: '',
+                subtitle: '',
+                heroImage: '',
+                customNote: '',
+                showGallery: true,
+                showSpecs: true,
+                showLinked: true,
+                showPriceCalc: true
+            }
+        };
+
+        const esc = v => (window.escapeHtml ? window.escapeHtml(v) : String(v ?? '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s])));
+        const fmtTaka = n => `BDT ${Math.round(parseFloat(n) || 0).toLocaleString('en-US')}`;
+
+        function showToast(msg) {
+            const t = document.getElementById('pv-toast');
+            t.textContent = msg;
+            t.style.display = 'block';
+            clearTimeout(t._tid);
+            t._tid = setTimeout(() => { t.style.display = 'none'; }, 2800);
+        }
+
+        function hexToRgba(hex, alpha) {
+            const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '#0F766E');
+            if (!m) return `rgba(15,118,110,${alpha})`;
+            return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
+        }
+
+        function applyDesignVars() {
+            const accent = state.design.accentColor || '#0F766E';
+            document.documentElement.style.setProperty('--pv-accent', accent);
+            document.documentElement.style.setProperty('--pv-accent-soft', hexToRgba(accent, 0.12));
+            document.body.classList.remove('font-sans', 'font-serif', 'font-mono');
+            document.body.classList.add(`font-${state.design.fontTheme || 'sans'}`);
+        }
+
+        function getBaseFields() {
+            const it = state.item || {};
+            if (state.type === 'transit') {
+                return {
+                    title: state.design.headline || it.name || it.coach_name || 'Transit Route',
+                    sub: state.design.subtitle || `${it.operator || 'Verified Operator'} • ${it.from || ''} to ${it.to || ''}`,
+                    badge: state.design.badgeText || String(it.modeType || 'TRANSIT').toUpperCase(),
+                    img: state.design.heroImage || it.photo || it.photo_url || 'images/logo.png',
+                    price: parseFloat(it.fare || it.base_fare || 0),
+                    unit: (it.pricingMode || 'per_seat').replace('_', ' '),
+                    plannerHref: `travel-planner.html?mode=${encodeURIComponent(it.modeType || 'bus')}`,
+                    plannerLabel: 'Book in Travel Planner'
+                };
+            }
+            if (state.type === 'inventory') {
+                const det = it.details || {};
+                const basis = det.pricingMode || (it.has_rooms ? 'per_room' : 'per_person');
+                return {
+                    title: state.design.headline || it.name || 'Tour Item',
+                    sub: state.design.subtitle || `${it.sub || ''} • ${String(it.destination_slug || '').toUpperCase()}`,
+                    badge: state.design.badgeText || String(it.slot_key || 'TOUR').toUpperCase(),
+                    img: state.design.heroImage || it.img || 'images/logo.png',
+                    price: parseFloat(it.price || 0),
+                    unit: basis.replace('_', ' '),
+                    plannerHref: `trip-planner.html?dest=${encodeURIComponent(it.destination_slug || 'all')}`,
+                    plannerLabel: 'Add in Tour Planner'
+                };
+            }
+            if (state.type === 'destination') {
+                return {
+                    title: state.design.headline || it.name_en || 'Destination',
+                    sub: state.design.subtitle || `${it.city || ''}, ${it.country || 'Bangladesh'} • ${it.average_duration || ''}`,
+                    badge: state.design.badgeText || String(it.travel_type || 'DESTINATION').toUpperCase(),
+                    img: state.design.heroImage || it.image_url || 'images/logo.png',
+                    price: parseFloat(it.price_bdt || 0),
+                    unit: 'per person',
+                    plannerHref: `trip-planner.html?dest=${encodeURIComponent(it.slug || 'all')}`,
+                    plannerLabel: 'Build Custom Tour'
+                };
+            }
+            return {
+                title: state.design.headline || it.title_en || 'Tour Package',
+                sub: state.design.subtitle || `${it.destination_name || ''} • ${it.duration_days || 3} Days`,
+                badge: state.design.badgeText || it.category || 'PACKAGE',
+                img: state.design.heroImage || it.image_url || it.destination_image || 'images/logo.png',
+                price: parseFloat(it.price_bdt || 0),
+                unit: 'per person',
+                plannerHref: `tour-packages.html?pkg=${encodeURIComponent(it.id || '')}`,
+                plannerLabel: 'Book Package'
+            };
+        }
+
+        function renderHeroHtml(meta) {
+            const layout = state.design.layout || 'showcase';
+            const showImg = state.design.showGallery !== false;
+            const chips = [];
+            const it = state.item || {};
+            if (state.type === 'transit') {
+                if (it.from || it.to) chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">alt_route</i>${esc(it.from)} &rarr; ${esc(it.to)}</span>`);
+                if (it.depTime) chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">schedule</i>${esc(it.depTime)} - ${esc(it.arrTime || '')}</span>`);
+                chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">event_seat</i>${it.seatPlan?.totalSeats || 36} Seats</span>`);
+            } else if (state.type === 'inventory') {
+                chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">place</i>${esc(it.destination_slug)}</span>`);
+                chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">category</i>${esc(it.domain_key)}</span>`);
+            } else if (state.type === 'destination') {
+                chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">public</i>${esc(it.country || 'Bangladesh')}</span>`);
+                chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">wb_sunny</i>${esc(it.average_duration || '3 Days')}</span>`);
+            } else {
+                chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">today</i>${it.duration_days || 3} Days</span>`);
+                if (it.discount_percent > 0) chips.push(`<span class="pv-meta-chip"><i class="material-icons" style="font-size:15px;">local_offer</i>${it.discount_percent}% OFF</span>`);
+            }
+
+            if (layout === 'split') {
+                return `
+                    <section class="pv-hero pv-hero-split">
+                        ${showImg ? `<div class="pv-hero-img-col"><img class="pv-hero-bg" src="${esc(meta.img)}" onerror="this.src='images/logo.png'"></div>` : ''}
+                        <div class="pv-hero-body" ${!showImg ? 'style="grid-column:1 / -1;"' : ''}>
+                            <span class="pv-badge">${esc(meta.badge)}</span>
+                            <h1 class="pv-title">${esc(meta.title)}</h1>
+                            <p class="pv-sub">${esc(meta.sub)}</p>
+                            <div class="pv-hero-meta">${chips.join('')}</div>
+                        </div>
+                    </section>`;
+            }
+            if (layout === 'compact') {
+                return `
+                    <section class="pv-hero pv-hero-compact">
+                        ${showImg ? `<img class="pv-compact-thumb" src="${esc(meta.img)}" onerror="this.src='images/logo.png'">` : ''}
+                        <div>
+                            <span class="pv-badge">${esc(meta.badge)}</span>
+                            <h1 class="pv-title">${esc(meta.title)}</h1>
+                            <p class="pv-sub">${esc(meta.sub)}</p>
+                            <div class="pv-hero-meta">${chips.join('')}</div>
+                        </div>
+                    </section>`;
+            }
+            return `
+                <section class="pv-hero pv-hero-showcase">
+                    ${showImg ? `<img class="pv-hero-bg" src="${esc(meta.img)}" onerror="this.src='images/logo.png'">` : ''}
+                    <div class="pv-hero-grad"></div>
+                    <div class="pv-hero-body">
+                        <span class="pv-badge">${esc(meta.badge)}</span>
+                        <h1 class="pv-title">${esc(meta.title)}</h1>
+                        <p class="pv-sub">${esc(meta.sub)}</p>
+                        <div class="pv-hero-meta">${chips.join('')}</div>
+                    </div>
+                </section>`;
+        }
+
+        function renderSpecsHtml() {
+            if (state.design.showSpecs === false) return '';
+            const it = state.item || {};
+            if (state.type === 'transit') {
+                const sp = it.seatPlan || {};
+                const presetStr = String(sp.preset || '2x2-40');
+                const mParts = presetStr.match(/^(\d+)x(\d+)/);
+                const leftCols = mParts ? parseInt(mParts[1], 10) : 2;
+                const rightCols = mParts ? parseInt(mParts[2], 10) : 2;
+                const cols = Math.min(leftCols + rightCols, 6);
+                const totalSeats = parseInt(sp.totalSeats || 36, 10);
+                const rows = Math.min(Math.max(1, Math.ceil(totalSeats / cols)), 14);
+                const aisleAfter = leftCols;
+                const seatMap = sp.seatMap || {};
+                const seatCells = [];
+                for (let r = 0; r < rows; r++) {
+                    const ch = String.fromCharCode(65 + r);
+                    for (let c = 1; c <= cols; c++) {
+                        const code = `${ch}${c}`;
+                        if (seatMap[code] === 'blocked') {
+                            seatCells.push(`<div class="pv-seat" style="opacity:.25;cursor:not-allowed;" title="Blocked">✕</div>`);
+                        } else {
+                            const picked = state.pickedSeats.has(code) ? 'picked' : '';
+                            seatCells.push(`<button type="button" class="pv-seat ${picked}" data-pv-seat="${code}">${code}</button>`);
+                        }
+                        if (c === aisleAfter && rightCols > 0) seatCells.push('<div class="pv-seat-aisle"></div>');
+                    }
+                }
+                const mm = it.modeMeta || {};
+                return `
+                    <div class="pv-card">
+                        <h2 class="pv-card-title"><i class="material-icons">directions_bus</i> Vehicle &amp; Route Specs</h2>
+                        <div class="pv-spec-grid">
+                            <div class="pv-spec-box"><div class="pv-spec-k">Operator</div><div class="pv-spec-v">${esc(it.operator || 'TravelUp')}</div></div>
+                            <div class="pv-spec-box"><div class="pv-spec-k">Class</div><div class="pv-spec-v">${esc(it.specs || 'Standard')}</div></div>
+                            <div class="pv-spec-box"><div class="pv-spec-k">Layout</div><div class="pv-spec-v">${esc(presetStr)}</div></div>
+                            <div class="pv-spec-box"><div class="pv-spec-k">Duration</div><div class="pv-spec-v">${esc(it.duration || '—')}</div></div>
+                            ${mm.baggageKg ? `<div class="pv-spec-box"><div class="pv-spec-k">Baggage</div><div class="pv-spec-v">${esc(mm.baggageKg)}</div></div>` : ''}
+                            ${mm.deckLevel ? `<div class="pv-spec-box"><div class="pv-spec-k">Deck</div><div class="pv-spec-v">${esc(mm.deckLevel)}</div></div>` : ''}
+                            ${mm.bogieCode ? `<div class="pv-spec-box"><div class="pv-spec-k">Bogie</div><div class="pv-spec-v">${esc(mm.bogieCode)}</div></div>` : ''}
+                        </div>
+                        <div style="margin-top:18px;">
+                            <div class="pv-label" style="margin-bottom:8px;">Interactive Seat Layout Preview (${totalSeats} Seats • ${esc(presetStr)})</div>
+                            <div class="pv-seat-grid" style="grid-template-columns: ${rightCols > 0 ? `repeat(${leftCols}, 34px) 16px repeat(${rightCols}, 34px)` : `repeat(${cols}, 34px)`};">
+                                ${seatCells.join('')}
+                            </div>
+                        </div>
+                    </div>`;
+            }
+
+            if (state.type === 'inventory') {
+                const det = it.details || {};
+                const rows = [
+                    ['Category', it.slot_key],
+                    ['Destination', it.destination_slug],
+                    ['Area / Location', it.sub || 'Main Hub'],
+                    det.roomType ? ['Room Tier', det.roomType] : null,
+                    det.capacity ? ['Max Guests', `${det.capacity} Guests`] : null,
+                    det.cuisine ? ['Cuisine', det.cuisine] : null,
+                    det.menuItems ? ['Dishes', det.menuItems] : null,
+                    det.servingTime ? ['Serving Hours', det.servingTime] : null,
+                    det.activityTiming ? ['Timing', det.activityTiming] : null,
+                    det.duration ? ['Duration', det.duration] : null,
+                    det.gearIncluded ? ['Gear', det.gearIncluded] : null
+                ].filter(Boolean);
+                return `
+                    <div class="pv-card">
+                        <h2 class="pv-card-title"><i class="material-icons">info</i> Service Specifications</h2>
+                        <div class="pv-spec-grid">
+                            ${rows.map(([k, v]) => `<div class="pv-spec-box"><div class="pv-spec-k">${esc(k)}</div><div class="pv-spec-v">${esc(v)}</div></div>`).join('')}
+                        </div>
+                    </div>`;
+            }
+
+            if (state.type === 'destination') {
+                return `
+                    <div class="pv-card">
+                        <h2 class="pv-card-title"><i class="material-icons">explore</i> About ${esc(it.name_en)}</h2>
+                        <p style="margin:0 0 14px;line-height:1.65;color:#334155;">${esc(it.description_en || 'Curated TravelUp Global destination with synchronized stays, dining, guides, and live transit routes.')}</p>
+                        <div class="pv-spec-grid">
+                            <div class="pv-spec-box"><div class="pv-spec-k">City / District</div><div class="pv-spec-v">${esc(it.city || '—')}</div></div>
+                            <div class="pv-spec-box"><div class="pv-spec-k">Scope</div><div class="pv-spec-v">${esc(it.travel_type || 'domestic')}</div></div>
+                            <div class="pv-spec-box"><div class="pv-spec-k">Ideal Duration</div><div class="pv-spec-v">${esc(it.average_duration || '3 Days')}</div></div>
+                            <div class="pv-spec-box"><div class="pv-spec-k">Starting Budget</div><div class="pv-spec-v">${fmtTaka(it.price_bdt)}</div></div>
+                        </div>
+                    </div>`;
+            }
+
+            const svcs = String(it.included_services || '').split(',').map(s => s.trim()).filter(Boolean);
+            const hl = Array.isArray(it.highlights) ? it.highlights : [];
+            const days = Array.isArray(it.itinerary) ? it.itinerary : [];
+            return `
+                <div class="pv-card">
+                    <h2 class="pv-card-title"><i class="material-icons">checklist</i> Included Services &amp; Itinerary</h2>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                        ${svcs.map(s => `<span class="pv-badge" style="margin:0;background:var(--pv-accent-soft);color:var(--pv-accent);">${esc(s)}</span>`).join('')}
+                    </div>
+                    ${hl.length ? `<ul style="margin:0 0 14px;padding-left:18px;color:#334155;">${hl.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+                    ${days.length ? `<div style="display:grid;gap:8px;">${days.map((d, idx) => `
+                        <div class="pv-spec-box"><div class="pv-spec-k">Day ${idx + 1}</div><div class="pv-spec-v" style="font-weight:600;">${esc(typeof d === 'string' ? d : (d.title || d.summary || JSON.stringify(d)))}</div></div>
+                    `).join('')}</div>` : ''}
+                </div>`;
+        }
+
+        function renderLinkedHtml() {
+            if (state.design.showLinked === false) return '';
+            const it = state.item || {};
+            const vehs = Array.isArray(it.linked_vehicles) ? it.linked_vehicles : [];
+            const svcs = Array.isArray(it.linked_services) ? it.linked_services : [];
+            if (!vehs.length && !svcs.length) return '';
+
+            return `
+                ${vehs.length ? `
+                <div class="pv-card">
+                    <h2 class="pv-card-title"><i class="material-icons">directions_bus</i> Connected Travel Planner Fleet (${vehs.length})</h2>
+                    <div class="pv-linked-list">
+                        ${vehs.map(v => `
+                            <a class="pv-linked-item" href="preview.html?type=transit&id=${v.id}">
+                                <img src="${esc(v.photo || v.photo_url)}" onerror="this.src='images/logo.png'">
+                                <div style="min-width:0;">
+                                    <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(v.name || v.coach_name)}</div>
+                                    <div style="font-size:11px;color:var(--pv-muted);">${esc(v.from || v.origin_terminal)} &rarr; ${esc(v.to || v.dest_terminal)}</div>
+                                    <div style="font-size:12px;font-weight:800;color:var(--pv-accent);margin-top:2px;">${fmtTaka(v.fare || v.base_fare)}</div>
+                                </div>
+                            </a>`).join('')}
+                    </div>
+                </div>` : ''}
+                ${svcs.length ? `
+                <div class="pv-card">
+                    <h2 class="pv-card-title"><i class="material-icons">hotel</i> Synced Stays, Food &amp; Experiences (${svcs.length})</h2>
+                    <div class="pv-linked-list">
+                        ${svcs.map(s => `
+                            <a class="pv-linked-item" href="preview.html?type=inventory&id=${s.id}">
+                                <img src="${esc(s.img)}" onerror="this.src='images/logo.png'">
+                                <div style="min-width:0;">
+                                    <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
+                                    <div style="font-size:11px;color:var(--pv-muted);">${esc(String(s.slot_key || '').toUpperCase())}</div>
+                                    <div style="font-size:12px;font-weight:800;color:var(--pv-accent);margin-top:2px;">${fmtTaka(s.price)}</div>
+                                </div>
+                            </a>`).join('')}
+                    </div>
+                </div>` : ''}`;
+        }
+
+        function renderCanvas() {
+            applyDesignVars();
+            if (!state.item) return;
+            const meta = getBaseFields();
+            const cta = document.getElementById('pv-planner-cta');
+            cta.href = meta.plannerHref;
+            cta.innerHTML = `<i class="material-icons" style="font-size:16px;">open_in_new</i> ${esc(meta.plannerLabel)}`;
+
+            const count = state.pickedSeats.size > 0 ? state.pickedSeats.size : state.qty;
+            const total = Math.round(meta.price * count);
+
+            document.getElementById('pv-canvas').innerHTML = `
+                ${renderHeroHtml(meta)}
+                ${state.design.customNote ? `
+                    <div class="pv-card" style="border-left:4px solid var(--pv-accent);background:var(--pv-accent-soft);">
+                        <div style="font-weight:700;font-size:14px;color:var(--pv-text);">${esc(state.design.customNote)}</div>
+                    </div>` : ''}
+                <div class="pv-grid-main">
+                    <div>
+                        ${renderSpecsHtml()}
+                        ${renderLinkedHtml()}
+                    </div>
+                    ${state.design.showPriceCalc !== false ? `
+                    <aside class="pv-card pv-price-card">
+                        <div class="pv-spec-k">Live Rate (${esc(meta.unit)})</div>
+                        <div class="pv-price-big">${fmtTaka(total)}</div>
+                        <div style="font-size:12px;color:var(--pv-muted);margin-top:4px;">${fmtTaka(meta.price)} x ${count}</div>
+                        <div class="pv-qty-row">
+                            <span style="font-size:13px;font-weight:700;">Travelers / Units</span>
+                            <div class="pv-qty-ctrl">
+                                <button type="button" class="pv-qty-btn" id="pv-q-minus">-</button>
+                                <strong id="pv-q-val" style="min-width:22px;text-align:center;">${count}</strong>
+                                <button type="button" class="pv-qty-btn" id="pv-q-plus">+</button>
+                            </div>
+                        </div>
+                        <a href="${esc(meta.plannerHref)}" class="pv-btn pv-btn-primary" style="width:100%;justify-content:center;padding:12px;">
+                            <i class="material-icons" style="font-size:18px;">confirmation_number</i> ${esc(meta.plannerLabel)}
+                        </a>
+                    </aside>` : ''}
+                </div>
+            `;
+
+            document.querySelectorAll('[data-pv-seat]').forEach(b => b.addEventListener('click', () => {
+                const code = b.dataset.pvSeat;
+                if (state.pickedSeats.has(code)) state.pickedSeats.delete(code);
+                else state.pickedSeats.add(code);
+                renderCanvas();
+            }));
+            const qMinus = document.getElementById('pv-q-minus');
+            const qPlus = document.getElementById('pv-q-plus');
+            if (qMinus) qMinus.addEventListener('click', () => { state.pickedSeats.clear(); state.qty = Math.max(1, state.qty - 1); renderCanvas(); });
+            if (qPlus) qPlus.addEventListener('click', () => { state.pickedSeats.clear(); state.qty = Math.min(20, state.qty + 1); renderCanvas(); });
+        }
+
+        function syncStudioInputs() {
+            document.querySelectorAll('[data-st-layout]').forEach(b => b.classList.toggle('active', b.dataset.stLayout === state.design.layout));
+            document.querySelectorAll('[data-st-color]').forEach(b => b.classList.toggle('active', b.dataset.stColor.toUpperCase() === (state.design.accentColor || '').toUpperCase()));
+            document.getElementById('st-color-picker').value = state.design.accentColor || '#0F766E';
+            document.getElementById('st-font').value = state.design.fontTheme || 'sans';
+            document.getElementById('st-badge').value = state.design.badgeText || '';
+            document.getElementById('st-headline').value = state.design.headline || '';
+            document.getElementById('st-subtitle').value = state.design.subtitle || '';
+            document.getElementById('st-hero').value = state.design.heroImage || '';
+            document.getElementById('st-note').value = state.design.customNote || '';
+            document.getElementById('st-s-gallery').checked = state.design.showGallery !== false;
+            document.getElementById('st-s-specs').checked = state.design.showSpecs !== false;
+            document.getElementById('st-s-linked').checked = state.design.showLinked !== false;
+            document.getElementById('st-s-calc').checked = state.design.showPriceCalc !== false;
+        }
+
+        function bindStudio() {
+            const u = window.Auth && Auth.isLoggedIn() ? Auth.getUser() : null;
+            const role = String(u?.role || '').toLowerCase();
+            state.isStaff = ['admin', 'superadmin', 'super_admin', 'moderator', 'editor'].includes(role);
+            if (!state.isStaff) return;
+
+            document.getElementById('pv-back-admin').style.display = 'inline-flex';
+            const toggleBtn = document.getElementById('pv-studio-toggle');
+            toggleBtn.style.display = 'inline-flex';
+            const studio = document.getElementById('pv-studio');
+            if (params.get('studio') === '1') studio.classList.add('open');
+
+            toggleBtn.addEventListener('click', () => studio.classList.toggle('open'));
+            document.getElementById('pv-studio-close').addEventListener('click', () => studio.classList.remove('open'));
+
+            document.querySelectorAll('[data-st-layout]').forEach(b => b.addEventListener('click', () => {
+                state.design.layout = b.dataset.stLayout; syncStudioInputs(); renderCanvas();
+            }));
+            document.querySelectorAll('[data-st-color]').forEach(b => b.addEventListener('click', () => {
+                state.design.accentColor = b.dataset.stColor; syncStudioInputs(); renderCanvas();
+            }));
+            document.getElementById('st-color-picker').addEventListener('input', e => {
+                state.design.accentColor = e.target.value; syncStudioInputs(); renderCanvas();
+            });
+            document.getElementById('st-font').addEventListener('change', e => { state.design.fontTheme = e.target.value; renderCanvas(); });
+            document.getElementById('st-badge').addEventListener('input', e => { state.design.badgeText = e.target.value; renderCanvas(); });
+            document.getElementById('st-headline').addEventListener('input', e => { state.design.headline = e.target.value; renderCanvas(); });
+            document.getElementById('st-subtitle').addEventListener('input', e => { state.design.subtitle = e.target.value; renderCanvas(); });
+            document.getElementById('st-hero').addEventListener('input', e => { state.design.heroImage = e.target.value; renderCanvas(); });
+            document.getElementById('st-note').addEventListener('input', e => { state.design.customNote = e.target.value; renderCanvas(); });
+            document.getElementById('st-s-gallery').addEventListener('change', e => { state.design.showGallery = e.target.checked; renderCanvas(); });
+            document.getElementById('st-s-specs').addEventListener('change', e => { state.design.showSpecs = e.target.checked; renderCanvas(); });
+            document.getElementById('st-s-linked').addEventListener('change', e => { state.design.showLinked = e.target.checked; renderCanvas(); });
+            document.getElementById('st-s-calc').addEventListener('change', e => { state.design.showPriceCalc = e.target.checked; renderCanvas(); });
+
+            document.getElementById('st-upload').addEventListener('change', async e => {
+                const file = e.target.files[0]; if (!file) return;
+                try {
+                    const fd = new FormData(); fd.append('image', file);
+                    const up = await API.uploadImage(fd, 'admin');
+                    if (up?.url) {
+                        state.design.heroImage = up.url;
+                        syncStudioInputs();
+                        renderCanvas();
+                        showToast('Image uploaded');
+                    }
+                } catch (err) { showToast(err.message || 'Upload failed'); }
+            });
+
+            document.getElementById('st-reset').addEventListener('click', () => {
+                state.design = { layout: 'showcase', accentColor: '#0F766E', fontTheme: 'sans', badgeText: '', headline: '', subtitle: '', heroImage: '', customNote: '', showGallery: true, showSpecs: true, showLinked: true, showPriceCalc: true };
+                syncStudioInputs();
+                renderCanvas();
+            });
+
+            document.getElementById('st-save').addEventListener('click', async () => {
+                try {
+                    await API.savePreviewDesign(state.type, state.id, { design: state.design });
+                    showToast('Design saved to database!');
+                } catch (err) { showToast(err.message || 'Save failed'); }
+            });
+        }
+
+        async function init() {
+            if (!state.id) {
+                document.getElementById('pv-canvas').innerHTML = '<div class="pv-card">Missing item ID in preview URL.</div>';
+                return;
+            }
+            try {
+                const res = await API.getPreviewItem(state.type, state.id);
+                state.item = res.item;
+                if (state.item?.design && typeof state.item.design === 'object') {
+                    state.design = { ...state.design, ...state.item.design };
+                }
+                bindStudio();
+                syncStudioInputs();
+                renderCanvas();
+            } catch (err) {
+                document.getElementById('pv-canvas').innerHTML = `<div class="pv-card"><strong>Preview Unavailable:</strong> ${esc(err.message)}</div>`;
+            }
+        }
+
+        init();
+    })();
+    </script>
+</body>
+</html>

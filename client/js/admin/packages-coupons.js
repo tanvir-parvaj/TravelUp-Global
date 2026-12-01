@@ -59,16 +59,18 @@
 
         async loadData() {
             try {
-                const [pkgRes, addRes, cpnRes, destRes] = await Promise.all([
+                const [pkgRes, addRes, cpnRes, destRes, fleetRes] = await Promise.all([
                     API.getAdminPackages(),
                     API.listResource('addons'),
                     API.listResource('coupons'),
-                    API.listResource('destinations')
+                    API.listResource('destinations'),
+                    API.getFleet({ include_inactive: '1' }).catch(() => ({ fleet: [] }))
                 ]);
                 state.packages = pkgRes.packages || [];
                 state.addons = addRes.rows || [];
                 state.coupons = cpnRes.rows || [];
                 state.destinations = destRes.rows || [];
+                state.fleet = fleetRes.vehicles || [];
 
                 document.getElementById('pkg-c-pkg').textContent = state.packages.length;
                 document.getElementById('pkg-c-add').textContent = state.addons.length;
@@ -204,7 +206,7 @@
                                                 <img src="${AdminApp.esc(p.image_url || p.destination_image)}" class="adm-thumb" onerror="this.src='images/logo.png'">
                                                 <div>
                                                     <div class="adm-row-title">${AdminApp.esc(p.title_en)} ${p.discount_percent ? `<span class="tug-badge tug-badge-warn">-${p.discount_percent}%</span>` : ''}</div>
-                                                    <div class="adm-row-sub">${AdminApp.esc(p.included_services || '')}</div>
+                                                    <div class="adm-row-sub">${AdminApp.esc(p.included_services || '')}${Array.isArray(p.vehicle_ids) && p.vehicle_ids.length ? ` • ${p.vehicle_ids.length} Fleet` : ''}</div>
                                                 </div>
                                             </div>
                                         </td>
@@ -219,6 +221,7 @@
                                         </td>
                                         <td>
                                             <div class="adm-actions-cell">
+                                                <a class="adm-icon-btn" href="preview.html?type=package&id=${p.id}" target="_blank" title="Preview"><i class="material-icons">visibility</i></a>
                                                 <button type="button" class="adm-icon-btn" data-edit-pkg="${p.id}"><i class="material-icons">edit</i></button>
                                                 <button type="button" class="adm-icon-btn danger" data-del-pkg="${p.id}"><i class="material-icons">delete</i></button>
                                             </div>
@@ -265,6 +268,8 @@
             if (!Array.isArray(days) || days.length === 0) {
                 days = [{ day: 1, title: 'Arrival & Beach Orientation', detail: 'Morning welcome check-in and sunset tour.' }];
             }
+            const selectedVeh = new Set((Array.isArray(row?.vehicle_ids) ? row.vehicle_ids : []).map(Number));
+            const fleetList = state.fleet || [];
 
             const renderForm = () => `
                 <div class="adm-form-2">
@@ -276,6 +281,21 @@
                     <div class="adm-field"><label class="adm-label">Discount %</label><input type="number" id="pk-disc" class="tug-input" value="${(row && row.discount_percent) || 0}"></div>
                     <div class="adm-field"><label class="adm-label">Category</label><input type="text" id="pk-cat" class="tug-input" value="${AdminApp.esc((row && row.category) || 'Beach & Adventure')}"></div>
                     <div class="adm-field adm-span-2"><label class="adm-label">Inclusions</label><input type="text" id="pk-svc" class="tug-input" value="${AdminApp.esc((row && row.included_services) || 'AC Coach, 4-Star Resort, Breakfast, Guide')}"></div>
+                    <div class="adm-field adm-span-2">
+                        <label class="adm-label">Travel Fleet</label>
+                        <div style="max-height:150px;overflow-y:auto;border:1px solid var(--tug-border);border-radius:10px;padding:8px;display:grid;gap:6px;background:var(--tug-subtle);">
+                            ${fleetList.map(v => `
+                                <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:var(--tug-surface);border:1px solid var(--tug-border);cursor:pointer;font-size:12px;">
+                                    <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+                                        <input type="checkbox" class="pk-veh-chk" value="${v.id}" ${selectedVeh.has(Number(v.id)) ? 'checked' : ''}>
+                                        <strong>${AdminApp.esc(v.name)}</strong>
+                                        <span style="opacity:.7;">(${AdminApp.esc(String(v.modeType || '').toUpperCase())} • ${AdminApp.esc(v.from)} &rarr; ${AdminApp.esc(v.to)})</span>
+                                    </span>
+                                    <span class="tug-mono" style="font-weight:700;white-space:nowrap;">${AdminApp.fmtTaka(v.fare)}</span>
+                                </label>
+                            `).join('') || '<span style="font-size:12px;opacity:.7;">No fleet found.</span>'}
+                        </div>
+                    </div>
                     <div class="adm-field adm-span-2"><label class="adm-label">Image</label>${AdminApp.uploadFieldHtml('pk-img', (row && row.image_url) || '')}</div>
                 </div>
                 <div class="adm-toolbar" style="margin-top:14px;">
@@ -304,6 +324,11 @@
 
             const bindDays = () => {
                 AdminApp.bindUploadFields(document.getElementById('adm-drawer-body'));
+                document.querySelectorAll('.pk-veh-chk').forEach(chk => chk.addEventListener('change', () => {
+                    const id = Number(chk.value);
+                    if (chk.checked) selectedVeh.add(id);
+                    else selectedVeh.delete(id);
+                }));
                 document.getElementById('pk-add-day').addEventListener('click', () => {
                     days.push({ day: days.length + 1, title: '', detail: '' });
                     document.getElementById('adm-drawer-body').innerHTML = renderForm();
@@ -332,6 +357,7 @@
                     category: document.getElementById('pk-cat').value.trim(),
                     included_services: document.getElementById('pk-svc').value.trim(),
                     image_url: document.getElementById('pk-img').value.trim(),
+                    vehicle_ids: Array.from(selectedVeh),
                     itinerary_json: days
                 };
                 if (!payload.title_en) return PortalShell.toast('Package title required.', 'warn');

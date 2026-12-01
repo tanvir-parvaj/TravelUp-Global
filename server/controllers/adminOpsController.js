@@ -4,6 +4,7 @@
  */
 const { pool } = require('../config/db');
 const { normalizeRole, logSecurityAudit, getClientIp } = require('../utils/security');
+const { cascadeDeleteVehicles, cascadeDeleteInventory, cascadeDeletePackages, cascadeDeleteDestinations } = require('../utils/cascadeDelete');
 
 const RESOURCE_CONFIG = {
     destinations: {
@@ -430,16 +431,27 @@ exports.updateResource = async (req, res) => {
 };
 
 exports.deleteResource = async (req, res) => {
+    let conn;
     try {
         const key = String(req.params.resource || '').toLowerCase();
         const { id } = req.params;
         const cfg = RESOURCE_CONFIG[key];
         if (!cfg) return res.status(404).json({ success: false, message: `Unknown catalog resource '${key}'.` });
 
-        await pool.query(`DELETE FROM \`${cfg.table}\` WHERE id = ?`, [id]);
+        if (key === 'destinations') {
+            conn = await pool.getConnection();
+            await conn.beginTransaction();
+            await cascadeDeleteDestinations(conn, [id]);
+            await conn.commit();
+        } else {
+            await pool.query(`DELETE FROM \`${cfg.table}\` WHERE id = ?`, [id]);
+        }
         return res.json({ success: true, message: `${key} record deleted.` });
     } catch (err) {
+        if (conn) await conn.rollback().catch(() => {});
         return res.status(500).json({ success: false, message: 'Failed to delete resource', error: err.message });
+    } finally {
+        if (conn) conn.release();
     }
 };
 
@@ -749,25 +761,44 @@ exports.bulkDeleteRecords = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Higher privilege required to delete transactional or user records.' });
         }
 
-        const placeholders = ids.map(() => '?').join(', ');
-        let sql = `DELETE FROM \`${table}\` WHERE id IN (${placeholders})`;
-        const params = [...ids];
-        if (resource === 'users') {
-            sql += ` AND id != ? AND role NOT IN ('admin', 'superadmin', 'super_admin')`;
-            params.push(req.user.id);
-        }
+        let deleted = 0;
+        if (['transit_vehicles', 'tour_planner_inventory', 'packages', 'destinations'].includes(resource)) {
+            const conn = await pool.getConnection();
+            try {
+                await conn.beginTransaction();
+                if (resource === 'transit_vehicles') deleted = await cascadeDeleteVehicles(conn, ids);
+                else if (resource === 'tour_planner_inventory') deleted = await cascadeDeleteInventory(conn, ids);
+                else if (resource === 'packages') deleted = await cascadeDeletePackages(conn, ids);
+                else if (resource === 'destinations') deleted = await cascadeDeleteDestinations(conn, ids);
+                await conn.commit();
+            } catch (txErr) {
+                await conn.rollback().catch(() => {});
+                throw txErr;
+            } finally {
+                conn.release();
+            }
+        } else {
+            const placeholders = ids.map(() => '?').join(', ');
+            let sql = `DELETE FROM \`${table}\` WHERE id IN (${placeholders})`;
+            const params = [...ids];
+            if (resource === 'users') {
+                sql += ` AND id != ? AND role NOT IN ('admin', 'superadmin', 'super_admin')`;
+                params.push(req.user.id);
+            }
 
-        const [result] = await pool.query(sql, params);
+            const [result] = await pool.query(sql, params);
+            deleted = result.affectedRows || 0;
+        }
         await logSecurityAudit(pool, {
             userId: req.user.id, email: req.user.email, role: req.user.role,
             action: `BULK_DELETE_${resource.toUpperCase()}`, targetType: table,
-            ip: getClientIp(req), metadata: { count: result.affectedRows, ids: ids.slice(0, 20) }
+            ip: getClientIp(req), metadata: { count: deleted, ids: ids.slice(0, 20) }
         });
 
         return res.json({
             success: true,
-            deleted: result.affectedRows || 0,
-            message: `Deleted ${result.affectedRows || 0} record(s) from ${resource}.`
+            deleted,
+            message: `Deleted ${deleted} record(s) from ${resource}.`
         });
     } catch (err) {
         return res.status(500).json({ success: false, message: 'Bulk delete failed (record may be linked)', error: err.message });

@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const xlsx = require('xlsx');
 const { pool } = require('../config/db');
 const { normalizeSlug } = require('../utils/slugs');
+const { cascadeDeleteInventory, cascadeDeletePackages } = require('../utils/cascadeDelete');
 const {
     INTERNAL_STAFF_ROLES,
     PARTNER_ROLES,
@@ -963,13 +964,34 @@ exports.toggleInventoryComponent = async (req, res) => {
     }
 };
 
-exports.deleteInventoryComponent = async (req, res) => {
+function extractHighlightsObj(raw) {
+    if (!raw) return {};
     try {
-        const { id } = req.params;
-        await pool.query('DELETE FROM tour_planner_inventory WHERE id = ?', [id]);
-        return res.json({ success: true, message: 'Inventory item removed successfully' });
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (Array.isArray(parsed)) return { items: parsed };
+        if (parsed && typeof parsed === 'object') return { ...parsed };
+    } catch {}
+    return {};
+}
+
+function cleanIdArray(list) {
+    if (!Array.isArray(list)) return [];
+    const seen = new Set();
+    return list.map(n => parseInt(n, 10)).filter(n => Number.isInteger(n) && n > 0 && !seen.has(n) && seen.add(n));
+}
+
+exports.deleteInventoryComponent = async (req, res) => {
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+        await cascadeDeleteInventory(conn, [req.params.id]);
+        await conn.commit();
+        return res.json({ success: true, message: 'Inventory item removed from all synced modules.' });
     } catch (err) {
+        await conn.rollback().catch(() => {});
         return res.status(500).json({ success: false, message: 'Failed to delete component', error: err.message });
+    } finally {
+        conn.release();
     }
 };
 
@@ -984,7 +1006,15 @@ exports.getAdminPackages = async (req, res) => {
             LEFT JOIN destinations d ON p.destination_id = d.id
             ORDER BY p.id DESC
         `);
-        return res.json({ success: true, count: packages.length, packages });
+        const enriched = packages.map(p => {
+            const hl = extractHighlightsObj(p.highlights_json);
+            return {
+                ...p,
+                vehicle_ids: cleanIdArray(hl.vehicle_ids),
+                highlights: Array.isArray(hl.items) ? hl.items : []
+            };
+        });
+        return res.json({ success: true, count: enriched.length, packages: enriched });
     } catch (err) {
         return res.status(500).json({ success: false, message: 'Failed to load packages', error: err.message });
     }
@@ -1004,7 +1034,9 @@ exports.createAdminPackage = async (req, res) => {
             category = 'Beach & Adventure',
             image_url = null,
             operator_name = 'TravelUp Curated',
-            itinerary_json = null
+            itinerary_json = null,
+            highlights_json = null,
+            vehicle_ids = []
         } = req.body;
 
         if (!title_en) {
@@ -1012,11 +1044,15 @@ exports.createAdminPackage = async (req, res) => {
         }
 
         const itJson = itinerary_json ? (typeof itinerary_json === 'string' ? itinerary_json : JSON.stringify(itinerary_json)) : null;
+        const baseHl = extractHighlightsObj(highlights_json);
+        const cleanVeh = cleanIdArray(vehicle_ids);
+        if (cleanVeh.length) baseHl.vehicle_ids = cleanVeh;
+        const hlJson = Object.keys(baseHl).length ? JSON.stringify(baseHl) : null;
 
         const [result] = await pool.query(`
             INSERT INTO packages 
-            (destination_id, title_en, title_bn, duration_days, price_bdt, price_usd, included_services, discount_percent, category, image_url, operator_name, itinerary_json, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            (destination_id, title_en, title_bn, duration_days, price_bdt, price_usd, included_services, discount_percent, category, image_url, operator_name, itinerary_json, highlights_json, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `, [
             destination_id,
             title_en,
@@ -1029,7 +1065,8 @@ exports.createAdminPackage = async (req, res) => {
             category,
             image_url,
             operator_name,
-            itJson
+            itJson,
+            hlJson
         ]);
 
         return res.status(201).json({
@@ -1049,6 +1086,16 @@ exports.updateAdminPackage = async (req, res) => {
         const b = req.body || {};
         const itJson = b.itinerary_json !== undefined ? (typeof b.itinerary_json === 'string' ? b.itinerary_json : JSON.stringify(b.itinerary_json)) : null;
 
+        let nextHlJson = null;
+        if (b.vehicle_ids !== undefined || b.highlights_json !== undefined) {
+            const [cur] = await pool.query('SELECT highlights_json FROM packages WHERE id = ?', [id]);
+            const curObj = extractHighlightsObj(cur[0]?.highlights_json);
+            const patchObj = b.highlights_json !== undefined ? extractHighlightsObj(b.highlights_json) : {};
+            const merged = { ...curObj, ...patchObj };
+            if (b.vehicle_ids !== undefined) merged.vehicle_ids = cleanIdArray(b.vehicle_ids);
+            nextHlJson = JSON.stringify(merged);
+        }
+
         await pool.query(
             `UPDATE packages SET
                 destination_id = COALESCE(?, destination_id),
@@ -1063,6 +1110,7 @@ exports.updateAdminPackage = async (req, res) => {
                 image_url = COALESCE(?, image_url),
                 operator_name = COALESCE(?, operator_name),
                 itinerary_json = COALESCE(?, itinerary_json),
+                highlights_json = COALESCE(?, highlights_json),
                 is_active = COALESCE(?, is_active)
              WHERE id = ?`,
             [
@@ -1073,6 +1121,7 @@ exports.updateAdminPackage = async (req, res) => {
                 b.included_services !== undefined ? b.included_services : null,
                 b.discount_percent !== undefined ? parseInt(b.discount_percent, 10) : null,
                 b.category || null, b.image_url || null, b.operator_name || null, itJson,
+                nextHlJson,
                 b.is_active !== undefined ? (b.is_active ? 1 : 0) : null, id
             ]
         );
@@ -1092,11 +1141,16 @@ exports.toggleAdminPackage = async (req, res) => {
 };
 
 exports.deleteAdminPackage = async (req, res) => {
+    const conn = await pool.getConnection();
     try {
-        const { id } = req.params;
-        await pool.query('DELETE FROM packages WHERE id = ?', [id]);
-        return res.json({ success: true, message: 'Package deleted successfully' });
+        await conn.beginTransaction();
+        await cascadeDeletePackages(conn, [req.params.id]);
+        await conn.commit();
+        return res.json({ success: true, message: 'Package deleted from all linked modules.' });
     } catch (err) {
+        await conn.rollback().catch(() => {});
         return res.status(500).json({ success: false, message: 'Failed to delete package', error: err.message });
+    } finally {
+        conn.release();
     }
 };

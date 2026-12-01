@@ -8,6 +8,8 @@ router.get('/domains', catalogController.getDomains);
 router.get('/operators', catalogController.getOperators);
 router.get('/fleet', catalogController.getLiveFleet);
 router.get('/blogs', catalogController.getPublicBlogs);
+router.get('/preview/:type/:id', catalogController.getPreviewItem);
+router.put('/preview/:type/:id/design', verifyToken, requireCatalogStaff, catalogController.savePreviewDesign);
 
 // Protected catalog & fleet write endpoints
 router.post('/domains', verifyToken, requireCatalogStaff, catalogController.upsertDomain);

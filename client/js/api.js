@@ -165,6 +165,15 @@
         deleteFleetVehicle(id) {
             return this.request(`/api/catalog/fleet/${id}`, { method: 'DELETE' });
         },
+        getPreviewItem(type, id) {
+            return this.request(`/api/catalog/preview/${encodeURIComponent(type)}/${encodeURIComponent(id)}`);
+        },
+        savePreviewDesign(type, id, design) {
+            return this.request(`/api/catalog/preview/${encodeURIComponent(type)}/${encodeURIComponent(id)}/design`, {
+                method: 'PUT',
+                body: JSON.stringify(design)
+            });
+        },
 
         // ---------------- Partner Operator Portal ----------------
         getPartnerOverview() { return this.request('/api/partner/overview'); },
