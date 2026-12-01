@@ -1714,6 +1714,7 @@
     <!-- Scripts -->
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/checkout-gateway.js"></script>
     <script>
         // Tab switching
         let activeTab = 'custom';
@@ -1739,10 +1740,66 @@
             const toSelect = document.getElementById('search-to');
             const currentFrom = fromSelect.value;
             const currentToText = toSelect.options[toSelect.selectedIndex].text;
-
-            // Simple visual swap
-            alert(`⇄ Swapping locations: ${currentToText} ➔ ${currentFrom}`);
+            TravelUpPay.toast(`Route: ${currentToText} -> ${currentFrom}`, 'info');
         }
+
+        async function hydrateHomeFromMySQL() {
+            if (!window.API || API.isOfflinePreviewMode()) return;
+            const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+            // 1. Live Destinations Carousel
+            try {
+                const dRes = await API.getDestinations({ featured: 'true' });
+                const list = (dRes.data || []).slice(0, 5);
+                const grid = document.querySelector('.destinations-grid');
+                if (grid && list.length > 0) {
+                    grid.innerHTML = list.map(d => `
+                        <a href="travel-planner.html?dest=${encodeURIComponent(d.slug || d.id)}" class="dest-card">
+                            <img src="${esc(d.image_url || 'images/subcategories/sub_att_beaches.png')}" alt="${esc(d.name_en)}" class="dest-card-img" onerror="this.src='images/subcategories/sub_att_beaches.png'">
+                            <div class="dest-card-overlay">
+                                <h3 class="dest-name">${esc(d.name_en)}</h3>
+                                <div class="dest-location"><i class="material-icons" style="font-size: 13px;">location_on</i> ${esc(d.country || 'Bangladesh')}</div>
+                                <div class="dest-rating">★ ${Number(d.rating || 4.8).toFixed(1)}</div>
+                            </div>
+                        </a>
+                    `).join('');
+                }
+            } catch {}
+
+            // 2. Live Featured Packages
+            try {
+                const pRes = await API.getPackages();
+                const pkgs = (pRes.data || pRes.packages || []).filter(p => p.is_active !== 0).slice(0, 4);
+                const pGrid = document.querySelector('.packages-grid');
+                if (pGrid && pkgs.length > 0) {
+                    pGrid.innerHTML = pkgs.map((p, idx) => `
+                        <div class="pkg-card">
+                            <div class="pkg-card-media">
+                                <img src="${esc(p.image_url || p.destination_image || 'images/subcategories/sub_acc_resort.png')}" alt="${esc(p.title_en)}" onerror="this.src='images/subcategories/sub_acc_resort.png'">
+                                ${idx === 0 || p.discount_percent ? `<span class="pkg-badge-bestseller">${p.discount_percent ? p.discount_percent + '% OFF' : 'Featured'}</span>` : ''}
+                            </div>
+                            <div class="pkg-card-body">
+                                <h3 class="pkg-title">${esc(p.title_en)}</h3>
+                                <div class="pkg-meta">
+                                    <span>⏱ ${Number(p.duration_days || 3)} Days</span>
+                                    <span>🌙 ${Math.max(1, Number(p.duration_days || 3) - 1)} Nights</span>
+                                </div>
+                                <div class="pkg-inclusions">${esc(p.included_services || 'Transport + Hotel + Guide')}</div>
+                                <div class="pkg-card-footer">
+                                    <div class="pkg-price-wrap">
+                                        <strong>BDT ${Number(p.price_bdt || 10000).toLocaleString()}</strong>
+                                        <span>/ person</span>
+                                    </div>
+                                    <a href="tour-packages.html?search=${encodeURIComponent(p.destination_name_en || p.title_en)}" class="btn-view-details">View Details</a>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch {}
+        }
+
+        document.addEventListener('DOMContentLoaded', hydrateHomeFromMySQL);
 
         // Execute Search Action
         function executeSearch() {

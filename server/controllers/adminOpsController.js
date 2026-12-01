@@ -701,3 +701,156 @@ exports.markPaymentStatus = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Failed to update payment ledger', error: err.message });
     }
 };
+
+/**
+ * 5. Multi-Select Bulk Delete & Demo Data Purge Engine
+ */
+const BULK_DELETE_TABLES = {
+    transit_vehicles: 'transit_vehicles',
+    transit_operators: 'transit_operators',
+    transit_routes: 'transit_routes',
+    tour_planner_inventory: 'tour_planner_inventory',
+    packages: 'packages',
+    addons: 'package_addons',
+    coupons: 'coupons',
+    destinations: 'destinations',
+    hotels: 'hotels',
+    restaurants: 'restaurants',
+    foods: 'foods',
+    activities: 'activities',
+    attractions: 'attractions',
+    guides: 'tour_guides',
+    flights: 'flights',
+    transportation: 'transportation',
+    bookings: 'bookings',
+    custom_trips: 'tour_planner_trips',
+    corporate_quotations: 'corporate_quotations',
+    alerts: 'travel_alerts',
+    blogs: 'blogs',
+    users: 'users'
+};
+
+exports.bulkDeleteRecords = async (req, res) => {
+    try {
+        const resource = String((req.body && req.body.resource) || '').toLowerCase();
+        const rawIds = Array.isArray(req.body && req.body.ids) ? req.body.ids : [];
+        const ids = rawIds.map(x => parseInt(x, 10)).filter(n => Number.isInteger(n) && n > 0);
+
+        const table = BULK_DELETE_TABLES[resource];
+        if (!table) {
+            return res.status(400).json({ success: false, message: `Unsupported bulk resource '${resource}'.` });
+        }
+        if (ids.length === 0) {
+            return res.status(400).json({ success: false, message: 'Select at least one record ID.' });
+        }
+
+        const role = normalizeRole(req.user.role);
+        if (['users', 'bookings', 'custom_trips', 'corporate_quotations'].includes(resource) && role !== 'super_admin' && role !== 'ops_manager') {
+            return res.status(403).json({ success: false, message: 'Higher privilege required to delete transactional or user records.' });
+        }
+
+        const placeholders = ids.map(() => '?').join(', ');
+        let sql = `DELETE FROM \`${table}\` WHERE id IN (${placeholders})`;
+        const params = [...ids];
+        if (resource === 'users') {
+            sql += ` AND id != ? AND role NOT IN ('admin', 'superadmin', 'super_admin')`;
+            params.push(req.user.id);
+        }
+
+        const [result] = await pool.query(sql, params);
+        await logSecurityAudit(pool, {
+            userId: req.user.id, email: req.user.email, role: req.user.role,
+            action: `BULK_DELETE_${resource.toUpperCase()}`, targetType: table,
+            ip: getClientIp(req), metadata: { count: result.affectedRows, ids: ids.slice(0, 20) }
+        });
+
+        return res.json({
+            success: true,
+            deleted: result.affectedRows || 0,
+            message: `Deleted ${result.affectedRows || 0} record(s) from ${resource}.`
+        });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Bulk delete failed (record may be linked)', error: err.message });
+    }
+};
+
+exports.getDemoSummary = async (req, res) => {
+    try {
+        const keys = Object.keys(BULK_DELETE_TABLES);
+        const counts = {};
+        let totalDemo = 0;
+        for (const k of keys) {
+            const tbl = BULK_DELETE_TABLES[k];
+            const [[row]] = await pool.query(`SELECT COUNT(*) AS total, COALESCE(SUM(is_demo), 0) AS demo FROM \`${tbl}\``);
+            const demoNum = Number(row.demo || 0);
+            counts[k] = { total: Number(row.total || 0), demo: demoNum };
+            totalDemo += demoNum;
+        }
+        return res.json({ success: true, total_demo: totalDemo, tables: counts });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to inspect demo data', error: err.message });
+    }
+};
+
+exports.purgeDemoData = async (req, res) => {
+    try {
+        const target = String((req.body && req.body.resource) || 'all').toLowerCase();
+        // Ordered leaf-to-parent so FK constraints never block purge
+        const orderedKeys = target === 'all'
+            ? [
+                'corporate_quotations', 'custom_trips', 'bookings', 'travel_alerts', 'blogs',
+                'addons', 'coupons', 'packages', 'tour_planner_inventory',
+                'transit_routes', 'transit_vehicles', 'flights', 'transportation',
+                'hotels', 'restaurants', 'foods', 'activities', 'attractions', 'guides',
+                'destinations', 'transit_operators', 'users'
+              ]
+            : (BULK_DELETE_TABLES[target] ? [target] : []);
+
+        if (orderedKeys.length === 0) {
+            return res.status(400).json({ success: false, message: 'Invalid purge target.' });
+        }
+
+        const removed = {};
+        let totalRemoved = 0;
+        for (const k of orderedKeys) {
+            const tbl = BULK_DELETE_TABLES[k];
+            let sql = `DELETE FROM \`${tbl}\` WHERE is_demo = 1`;
+            const params = [];
+            if (k === 'users') {
+                sql += ` AND id != ? AND role NOT IN ('admin', 'superadmin', 'super_admin')`;
+                params.push(req.user.id);
+            }
+            const [resDel] = await pool.query(sql, params);
+            if (resDel.affectedRows > 0) {
+                removed[k] = resDel.affectedRows;
+                totalRemoved += resDel.affectedRows;
+            }
+        }
+
+        await logSecurityAudit(pool, {
+            userId: req.user.id, email: req.user.email, role: req.user.role,
+            action: 'DEMO_DATA_PURGED', targetType: target,
+            ip: getClientIp(req), metadata: { totalRemoved, removed }
+        });
+
+        return res.json({
+            success: true,
+            total_removed: totalRemoved,
+            removed,
+            message: totalRemoved > 0
+                ? `Removed ${totalRemoved} demo record(s) cleanly.`
+                : 'No remaining demo records found.'
+        });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to purge demo data', error: err.message });
+    }
+};
+
+exports.getEmailLogsAdmin = async (req, res) => {
+    try {
+        const [logs] = await pool.query('SELECT * FROM email_logs ORDER BY id DESC LIMIT 60');
+        return res.json({ success: true, logs });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to load email logs', error: err.message });
+    }
+};

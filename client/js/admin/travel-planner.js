@@ -211,7 +211,10 @@
                     <div class="adm-filter-pills" id="tp-mode-pills">
                         ${modes.map(m => `<button type="button" class="adm-filter-pill ${state.modeFilter === m ? 'active' : ''}" data-mode-pill="${m}">${m === 'all' ? 'All' : m.toUpperCase()}</button>`).join('')}
                     </div>
-                    <span class="tug-badge">${list.length} / ${state.fleet.length}</span>
+                    <div class="adm-toolbar-right">
+                        <span class="tug-badge">${list.length} / ${state.fleet.length}</span>
+                        ${AdminApp.bulkBarHtml('transit_vehicles')}
+                    </div>
                 </div>
                 <div class="tug-card">
                     ${list.length === 0 ? AdminApp.emptyState('directions_bus', 'No vehicles match filter.') : `
@@ -219,6 +222,7 @@
                             <table class="tug-table adm-table">
                                 <thead>
                                     <tr>
+                                        <th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="transit_vehicles" aria-label="Select all"></th>
                                         <th>Coach / Vehicle</th>
                                         <th>Mode &amp; Class</th>
                                         <th>Corridor &amp; Schedule</th>
@@ -231,6 +235,7 @@
                                 <tbody>
                                     ${list.map(v => `
                                         <tr>
+                                            <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="transit_vehicles" value="${v.id}" aria-label="Select"></td>
                                             <td>
                                                 <div style="display:flex;align-items:center;gap:10px;">
                                                     <img src="${AdminApp.esc(v.photo)}" class="adm-thumb" onerror="this.src='images/logo.png'">
@@ -277,7 +282,10 @@
             document.getElementById('tp-search-inp').addEventListener('input', e => {
                 state.search = e.target.value;
                 this.paintTab();
+                const el = document.getElementById('tp-search-inp');
+                if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
             });
+            AdminApp.attachBulkTable({ container: body, resource: 'transit_vehicles', onDone: () => this.loadData() });
             body.querySelectorAll('[data-mode-pill]').forEach(btn => btn.addEventListener('click', () => {
                 state.modeFilter = btn.dataset.modePill;
                 this.paintTab();
@@ -703,12 +711,13 @@
                                 <label class="adm-label">Route Slug</label>
                                 <input type="text" id="vd-dest-slug" class="tug-input" value="${AdminApp.esc(draft.linkedDestination)}">
                             </div>
-                            <div class="adm-field">
+                            <div class="adm-field adm-span-2">
                                 <label class="adm-label">Photo</label>
-                                <input type="text" id="vd-photo" class="tug-input" value="${AdminApp.esc(draft.photo)}">
+                                ${AdminApp.uploadFieldHtml('vd-photo', draft.photo)}
                             </div>
                         </div>
                     `;
+                    AdminApp.bindUploadFields(bodyEl);
                     const bind = (id, key, num = false) => {
                         const el = document.getElementById(id);
                         if (el) el.addEventListener('input', () => { draft[key] = num ? (parseFloat(el.value) || 0) : el.value; });

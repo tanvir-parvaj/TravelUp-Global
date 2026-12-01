@@ -127,16 +127,20 @@
                             </button>
                         `).join('')}
                     </div>
-                    <span class="tug-badge">${rows.length} Records</span>
+                    <div class="adm-toolbar-right">
+                        <span class="tug-badge">${rows.length} Records</span>
+                        ${AdminApp.bulkBarHtml('bookings')}
+                    </div>
                 </div>
                 <div class="tug-card">
                     ${rows.length === 0 ? AdminApp.emptyState('confirmation_number', 'No bookings found.') : `
                         <div class="tug-table-wrap">
                             <table class="tug-table adm-table">
-                                <thead><tr><th>Booking Ref</th><th>Customer</th><th>Start Date &amp; Pax</th><th>Amount</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+                                <thead><tr><th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="bookings" aria-label="Select all"></th><th>Booking Ref</th><th>Customer</th><th>Start Date &amp; Pax</th><th>Amount</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
                                 <tbody>
                                     ${rows.map(b => `
                                         <tr>
+                                            <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="bookings" value="${b.id}" aria-label="Select"></td>
                                             <td class="tug-mono" style="font-weight:700;">${AdminApp.esc(b.booking_ref)}</td>
                                             <td><div class="adm-row-title">${AdminApp.esc(b.customer_name || 'Guest')}</div><div class="adm-row-sub">${AdminApp.esc(b.customer_phone || b.customer_email || '')}</div></td>
                                             <td>${AdminApp.fmtDate(b.start_date)} &bull; ${b.travelers_count || 1} pax</td>
@@ -165,6 +169,7 @@
                 state.statusFilter = btn.dataset.bkFilter;
                 this.renderBookings(body);
             }));
+            AdminApp.attachBulkTable({ container: body, resource: 'bookings', onDone: () => this.loadData() });
             body.querySelectorAll('[data-bk-st]').forEach(btn => btn.addEventListener('click', async () => {
                 const [id, st] = btn.dataset.bkSt.split(':');
                 await API.updateBookingStatus(id, st);

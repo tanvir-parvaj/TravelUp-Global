@@ -4,6 +4,7 @@ const router = express.Router();
 const adminController = require('../controllers/adminController');
 const adminOpsController = require('../controllers/adminOpsController');
 const catalogController = require('../controllers/catalogController');
+const { imageUpload, handleSingleImageUpload } = require('../controllers/uploadController');
 const {
     verifyToken,
     requireInternalStaff,
@@ -84,5 +85,12 @@ router.post('/packages', verifyToken, requireCatalogStaff, adminController.creat
 router.put('/packages/:id', verifyToken, requireCatalogStaff, adminController.updateAdminPackage);
 router.patch('/packages/:id/toggle', verifyToken, requireCatalogStaff, adminController.toggleAdminPackage);
 router.delete('/packages/:id', verifyToken, requireCatalogStaff, adminController.deleteAdminPackage);
+
+// 9. Image Uploads, Bulk Multi-Select Delete, Demo Purge & Email Audit Logs
+router.post('/upload', verifyToken, requireCatalogStaff, imageUpload.single('file'), handleSingleImageUpload);
+router.post('/bulk-delete', verifyToken, requireCatalogStaff, adminOpsController.bulkDeleteRecords);
+router.get('/demo-summary', verifyToken, requireInternalStaff, adminOpsController.getDemoSummary);
+router.post('/demo-purge', verifyToken, requireSuperAdmin, adminOpsController.purgeDemoData);
+router.get('/operations/email-logs', verifyToken, requireSuperAdmin, adminOpsController.getEmailLogsAdmin);
 
 module.exports = router;

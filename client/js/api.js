@@ -333,6 +333,42 @@
         },
         importFleetExcel(formData, preview = false) {
             return this.request(`/api/admin/transit/import-excel${preview ? '?preview=1' : ''}`, { method: 'POST', body: formData });
+        },
+
+        // ---------------- Payments, Wishlist, Blogs, Uploads & Bulk Ops ----------------
+        initiatePayment(payload) {
+            return this.request('/api/payments/initiate', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        verifyPayment(payload) {
+            return this.request('/api/payments/verify', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getPaymentStatus(gatewayRef) {
+            return this.request(`/api/payments/status/${encodeURIComponent(gatewayRef)}`);
+        },
+        getWishlist() {
+            return this.request('/api/bookings/wishlist');
+        },
+        toggleWishlist(payload) {
+            return this.request('/api/bookings/wishlist', { method: 'POST', body: JSON.stringify(payload) });
+        },
+        getBlogs() {
+            return this.request('/api/catalog/blogs');
+        },
+        uploadImage(formData, scope = 'admin') {
+            const path = scope === 'partner' ? '/api/partner/upload' : '/api/admin/upload';
+            return this.request(path, { method: 'POST', body: formData });
+        },
+        bulkDelete(resource, ids) {
+            return this.request('/api/admin/bulk-delete', { method: 'POST', body: JSON.stringify({ resource, ids }) });
+        },
+        getDemoSummary() {
+            return this.request('/api/admin/demo-summary');
+        },
+        purgeDemoData(resource = 'all') {
+            return this.request('/api/admin/demo-purge', { method: 'POST', body: JSON.stringify({ resource }) });
+        },
+        getAdminEmailLogs() {
+            return this.request('/api/admin/operations/email-logs');
         }
     };
 

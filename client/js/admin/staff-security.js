@@ -69,6 +69,20 @@
                         <div id="stf-logs-table"></div>
                     </div>
                 </div>
+
+                <div class="tug-card" style="margin-top:16px;">
+                    <div class="tug-card-head">
+                        <h2 class="tug-card-title">Demo Dataset &amp; Email Dispatch</h2>
+                        <div class="adm-toolbar-right">
+                            <span class="tug-badge tug-badge-warn" id="demo-total-badge">0 Demo</span>
+                            <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" id="purge-all-demo-btn">
+                                <i class="material-icons" style="font-size:15px;">cleaning_services</i> Purge All Demo
+                            </button>
+                        </div>
+                    </div>
+                    <div id="stf-demo-summary" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+                    <div id="stf-email-logs-table"></div>
+                </div>
             `;
 
             document.getElementById('stf-assign-form').addEventListener('submit', async e => {
@@ -115,14 +129,24 @@
             });
 
             await this.loadData();
+            document.getElementById('purge-all-demo-btn').addEventListener('click', async () => {
+                if (!confirm('Delete ALL demo records across all database tables? Real user records remain untouched.')) return;
+                try {
+                    const res = await API.purgeDemoData('all');
+                    PortalShell.toast(res.message, 'success', 5000);
+                    await this.loadData();
+                } catch (err) { PortalShell.toast(err.message, 'error'); }
+            });
         },
 
         async loadData() {
             try {
-                const [stfRes, codeRes, logRes] = await Promise.all([
+                const [stfRes, codeRes, logRes, demoRes, mailRes] = await Promise.all([
                     API.getStaffList(),
                     API.getInviteCodes(),
-                    API.getAuditLogs()
+                    API.getAuditLogs(),
+                    API.getDemoSummary().catch(() => ({ total_demo: 0, tables: {} })),
+                    API.getAdminEmailLogs().catch(() => ({ logs: [] }))
                 ]);
                 const staff = stfRes.staff || [];
                 const codes = codeRes.codes || [];
@@ -213,6 +237,24 @@
                     PortalShell.toast('Invite code revoked.', 'warn');
                     await this.loadData();
                 }));
+
+                const totalDemo = Number(demoRes.total_demo || 0);
+                const badgeEl = document.getElementById('demo-total-badge');
+                if (badgeEl) badgeEl.textContent = `${totalDemo} Demo`;
+                const sumEl = document.getElementById('stf-demo-summary');
+                if (sumEl && demoRes.tables) {
+                    const activeTables = Object.entries(demoRes.tables).filter(([, v]) => v.demo > 0);
+                    sumEl.innerHTML = activeTables.length === 0
+                        ? '<span class="tug-badge tug-badge-success">0 Demo Records</span>'
+                        : activeTables.map(([k, v]) => `<span class="tug-badge">${AdminApp.esc(k)}: ${v.demo}/${v.total}</span>`).join('');
+                }
+                const mailEl = document.getElementById('stf-email-logs-table');
+                if (mailEl) {
+                    const mails = mailRes.logs || [];
+                    mailEl.innerHTML = mails.length === 0
+                        ? AdminApp.emptyState('mail', 'No emails logged yet.')
+                        : `<div class="tug-table-wrap" style="max-height:240px;overflow:auto;"><table class="tug-table adm-table"><thead><tr><th>Time</th><th>To</th><th>Subject</th><th>Mode</th><th>Preview</th></tr></thead><tbody>${mails.slice(0, 20).map(m => `<tr><td class="tug-mono" style="font-size:0.7rem;">${AdminApp.fmtDateTime(m.created_at)}</td><td>${AdminApp.esc(m.recipient)}</td><td>${AdminApp.esc(m.subject)}</td><td><span class="tug-badge">${AdminApp.esc(m.delivery_mode)}</span></td><td style="font-size:0.74rem;">${AdminApp.esc(m.body_preview || '')}</td></tr>`).join('')}</tbody></table></div>`;
+                }
             } catch (err) { PortalShell.toast(err.message, 'error'); }
         }
     };

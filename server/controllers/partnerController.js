@@ -30,8 +30,11 @@ exports.getPartnerOverview = async (req, res) => {
         const [[invRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM tour_planner_inventory WHERE operator_id = ? AND is_active = 1', [op.id]);
         const [trips] = await pool.query(
             `SELECT id, trip_code, origin_upazila, destination_slug, departure_date, travelers_count, grand_total, status, lead_name, lead_phone, components_data
-             FROM tour_planner_trips WHERE components_data LIKE ? ORDER BY id DESC LIMIT 50`,
-            [`%${op.name}%`]
+             FROM tour_planner_trips
+             WHERE components_data LIKE CONCAT('%"operator_id":', ?, '%')
+                OR components_data LIKE CONCAT('%', ?, '%')
+             ORDER BY id DESC LIMIT 50`,
+            [op.id, op.name]
         );
 
         const revenue = trips.reduce((acc, t) => acc + (parseFloat(t.grand_total) || 0), 0);
@@ -111,8 +114,11 @@ exports.getPartnerBookings = async (req, res) => {
         const [rows] = await pool.query(
             `SELECT id, trip_code, trip_type, origin_upazila, destination_slug, departure_date,
                     travelers_count, grand_total, lead_name, lead_phone, status, payment_status, created_at
-             FROM tour_planner_trips WHERE components_data LIKE ? ORDER BY id DESC LIMIT 100`,
-            [`%${op.name}%`]
+             FROM tour_planner_trips
+             WHERE components_data LIKE CONCAT('%"operator_id":', ?, '%')
+                OR components_data LIKE CONCAT('%', ?, '%')
+             ORDER BY id DESC LIMIT 100`,
+            [op.id, op.name]
         );
         return res.json({ success: true, bookings: rows });
     } catch (err) {

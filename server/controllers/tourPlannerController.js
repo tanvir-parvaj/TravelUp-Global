@@ -1,4 +1,6 @@
+const crypto = require('crypto');
 const { pool } = require('../config/db');
+const pricingService = require('../services/pricingService');
 
 /**
  * Get Tour Planner Inventory from MySQL Database
@@ -75,6 +77,7 @@ exports.getInventory = async (req, res) => {
  * Save Trip / Book Custom Itinerary into MySQL Database
  */
 exports.saveTrip = async (req, res) => {
+    const conn = await pool.getConnection();
     try {
         const {
             trip_type = 'round_trip',
@@ -87,64 +90,101 @@ exports.saveTrip = async (req, res) => {
             children_count = 0,
             infants_count = 0,
             grand_total,
-            per_person_cost,
+            coupon_code = null,
+            session_id = null,
             lead_name,
             lead_phone,
             lead_email,
             emergency_phone,
             dietary_notes,
-            payment_method = 'bKash',
+            payment_method = 'SSLCommerz',
             components_data
-        } = req.body;
+        } = req.body || {};
 
-        if (!origin_upazila || !destination_slug || !departure_date || !grand_total) {
+        if (!origin_upazila || !destination_slug || !departure_date) {
             return res.status(400).json({
                 success: false,
                 message: 'Missing required trip booking parameters'
             });
         }
 
-        // Generate clean enterprise PNR code (e.g. TUG-TRIP-97A24)
-        const tripCode = 'TUG-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(1000 + Math.random() * 9000);
-
-        const componentsJson = typeof components_data === 'string' 
-            ? components_data 
-            : JSON.stringify(components_data || {});
+        const tripCode = 'TUG-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
         const userId = req.user ? req.user.id : null;
         const resolvedName = lead_name || (req.user && req.user.name) || 'Valued Traveler';
-        const resolvedEmail = lead_email || (req.user && req.user.email) || 'traveler@travelup.com';
+        const resolvedEmail = lead_email || (req.user && req.user.email) || 'traveler@travelupglobal.com';
 
-        const [result] = await pool.query(`
+        await conn.beginTransaction();
+
+        // 1. Server-side authoritative fare & coupon calculation
+        const pricing = await pricingService.recomputeCustomTripCheckout(conn, {
+            components_data,
+            travelers_count,
+            adults_count,
+            children_count,
+            infants_count,
+            coupon_code,
+            client_grand_total: grand_total
+        });
+
+        // 2. Lock & confirm selected seats atomically to prevent double-booking
+        const lockedSeats = await pricingService.lockAndConfirmSeats(conn, {
+            components_data,
+            session_id: session_id || tripCode,
+            trip_code: tripCode
+        });
+
+        const componentsJson = JSON.stringify(pricing.verified_components || {});
+
+        const [result] = await conn.query(`
             INSERT INTO tour_planner_trips 
             (user_id, trip_code, trip_type, origin_upazila, destination_slug, departure_date, return_date,
              travelers_count, adults_count, children_count, infants_count, grand_total, per_person_cost,
+             coupon_code, discount_amount, selected_seats_json,
              lead_name, lead_phone, lead_email, emergency_phone, dietary_notes,
              status, payment_status, payment_method, components_data)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'paid', ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'unpaid', ?, ?)
         `, [
             userId, tripCode, trip_type, origin_upazila, destination_slug, departure_date, return_date || null,
-            travelers_count, adults_count, children_count, infants_count, grand_total, per_person_cost,
+            travelers_count, adults_count, children_count, infants_count, pricing.grand_total_bdt, pricing.per_person_bdt,
+            pricing.coupon_code, pricing.discount_amount, JSON.stringify(lockedSeats),
             resolvedName, lead_phone || '+880 1700-000000', resolvedEmail,
             emergency_phone || null, dietary_notes || null, payment_method, componentsJson
         ]);
 
+        const gatewayRef = 'PAY-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+        await conn.query(
+            `INSERT INTO payment_transactions (gateway_ref, entity_type, entity_id, entity_ref, user_id, method, amount_bdt, status, sandbox_mode)
+             VALUES (?, 'custom_trip', ?, ?, ?, ?, ?, 'initiated', 1)`,
+            [gatewayRef, result.insertId, tripCode, userId, payment_method, pricing.grand_total_bdt]
+        );
+
+        await conn.commit();
+
         return res.status(201).json({
             success: true,
-            message: 'Trip successfully booked and stored in MySQL database',
+            message: 'Trip reserved in MySQL. Complete payment to issue confirmed PNR.',
             trip_id: result.insertId,
             trip_code: tripCode,
             booking_ref: tripCode,
-            status: 'confirmed',
-            payment_status: 'paid',
+            gateway_ref: gatewayRef,
+            payment_required: true,
+            grand_total: pricing.grand_total_bdt,
+            per_person_cost: pricing.per_person_bdt,
+            discount_amount: pricing.discount_amount,
+            locked_seats: lockedSeats,
+            status: 'pending',
+            payment_status: 'unpaid',
             created_at: new Date().toISOString()
         });
     } catch (error) {
+        await conn.rollback().catch(() => {});
         console.error('Error saving trip to database:', error);
-        return res.status(500).json({
+        return res.status(error.statusCode || 500).json({
             success: false,
-            message: 'Failed to record booking in MySQL',
-            error: error.message
+            message: error.message || 'Failed to record booking in MySQL'
         });
+    } finally {
+        conn.release();
     }
 };
 
@@ -793,8 +833,8 @@ exports.getMyTrips = async (req, res) => {
 exports.getHeldSeats = async (req, res) => {
     try {
         const { slot_key = 'transit', component_id } = req.query;
-        await pool.query('DELETE FROM tour_planner_seat_holds WHERE held_until < NOW()');
-        let sql = `SELECT seat_id, held_by_session, held_until, component_id FROM tour_planner_seat_holds WHERE slot_key = ? AND status = 'held'`;
+        await pool.query('DELETE FROM tour_planner_seat_holds WHERE held_until < NOW() AND status = "held"');
+        let sql = `SELECT seat_id, held_by_session, held_until, component_id, status FROM tour_planner_seat_holds WHERE slot_key = ? AND status IN ('held', 'booked')`;
         const params = [slot_key];
         if (component_id) {
             sql += ' AND component_id = ?';

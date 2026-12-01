@@ -448,4 +448,13 @@ exports.toggleFleetStatus = async (req, res) => {
     }
 };
 
+exports.getPublicBlogs = async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT * FROM blogs ORDER BY id DESC LIMIT 12');
+        return res.json({ success: true, blogs: rows });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to load blogs', error: err.message });
+    }
+};
+
 exports.formatVehicleRow = formatVehicleRow;

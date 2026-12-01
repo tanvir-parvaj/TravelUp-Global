@@ -6127,7 +6127,7 @@
 
                     <!-- Submit Button -->
                     <button type="button" id="btn-submit-booking" class="btn-checkout" style="width: 100%; padding: 0.85rem; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="executeDatabaseBooking()">
-                        <i class="material-icons">lock</i> Confirm Demo Reservation & Store in MySQL
+                        <i class="material-icons">lock</i> Proceed to Payment Gateway
                     </button>
                 </div>
 
@@ -6886,6 +6886,7 @@
 
 <script src="js/api.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/checkout-gateway.js"></script>
     <script src="js/locations_bd.js"></script>
     <script src="js/transit_network.js"></script>
     <script>
@@ -8819,9 +8820,13 @@
                 const data = await res.json();
 
                 if (data.success && data.inventory) {
-                    for (const slotKey in data.inventory) {
-                        inventory[slotKey] = data.inventory[slotKey];
+                    const hasDbItems = Object.values(data.inventory).some(arr => Array.isArray(arr) && arr.length > 0);
+                    if (hasDbItems) {
+                        Object.keys(inventory).forEach(k => { inventory[k] = data.inventory[k] || []; });
                     }
+                    Object.keys(data.inventory).forEach(slotKey => {
+                        inventory[slotKey] = data.inventory[slotKey];
+                    });
                     if (badgeText) badgeText.textContent = `Hostinger MySQL Connected (${data.count} items active)`;
                     if (badgeDot) badgeDot.style.background = '#10b981';
                     console.log(`✅ Inventory loaded from Hostinger MySQL for destination: ${targetDest} (${data.count} items)`);
@@ -11934,7 +11939,7 @@
 
             const configuredSlots = Object.keys(currentTour).filter(k => currentTour[k] !== null);
             if (configuredSlots.length === 0) {
-                alert('⚠️ Please select at least one travel component (e.g. Hotel, Bus, Flight, Resort, or Dining) before confirming your booking.');
+                TravelUpPay.toast('Please select at least one travel component first.', 'warn');
                 return;
             }
 
@@ -11974,14 +11979,14 @@
             const method = document.querySelector('input[name="pay-method"]:checked')?.value || 'bKash';
 
             if (!name || !phone || !email) {
-                alert('⚠️ Please enter Lead Guest Name, Phone Number, and Email.');
+                TravelUpPay.toast('Please enter Lead Guest Name, Phone, and Email.', 'warn');
                 return;
             }
 
             const submitBtn = document.getElementById('btn-submit-booking');
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<i class="material-icons" style="animation: spin 1s linear infinite;">sync</i> Recording into MySQL Database...';
+                submitBtn.innerHTML = '<i class="material-icons" style="animation: spin 1s linear infinite;">sync</i> Preparing Gateway...';
             }
 
             const totalNum = parseFloat(document.getElementById('total-amount').textContent.replace(/[^\d.]/g, '')) || 0;
@@ -12022,24 +12027,35 @@
                     throw new Error(data.message || 'Server returned error ' + res.status);
                 }
 
-                // Show Confirmed Voucher
-                document.getElementById('voucher-pnr').textContent = data.trip_code;
-                document.getElementById('voucher-guest').textContent = name + ' (' + phone + ')';
-                document.getElementById('voucher-route').textContent = document.getElementById('checkout-summary-route').textContent;
+                const showSuccessPass = () => {
+                    document.getElementById('voucher-pnr').textContent = data.trip_code;
+                    document.getElementById('voucher-guest').textContent = name + ' (' + phone + ')';
+                    document.getElementById('voucher-route').textContent = document.getElementById('checkout-summary-route').textContent;
+                    document.getElementById('checkout-form-view').style.display = 'none';
+                    document.getElementById('checkout-success-view').style.display = 'block';
+                    localStorage.removeItem('travelup_tour_draft');
+                };
 
-                document.getElementById('checkout-form-view').style.display = 'none';
-                document.getElementById('checkout-success-view').style.display = 'block';
-
-                // Clear Draft from LocalStorage
-                localStorage.removeItem('travelup_tour_draft');
-                console.log('✅ Trip confirmed and saved in MySQL:', data.trip_code);
+                if (data.gateway_ref && window.TravelUpPay) {
+                    TravelUpPay.openGatewayModal({
+                        gatewayRef: data.gateway_ref,
+                        entityRef: data.trip_code,
+                        amountBdt: data.grand_total || totalNum,
+                        defaultMethod: method,
+                        title: 'Tour Checkout',
+                        subtitle: document.getElementById('checkout-summary-route').textContent,
+                        onVerified: showSuccessPass
+                    });
+                } else {
+                    showSuccessPass();
+                }
             } catch (err) {
                 console.error('Booking save error:', err);
-                alert('❌ Failed to record booking into database: ' + err.message);
+                TravelUpPay.toast(err.message || 'Booking save failed.', 'error');
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="material-icons">lock</i> Pay & Write Booking to MySQL Database';
+                    submitBtn.innerHTML = '<i class="material-icons">lock</i> Proceed to Payment Gateway';
                 }
             }
         }
@@ -12752,7 +12768,16 @@
                 navigator.clipboard.writeText(shareUrl);
             }
 
-            alert(`🔗 Split-Bill Shareable Link Copied to Clipboard!\n\nBooking PNR: ${tripCode}\nMaster Total: ${total}\nCohort: ${travelers} Travelers\nLink: ${shareUrl}\n\n(Saved to MySQL database for live retrieval)`);
+            TravelUpPay.openVoucherModal({
+                ref: tripCode,
+                title: 'Split-Bill Share Link',
+                lines: [
+                    ['PNR', tripCode],
+                    ['Total', total],
+                    ['Group', `${travelers} Travelers`],
+                    ['Share URL', 'Copied to clipboard']
+                ]
+            });
         }
 
         function openShareModal() {

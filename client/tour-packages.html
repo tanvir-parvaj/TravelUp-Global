@@ -1065,6 +1065,7 @@
     <!-- Scripts -->
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/checkout-gateway.js"></script>
     <script>
         // Master Tour Packages Catalog (With Real-World Operational Metadata)
         const MASTER_PACKAGES = [
@@ -1363,11 +1364,12 @@
                                 </div>
 
                                 <div class="pkg-actions">
-                                    <button type="button" class="btn-pkg-details" onclick="openPackageDetails(${pkg.id})" title="View Full Day-by-Day Itinerary">
+                                    ${pkg.dbId ? `<button type="button" class="btn-pkg-details" onclick="togglePkgWishlist(${pkg.dbId}, ${pkg.destId || 'null'}, this)" title="Save"><i class="material-icons" style="font-size: 16px;">favorite_border</i></button>` : ''}
+                                    <button type="button" class="btn-pkg-details" onclick="openPackageDetails(${pkg.id})" title="View Details">
                                         <i class="material-icons" style="font-size: 16px;">visibility</i>
                                         <span>Details</span>
                                     </button>
-                                    <button type="button" class="btn-pkg-book" onclick="openBookingModal(${pkg.id})" title="Book this package">
+                                    <button type="button" class="btn-pkg-book" onclick="openBookingModal(${pkg.id})" title="Book">
                                         <i class="material-icons" style="font-size: 16px;">flash_on</i>
                                         <span>Book</span>
                                     </button>
@@ -1622,6 +1624,22 @@
             document.getElementById('bill-per-person').textContent = `BDT ${perPerson.toLocaleString()} / person (Scenario 5 Decomposed)`;
         }
 
+        async function togglePkgWishlist(packageId, destinationId, btnEl) {
+            if (!window.Auth || !Auth.isLoggedIn()) {
+                TravelUpPay.toast('Sign in to save packages to your wishlist.', 'warn');
+                setTimeout(() => { window.location.href = 'login.html?portal=customer'; }, 900);
+                return;
+            }
+            try {
+                const res = await API.toggleWishlist({ package_id: packageId, destination_id: destinationId });
+                const icon = btnEl && btnEl.querySelector('i');
+                if (icon) icon.textContent = res.saved ? 'favorite' : 'favorite_border';
+                TravelUpPay.toast(res.message, res.saved ? 'success' : 'info');
+            } catch (err) {
+                TravelUpPay.toast(err.message, 'error');
+            }
+        }
+
         async function handleQuickBookingSubmit(e) {
             e.preventDefault();
             if (!currentBookingPackage) return;
@@ -1637,28 +1655,48 @@
                 try {
                     const res = await API.createBooking({
                         destination_id: currentBookingPackage.destId || 1,
-                        package_id: typeof currentBookingPackage.id === 'number' ? currentBookingPackage.id : null,
+                        package_id: currentBookingPackage.dbId || (typeof currentBookingPackage.id === 'number' ? currentBookingPackage.id : null),
                         start_date: date,
                         travelers_count: travelers,
                         total_price: totalNumeric,
+                        coupon_code: activeBookingCoupon ? activeBookingCoupon.code : null,
                         currency: 'BDT',
                         special_notes: `Package: ${currentBookingPackage.title} | Lead: ${leadName} (${phone}${email ? ', ' + email : ''})`,
                         is_split_bill: travelers > 1
                     });
-                    alert(`Booking Confirmed in MySQL!\n\nBooking Ref: ${res.booking_ref}\nPackage: ${currentBookingPackage.title}\nLead Guest: ${leadName}\nTravelers: ${travelers} Pax\nTotal: BDT ${totalNumeric.toLocaleString()}\n\nView your electronic voucher inside Traveler Portal!`);
                     closeBookingModal();
+                    const payable = (res.pricing && res.pricing.final_total_bdt) || totalNumeric;
+                    if (res.gateway_ref && window.TravelUpPay) {
+                        TravelUpPay.openGatewayModal({
+                            gatewayRef: res.gateway_ref,
+                            entityRef: res.booking_ref,
+                            amountBdt: payable,
+                            title: 'Package Checkout',
+                            subtitle: currentBookingPackage.title,
+                            onVerified: (vRes, method) => {
+                                TravelUpPay.openVoucherModal({
+                                    ref: res.booking_ref,
+                                    title: 'Booking Confirmed',
+                                    lines: [
+                                        ['Package', currentBookingPackage.title],
+                                        ['Lead Guest', `${leadName} (${travelers} Pax)`],
+                                        ['Departure', date],
+                                        ['Paid Via', method],
+                                        ['Amount', `BDT ${Number(vRes.amount_bdt || payable).toLocaleString()}`]
+                                    ]
+                                });
+                            }
+                        });
+                    }
                     return;
                 } catch (err) {
-                    alert('Booking check failed: ' + err.message);
+                    TravelUpPay.toast('Booking check failed: ' + err.message, 'error');
                     return;
                 }
             }
 
-            if (confirm(`Sign in as a Traveler to persist this reservation & receive a QR voucher in MySQL?\n\nPackage: ${currentBookingPackage.title}\nTotal: BDT ${totalNumeric.toLocaleString()}`)) {
-                window.location.href = 'login.html?portal=customer';
-            } else {
-                closeBookingModal();
-            }
+            TravelUpPay.toast('Sign in as a Traveler to book & receive an e-voucher.', 'warn');
+            setTimeout(() => { window.location.href = 'login.html?portal=customer'; }, 900);
         }
 
         // Close modal on Escape or backdrop click
@@ -1684,8 +1722,12 @@
                 const res = await API.getPackages();
                 const dbPkgs = (res.packages || res.data || []).filter(p => p.is_active !== 0);
                 if (Array.isArray(dbPkgs) && dbPkgs.length > 0) {
-                    dbPkgs.forEach(p => {
-                        let parsedDays = ['Day 1: Arrival & Check-in', 'Day 2: Guided Local Exploration', 'Day 3: Return Transit'];
+                    const mappedList = dbPkgs.map(p => {
+                        let parsedDays = [
+                            { day: 'Day 1', title: 'Arrival & Check-in', desc: 'Arrive & relax at reserved accommodation.' },
+                            { day: 'Day 2', title: 'Guided Local Exploration', desc: 'Highlight landmarks & local experiences.' },
+                            { day: 'Day 3', title: 'Return Transit', desc: 'Morning leisure & departure transfer.' }
+                        ];
                         if (p.itinerary_json) {
                             try {
                                 const arr = typeof p.itinerary_json === 'string' ? JSON.parse(p.itinerary_json) : p.itinerary_json;
@@ -1698,7 +1740,7 @@
                                 }
                             } catch {}
                         }
-                        const mappedPkg = {
+                        return {
                             id: 1000 + (p.id || 0),
                             dbId: p.id,
                             destId: p.destination_id || 1,
@@ -1713,18 +1755,16 @@
                             priceBdt: parseFloat(p.price_bdt) || 10000,
                             origPriceBdt: p.discount_percent ? Math.round((parseFloat(p.price_bdt) || 10000) / (1 - (p.discount_percent / 100))) : parseFloat(p.price_bdt) || 10000,
                             discountPercent: p.discount_percent || 0,
-                            image: p.image_url || p.destination_image || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
-                            badge: 'Live Catalog',
+                            image: p.image_url || p.destination_image || 'images/subcategories/sub_acc_resort.png',
+                            badge: p.discount_percent ? `${p.discount_percent}% OFF` : 'Live Package',
                             highlights: (p.included_services || 'Verified Package').split(',').map(s => s.trim()).slice(0, 4),
-                            scenarios: ['Live Database Package'],
+                            scenarios: ['Live MySQL Catalog'],
                             itinerary: parsedDays,
                             included: (p.included_services || 'Transport, Stay, Guide').split(',').map(s => s.trim()),
                             excluded: ['Personal Expenses']
                         };
-                        const existingIdx = MASTER_PACKAGES.findIndex(m => String(m.title).toLowerCase() === String(p.title_en).toLowerCase());
-                        if (existingIdx >= 0) MASTER_PACKAGES[existingIdx] = mappedPkg;
-                        else MASTER_PACKAGES.unshift(mappedPkg);
                     });
+                    MASTER_PACKAGES.splice(0, MASTER_PACKAGES.length, ...mappedList);
                 }
             } catch {}
         }

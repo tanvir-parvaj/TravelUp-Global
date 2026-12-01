@@ -45,30 +45,37 @@ exports.calculateTrip = async (req, res) => {
             applied_scenarios: []
         };
 
-        // 1. Scenario 4 & 1 & 10: Transport Calculation
+        // 1. Live MySQL Fleet Fares by Transport Mode
         if (transport.skip_transport) {
             breakdown.transport = 0;
             breakdown.applied_scenarios.push({
                 scenario: 4,
                 title: 'Decoupled No-Transport (Self-Drive)',
-                description: 'Transit fare completely bypassed. Zero transport costs added.'
+                description: 'Transit fare bypassed cleanly.'
             });
         } else {
-            let adultFare = 1500; // Base bus fare
-            let childFare = 800;  // Scenario 10: Age-tiered child fare (5-10 yrs)
-            let infantFare = 0;   // Scenario 10: Infant (<4 yrs) free lap seat
+            const [modeRates] = await pool.query(
+                `SELECT mode_type, ROUND(AVG(base_fare)) AS avg_fare FROM transit_vehicles WHERE is_active = 1 GROUP BY mode_type`
+            );
+            const rateMap = Object.fromEntries(modeRates.map(r => [String(r.mode_type || '').toLowerCase(), Number(r.avg_fare)]));
+            const busRate = rateMap.bus || 1500;
+            const flightRate = rateMap.flight || 4500;
+            const microRate = rateMap.microbus || 800;
+
+            let adultFare = busRate;
+            let childFare = Math.round(busRate * 0.6);
+            let infantFare = 0;
 
             if (transport.type === 'flight') {
-                adultFare = 4500;
-                childFare = 3800;
+                adultFare = flightRate;
+                childFare = Math.round(flightRate * 0.8);
             } else if (transport.type === 'multileg') {
-                // Scenario 1: Multi-Leg Route (DAC -> SPD flight 4500 + SPD -> Tetulia microbus 800)
-                adultFare = 4500 + 800;
-                childFare = 3800 + 600;
+                adultFare = flightRate + Math.min(1200, Math.round(microRate / 4));
+                childFare = Math.round(adultFare * 0.78);
                 breakdown.applied_scenarios.push({
                     scenario: 1,
-                    title: 'Multi-Leg Route Synthesis (Panchagarh-Tetulia via Syedpur)',
-                    description: 'Programmatically synthesized Leg 1 (Flight) + Leg 2 (AC Microbus) with 45-min transit buffer.'
+                    title: 'Multi-Leg Route Synthesis',
+                    description: 'Combined Air + Last-Mile hub connection from live MySQL fleet.'
                 });
             }
 
@@ -80,8 +87,8 @@ exports.calculateTrip = async (req, res) => {
             if (travelers.children > 0 || travelers.infants > 0) {
                 breakdown.applied_scenarios.push({
                     scenario: 10,
-                    title: 'Granular Child Bedding & Age-Tiered Fare',
-                    description: `Infant (<4 yrs) free lap seat; Child (5-10 yrs) discounted seat at BDT ${childFare}.`
+                    title: 'Age-Tiered Child Fare',
+                    description: `Child seat BDT ${childFare}; Infant free lap seat.`
                 });
             }
         }
@@ -90,26 +97,31 @@ exports.calculateTrip = async (req, res) => {
         if (transport.is_open_return) {
             breakdown.applied_scenarios.push({
                 scenario: 2,
-                title: 'Open-Ended Telecommuting Stay',
-                description: 'One-way transit booked; return seat dynamically allocatable from traveler dashboard.'
+                title: 'Open-Ended Stay',
+                description: 'One-way transit booked; return seat dynamically selectable.'
             });
         }
 
-        // 2. Scenario 5: Multi-Bed Room Allocation & Per-Person Cost
-        let roomBaseRate = 3500; // Default Deluxe 4-bed Family Room
-        if (lodging.room_type === 'standard_twin') roomBaseRate = 2200;
-        if (lodging.room_type === 'luxury_suite') roomBaseRate = 6000;
+        // 2. Live MySQL Hotel / Lodging Tariffs
+        let roomBaseRate = 3500;
+        if (lodging.hotel_id) {
+            const [[hRow]] = await pool.query('SELECT COALESCE(selling_price, base_price) AS rate FROM hotels WHERE id = ? LIMIT 1', [lodging.hotel_id]);
+            if (hRow && Number(hRow.rate) > 0) roomBaseRate = Number(hRow.rate);
+        } else {
+            const targetTier = lodging.room_type === 'luxury_suite' ? 'luxury' : lodging.room_type === 'standard_twin' ? 'budget' : 'midrange';
+            const [[tierRow]] = await pool.query('SELECT ROUND(AVG(COALESCE(selling_price, base_price))) AS rate FROM hotels WHERE tier = ? AND is_active = 1', [targetTier]);
+            if (tierRow && Number(tierRow.rate) > 0) roomBaseRate = Number(tierRow.rate);
+        }
 
         let totalLodging = roomBaseRate * (lodging.rooms_count || 1) * (duration_days - 1 || 1);
 
-        // Scenario 7: Early Fresh-up calculation (+35% half-day charge)
         if (lodging.early_freshup) {
             const freshupCharge = Math.round(roomBaseRate * 0.35);
             totalLodging += freshupCharge;
             breakdown.applied_scenarios.push({
                 scenario: 7,
-                title: 'Early Morning Fresh-up Room (5:30 AM Check-in)',
-                description: `Applied +35% half-day rate (BDT ${freshupCharge}) avoiding full-day extra billing.`
+                title: 'Early Fresh-up Room',
+                description: `Applied +35% half-day rate (BDT ${freshupCharge}).`
             });
         }
         breakdown.lodging = totalLodging;
@@ -158,12 +170,13 @@ exports.calculateTrip = async (req, res) => {
             });
         }
 
-        // Supervisor telematics for Scenario 3
+        // Live Operator Contact from MySQL
+        const [[activeOp]] = await pool.query(
+            `SELECT name, contact_phone FROM transit_operators WHERE status = 'active' AND verified = 1 ORDER BY id ASC LIMIT 1`
+        );
         const counterTelematics = {
-            scenario: 3,
-            departure_counter: 'Arambagh Counter 4, Dhaka',
-            counter_phone: '+880 1712-345678',
-            bus_supervisor_phone: '+880 1819-876543',
+            departure_counter: activeOp ? `${activeOp.name} Main Counter` : 'Dhaka Central Terminal',
+            counter_phone: (activeOp && activeOp.contact_phone) || '+880 1700-000000',
             female_front_seat_priority: true
         };
 

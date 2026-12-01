@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const crypto = require('crypto');
+const pricingService = require('../services/pricingService');
 const { normalizeRole, INTERNAL_STAFF_ROLES } = require('../utils/security');
 
 async function buildSplitGroupResponse(bookingRef) {
@@ -48,6 +49,8 @@ exports.createBooking = async (req, res) => {
             travelers_count = 1,
             total_price,
             currency = 'BDT',
+            coupon_code = null,
+            payment_method = 'SSLCommerz',
             special_notes = '',
             passport_expiry_date = null,
             is_split_bill = false,
@@ -55,7 +58,6 @@ exports.createBooking = async (req, res) => {
         } = req.body || {};
 
         const pax = Math.max(1, parseInt(travelers_count, 10) || 1);
-        const amount = Math.max(0, parseFloat(total_price) || 5000);
 
         // ICAO Passport 6-Month (180-Day) Validity Guard
         if (passport_expiry_date && start_date) {
@@ -79,11 +81,28 @@ exports.createBooking = async (req, res) => {
 
         await conn.beginTransaction();
 
+        // Recompute authoritative price & promo discount strictly on server
+        const pricing = await pricingService.recomputePackageBooking(conn, {
+            package_id,
+            destination_id,
+            travelers_count: pax,
+            coupon_code,
+            fallback_amount: total_price
+        });
+        const amount = pricing.final_total_bdt;
+
         const [result] = await conn.query(
             `INSERT INTO bookings
-             (booking_ref, user_id, destination_id, package_id, start_date, travelers_count, total_price, currency, status, special_notes, is_group)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?)`,
-            [bookingRef, userId, destination_id || null, package_id || null, startDateStr, pax, amount, currency, special_notes, is_split_bill ? 1 : 0]
+             (booking_ref, user_id, destination_id, package_id, start_date, travelers_count, total_price, currency, coupon_code, discount_amount, status, payment_status, special_notes, is_group)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'unpaid', ?, ?)`,
+            [bookingRef, userId, destination_id || null, package_id || null, startDateStr, pax, amount, currency, pricing.coupon_code, pricing.discount_amount, special_notes, is_split_bill ? 1 : 0]
+        );
+
+        const gatewayRef = 'PAY-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+        await conn.query(
+            `INSERT INTO payment_transactions (gateway_ref, entity_type, entity_id, entity_ref, user_id, method, amount_bdt, currency, status, sandbox_mode)
+             VALUES (?, 'package_booking', ?, ?, ?, ?, ?, ?, 'initiated', 1)`,
+            [gatewayRef, result.insertId, bookingRef, userId, payment_method, amount, currency]
         );
 
         let splitBillData = null;
@@ -101,13 +120,13 @@ exports.createBooking = async (req, res) => {
                     name: i === 0 ? (req.user.name || 'Lead Traveler') : `Traveler ${i + 1}`,
                     email: i === 0 ? req.user.email : null,
                     share: sharePerPerson,
-                    paid: i === 0
+                    paid: false
                 }));
 
             for (let i = 0; i < memberRows.length; i++) {
                 const m = memberRows[i];
-                const paid = Boolean(m.paid || i === 0);
-                const trxId = paid ? (m.trx_id || ('BKASH-' + crypto.randomBytes(3).toString('hex').toUpperCase())) : null;
+                const paid = Boolean(m.paid);
+                const trxId = paid ? (m.trx_id || gatewayRef) : null;
                 await conn.query(
                     `INSERT INTO split_bill_members (group_id, member_index, name, email, share_amount, paid, payment_method, trx_id, paid_at)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -118,7 +137,7 @@ exports.createBooking = async (req, res) => {
                         m.email || null,
                         parseFloat(m.share_amount || m.share) || sharePerPerson,
                         paid ? 1 : 0,
-                        paid ? 'bKash' : null,
+                        paid ? payment_method : null,
                         trxId,
                         paid ? new Date() : null
                     ]
@@ -133,15 +152,20 @@ exports.createBooking = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: 'Booking created successfully',
+            message: 'Booking created. Complete payment to confirm voucher.',
             booking_id: result.insertId,
             booking_ref: bookingRef,
+            gateway_ref: gatewayRef,
+            payment_required: true,
+            status: 'pending',
+            payment_status: 'unpaid',
+            pricing,
             split_bill: splitBillData
         });
     } catch (error) {
         await conn.rollback().catch(() => {});
         console.error('Booking creation error:', error);
-        return res.status(500).json({ success: false, message: 'Failed to create booking', error: error.message });
+        return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Failed to create booking' });
     } finally {
         conn.release();
     }
@@ -231,5 +255,48 @@ exports.getUserBookings = async (req, res) => {
         return res.json({ success: true, data: bookings, split_groups: splits });
     } catch (error) {
         return res.status(500).json({ success: false, message: 'Failed to fetch user bookings', error: error.message });
+    }
+};
+
+// Wishlist management (MySQL wishlists table)
+exports.getWishlist = async (req, res) => {
+    try {
+        const [rows] = await pool.query(
+            `SELECT w.*, d.name_en AS destination_name, d.image_url AS destination_image,
+                    p.title_en AS package_title, p.price_bdt AS package_price, p.image_url AS package_image
+             FROM wishlists w
+             LEFT JOIN destinations d ON w.destination_id = d.id
+             LEFT JOIN packages p ON w.package_id = p.id
+             WHERE w.user_id = ?
+             ORDER BY w.id DESC`,
+            [req.user.id]
+        );
+        return res.json({ success: true, items: rows });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to load wishlist', error: err.message });
+    }
+};
+
+exports.toggleWishlist = async (req, res) => {
+    try {
+        const { destination_id = null, package_id = null } = req.body || {};
+        if (!destination_id && !package_id) {
+            return res.status(400).json({ success: false, message: 'destination_id or package_id required.' });
+        }
+        const [ex] = await pool.query(
+            `SELECT id FROM wishlists WHERE user_id = ? AND ((? IS NOT NULL AND package_id = ?) OR (? IS NOT NULL AND destination_id = ?)) LIMIT 1`,
+            [req.user.id, package_id, package_id, destination_id, destination_id]
+        );
+        if (ex.length > 0) {
+            await pool.query('DELETE FROM wishlists WHERE id = ?', [ex[0].id]);
+            return res.json({ success: true, saved: false, message: 'Removed from wishlist.' });
+        }
+        await pool.query(
+            `INSERT INTO wishlists (user_id, destination_id, package_id) VALUES (?, ?, ?)`,
+            [req.user.id, destination_id || null, package_id || null]
+        );
+        return res.status(201).json({ success: true, saved: true, message: 'Saved to wishlist!' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Wishlist update failed', error: err.message });
     }
 };

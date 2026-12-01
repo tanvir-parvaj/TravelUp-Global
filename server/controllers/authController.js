@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
+const emailService = require('../services/emailService');
 const {
     INTERNAL_STAFF_ROLES,
     PARTNER_ROLES,
@@ -463,6 +464,7 @@ exports.forgotPassword = async (req, res) => {
                 'INSERT INTO password_resets (user_id, email, otp_hash, expires_at, used) VALUES (?, ?, ?, ?, 0)',
                 [users[0].id, cleanEmail, otpHash, expiresAt]
             );
+            await emailService.sendOtpEmail(pool, cleanEmail, otp);
             await logSecurityAudit(pool, { userId: users[0].id, email: cleanEmail, action: 'PASSWORD_RESET_REQUESTED', ip });
         }
 

@@ -2890,6 +2890,7 @@
 
     <!-- Scripts -->
     <script src="js/api.js"></script>
+    <script src="js/checkout-gateway.js"></script>
     <script src="js/auth.js"></script>
     <script>
         // State Store: Multimodal Vehicle & Cargo Slots
@@ -4090,20 +4091,26 @@
 
         // Open Picker Modal for Slot
         
-        function syncInventoryWithLiveAdmin() {
+        async function syncInventoryWithLiveAdmin() {
             try {
-                if (!window.TRAVELUP_TRANSIT_NETWORK || typeof window.TRAVELUP_TRANSIT_NETWORK.getLiveAdminVehicles !== 'function') return;
-                const live = window.TRAVELUP_TRANSIT_NETWORK.getLiveAdminVehicles();
+                const live = (window.TRAVELUP_TRANSIT_NETWORK && typeof window.TRAVELUP_TRANSIT_NETWORK.getLiveAdminVehicles === 'function')
+                    ? window.TRAVELUP_TRANSIT_NETWORK.getLiveAdminVehicles()
+                    : [];
+
                 if (Array.isArray(live) && live.length > 0) {
+                    const groupedLive = {};
                     live.forEach(v => {
                         const mappedItem = {
                             id: v.id || `live-${v.name}`,
+                            vehicle_id: v.id || null,
+                            operator_id: v.operator_id || null,
+                            source_table: 'transit_vehicles',
                             name: `${v.operator || 'Operator'} - ${v.name}`,
-                            sub: `${v.specs || 'AC Coach'} • ${v.from} ➔ ${v.to} • ${v.depTime || '10:30 PM'} (${v.duration || '8h'})`,
+                            sub: `${v.specs || 'AC Coach'} • ${v.from} -> ${v.to} • ${v.depTime || '10:30 PM'} (${v.duration || '8h'})`,
                             price: parseFloat(v.fare) || 1200,
                             img: v.photo || 'images/operators/bus_ena_sleeper_exact.png',
                             routeStops: (v.stoppages && v.stoppages.length > 0) ? v.stoppages.map(s => s.name || s.upazila) : [v.from, v.to],
-                            amenities: ['AC', 'Reclining Seat', 'Charging Port', 'Water Bottle'],
+                            amenities: ['AC', 'Reclining Seat', 'Charging Port'],
                             seatPlan: v.seatPlan,
                             stoppages: v.stoppages,
                             stageFares: v.stageFares,
@@ -4112,13 +4119,45 @@
                             linkedDestination: v.linkedDestination
                         };
                         const m = String(v.modeType || 'bus').toLowerCase();
-                        const targetSlots = m === 'bus' ? ['coach', 'bus'] : [m];
+                        let targetSlots = [m];
+                        if (m === 'bus') targetSlots = ['coach', 'bus'];
+                        else if (m === 'taxi') targetSlots = ['sedan'];
+                        else if (m === 'microbus') targetSlots = ['microbus', 'shuttle', 'dest_micro'];
+                        else if (m === 'cng') targetSlots = ['cng', 'dest_cng'];
+
                         targetSlots.forEach(sk => {
-                            if (Array.isArray(inventory[sk])) {
-                                inventory[sk] = [mappedItem, ...inventory[sk].filter(existing => existing.id !== mappedItem.id)];
-                            }
+                            if (!groupedLive[sk]) groupedLive[sk] = [];
+                            groupedLive[sk].push(mappedItem);
                         });
                     });
+
+                    // Replace baseline arrays cleanly with authoritative MySQL fleet rows per populated mode
+                    Object.keys(groupedLive).forEach(sk => {
+                        inventory[sk] = groupedLive[sk];
+                    });
+                }
+
+                // Also merge live tour_planner_inventory transit slots
+                if (window.API && typeof API.request === 'function') {
+                    const tRes = await API.request('/api/tour-planner/inventory?domain_key=transit').catch(() => null);
+                    if (tRes && tRes.success && tRes.inventory) {
+                        Object.entries(tRes.inventory).forEach(([sk, arr]) => {
+                            if (!Array.isArray(arr) || arr.length === 0) return;
+                            const mappedInv = arr.map(it => ({
+                                ...it,
+                                source_table: 'tour_planner_inventory',
+                                img: it.img || slotDefaultImages[sk] || 'images/categories/cat_transit.png'
+                            }));
+                            if (!Array.isArray(inventory[sk]) || inventory[sk].length === 0) {
+                                inventory[sk] = mappedInv;
+                            } else {
+                                const seen = new Set(inventory[sk].map(x => String(x.name || '').toLowerCase()));
+                                mappedInv.forEach(m => {
+                                    if (!seen.has(String(m.name || '').toLowerCase())) inventory[sk].push(m);
+                                });
+                            }
+                        });
+                    }
                 }
             } catch (e) {
                 console.warn('Inventory live sync error:', e);
@@ -4622,7 +4661,7 @@
                 return;
             }
             if (chk.checked) {
-                alert('Scenario 4: Self-Drive / Own Vehicle mode activated.');
+                TravelUpPay.toast('Own Vehicle mode activated.', 'info');
             }
         }
 
@@ -4719,7 +4758,7 @@
             if (!validateSearchFields(true)) return;
             const hasAny = Object.values(currentTour).some(x => x !== null);
             if (!hasAny) {
-                alert('Please select at least one vehicle or transit component before generating a split-bill link.');
+                TravelUpPay.toast('Select at least one vehicle first.', 'warn');
                 return;
             }
             const totalNumeric = parseInt(String(document.getElementById('total-amount').textContent).replace(/[^\d]/g, ''), 10) || 2000;
@@ -4741,22 +4780,31 @@
                     });
                     const link = `${window.location.origin}/traveler-portal.html?split=${encodeURIComponent(res.booking_ref)}`;
                     if (navigator.clipboard) navigator.clipboard.writeText(link).catch(() => {});
-                    alert(`Split-Bill Ledger Created in MySQL!\n\nRef: ${res.booking_ref}\nShareable Link (copied):\n${link}`);
+                    TravelUpPay.openVoucherModal({
+                        ref: res.booking_ref,
+                        title: 'Split-Bill Group Created',
+                        lines: [
+                            ['Route', `${origin} -> ${dest}`],
+                            ['Total', `BDT ${totalNumeric.toLocaleString()}`],
+                            ['Travelers', `${travelers} Pax`],
+                            ['Portal Link', 'Copied to clipboard']
+                        ]
+                    });
                     return;
                 } catch (err) {
-                    alert('Split-Bill Error: ' + err.message);
+                    TravelUpPay.toast('Split-Bill Error: ' + err.message, 'error');
                     return;
                 }
             }
-            alert('Please sign in first so your Split-Bill Ledger can be tracked in MySQL.');
-            window.location.href = 'login.html?portal=customer';
+            TravelUpPay.toast('Sign in to create a tracked split-bill ledger.', 'warn');
+            setTimeout(() => { window.location.href = 'login.html?portal=customer'; }, 900);
         }
 
         async function openQuoteModal() {
             if (!validateSearchFields(true)) return;
             const hasAny = Object.values(currentTour).some(x => x !== null);
             if (!hasAny) {
-                alert('Please select at least one vehicle or transit component before generating a B2B quote.');
+                TravelUpPay.toast('Select at least one vehicle first.', 'warn');
                 return;
             }
             const dest = document.getElementById('destination-select').value;
@@ -4770,10 +4818,19 @@
                         duration_days: 2
                     });
                     const f = res.financial_breakdown;
-                    alert(`Corporate B2B Quotation Saved (${res.quotation_ref})!\n\nDestination: ${dest}\nTaxable Base: BDT ${Number(f.net_taxable_base).toLocaleString()}\nNBR VAT (15%): BDT ${Number(f.nbr_vat_15_percent).toLocaleString()}\nAIT (5%): BDT ${Number(f.advance_income_tax_ait_5_percent).toLocaleString()}\nGrand Total: BDT ${Number(f.grand_total_bdt).toLocaleString()}`);
+                    TravelUpPay.openVoucherModal({
+                        ref: res.quotation_ref,
+                        title: 'Corporate B2B Quote',
+                        lines: [
+                            ['Destination', dest],
+                            ['Taxable Base', `BDT ${Number(f.net_taxable_base).toLocaleString()}`],
+                            ['15% VAT + 5% AIT', `BDT ${Number(f.nbr_vat_15_percent + f.advance_income_tax_ait_5_percent).toLocaleString()}`],
+                            ['Grand Total', `BDT ${Number(f.grand_total_bdt).toLocaleString()}`]
+                        ]
+                    });
                 }
             } catch (err) {
-                alert('Quote Error: ' + err.message);
+                TravelUpPay.toast('Quote Error: ' + err.message, 'error');
             }
         }
 
@@ -4781,7 +4838,7 @@
             if (!validateSearchFields(true)) return;
             const hasAny = Object.values(currentTour).some(x => x !== null);
             if (!hasAny) {
-                alert('Please select at least one vehicle or transit component before printing route slip.');
+                TravelUpPay.toast('Select at least one vehicle first.', 'warn');
                 return;
             }
             window.print();
@@ -4791,7 +4848,7 @@
             if (!validateSearchFields(true)) return;
             const configuredSlots = Object.keys(currentTour).filter(k => currentTour[k] !== null);
             if (configuredSlots.length === 0) {
-                alert('Please select at least one vehicle before confirming your booking.');
+                TravelUpPay.toast('Select at least one vehicle first.', 'warn');
                 return;
             }
 
@@ -4811,15 +4868,34 @@
                     travelers_count: travelers,
                     adults_count: travelers,
                     grand_total: totalNumeric,
-                    per_person_cost: Math.round(totalNumeric / Math.max(1, travelers)),
                     lead_name: user ? user.name : 'Valued Traveler',
                     lead_email: user ? user.email : 'traveler@travelupglobal.com',
                     lead_phone: (user && user.phone) || '+880 1700-000000',
                     components_data: currentTour
                 });
-                alert(`Multimodal Transit Booking Saved!\n\nPNR Code: ${res.trip_code}\nRoute: ${origin} ➔ ${dest}\nDeparture Date: ${date}\nPassengers: ${travelers}\nTotal: BDT ${totalNumeric.toLocaleString()}`);
+
+                TravelUpPay.openGatewayModal({
+                    gatewayRef: res.gateway_ref,
+                    entityRef: res.trip_code,
+                    amountBdt: res.grand_total || totalNumeric,
+                    title: 'Transit Payment',
+                    subtitle: `${origin} -> ${dest}`,
+                    onVerified: (vRes, method) => {
+                        TravelUpPay.openVoucherModal({
+                            ref: res.trip_code,
+                            title: 'Transit Booking Confirmed',
+                            lines: [
+                                ['Route', `${origin} -> ${dest}`],
+                                ['Date', date],
+                                ['Travelers', `${travelers} Pax`],
+                                ['Paid Via', method],
+                                ['Amount', `BDT ${Number(vRes.amount_bdt || res.grand_total).toLocaleString()}`]
+                            ]
+                        });
+                    }
+                });
             } catch (err) {
-                alert('Booking save failed: ' + err.message);
+                TravelUpPay.toast('Booking error: ' + err.message, 'error');
             }
         }
 
@@ -5551,7 +5627,7 @@
 
             if (window.TRAVELUP_TRANSIT_NETWORK && typeof window.TRAVELUP_TRANSIT_NETWORK.syncFleetFromServer === 'function') {
                 await window.TRAVELUP_TRANSIT_NETWORK.syncFleetFromServer();
-                syncInventoryWithLiveAdmin();
+                await syncInventoryWithLiveAdmin();
             }
 
             validateSearchFields(false);

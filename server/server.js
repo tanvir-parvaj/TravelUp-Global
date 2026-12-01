@@ -21,6 +21,7 @@ const alertRoutes = require('./routes/alertRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const catalogRoutes = require('./routes/catalogRoutes');
 const partnerRoutes = require('./routes/partnerRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -97,6 +98,7 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/catalog', catalogRoutes);
 app.use('/api/partner', partnerRoutes);
+app.use('/api/payments', paymentRoutes);
 
 // Health Check API
 app.get('/api/health', (req, res) => {

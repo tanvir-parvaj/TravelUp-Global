@@ -142,6 +142,7 @@
                     <div class="adm-toolbar-right">
                         <span class="tug-badge tug-badge-success">${visibleSlots.length} Slots</span>
                         <span class="tug-badge tug-badge-info">${state.masterRows.length} Master</span>
+                        ${AdminApp.bulkBarHtml('tour_planner_inventory')}
                         <button type="button" class="tug-btn tug-btn-sm" id="tour-add-master-btn">
                             <i class="material-icons" style="font-size:15px;">add</i> Master
                         </button>
@@ -157,10 +158,11 @@
                     ${visibleSlots.length === 0 ? AdminApp.emptyState('inventory_2', 'No slots found.') : `
                         <div class="tug-table-wrap">
                             <table class="tug-table adm-table">
-                                <thead><tr><th>Component</th><th>Slot Type</th><th>Destination</th><th>Unit Rate (BDT)</th><th>Live</th><th style="text-align:right;">Actions</th></tr></thead>
+                                <thead><tr><th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="tour_planner_inventory" aria-label="Select all"></th><th>Component</th><th>Slot Type</th><th>Destination</th><th>Unit Rate (BDT)</th><th>Live</th><th style="text-align:right;">Actions</th></tr></thead>
                                 <tbody>
                                     ${visibleSlots.map(s => `
                                         <tr>
+                                            <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="tour_planner_inventory" value="${s.id}" aria-label="Select"></td>
                                             <td>
                                                 <div style="display:flex;align-items:center;gap:10px;">
                                                     <img src="${AdminApp.esc(s.img)}" class="adm-thumb" onerror="this.src='images/logo.png'">
@@ -212,6 +214,7 @@
                 state.slotFilter = btn.dataset.tourSlot;
                 this.paintBody();
             }));
+            AdminApp.attachBulkTable({ container: body, resource: 'tour_planner_inventory', onDone: () => this.loadDomainData() });
             document.getElementById('tour-add-master-btn').addEventListener('click', () => this.openMasterResourceDrawer(tabCfg.resource));
 
             body.querySelectorAll('[data-toggle-inv]').forEach(chk => chk.addEventListener('change', async () => {
@@ -336,15 +339,19 @@
                         <button type="button" class="adm-filter-pill ${state.destFilter === 'featured' ? 'active' : ''}" data-dest-filter="featured">Featured</button>
                         <button type="button" class="adm-filter-pill ${state.destFilter === 'active' ? 'active' : ''}" data-dest-filter="active">Active</button>
                     </div>
-                    <span class="tug-badge tug-badge-primary">${destRows.length} Destinations</span>
+                    <div class="adm-toolbar-right">
+                        <span class="tug-badge tug-badge-primary">${destRows.length} Destinations</span>
+                        ${AdminApp.bulkBarHtml('destinations')}
+                    </div>
                 </div>
                 <div class="tug-card">
                     <div class="tug-table-wrap">
                         <table class="tug-table adm-table">
-                            <thead><tr><th>Destination</th><th>Slug &amp; Region</th><th>Est. Base (BDT)</th><th>Duration</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+                            <thead><tr><th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="destinations" aria-label="Select all"></th><th>Destination</th><th>Slug &amp; Region</th><th>Est. Base (BDT)</th><th>Duration</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
                             <tbody>
                                 ${destRows.map(d => `
                                     <tr>
+                                        <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="destinations" value="${d.id}" aria-label="Select"></td>
                                         <td>
                                             <div style="display:flex;align-items:center;gap:10px;">
                                                 <img src="${AdminApp.esc(d.image_url)}" class="adm-thumb" onerror="this.src='images/logo.png'">
@@ -380,6 +387,7 @@
                 state.destFilter = btn.dataset.destFilter;
                 this.renderDestinationsTable(body);
             }));
+            AdminApp.attachBulkTable({ container: body, resource: 'destinations', onDone: () => this.loadDomainData() });
             body.querySelectorAll('[data-edit-dest]').forEach(btn => btn.addEventListener('click', () => {
                 const row = state.masterRows.find(d => String(d.id) === btn.dataset.editDest);
                 if (row) this.openDestinationDrawer(row);
@@ -439,12 +447,13 @@
                         </div>
                         <div class="adm-field adm-span-2">
                             <label class="adm-label">Image</label>
-                            <input type="text" id="sc-img" class="tug-input" value="${AdminApp.esc((row && row.img) || '')}">
+                            ${AdminApp.uploadFieldHtml('sc-img', (row && row.img) || '')}
                         </div>
                     </div>
                 `,
                 footHtml: `<button type="button" class="tug-btn tug-btn-sm" onclick="AdminApp.closeDrawer()">Cancel</button><button type="button" class="tug-btn tug-btn-primary tug-btn-sm" id="sc-save-btn">Save Component</button>`
             });
+            AdminApp.bindUploadFields(document.getElementById('adm-drawer-body'));
             document.getElementById('sc-save-btn').addEventListener('click', async () => {
                 const slotKey = document.getElementById('sc-slot').value;
                 const payload = {

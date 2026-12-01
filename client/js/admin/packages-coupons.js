@@ -186,15 +186,19 @@
                         <button type="button" class="adm-filter-pill ${state.filter === 'active' ? 'active' : ''}" data-pkg-filter="active">Live</button>
                         <button type="button" class="adm-filter-pill ${state.filter === 'discount' ? 'active' : ''}" data-pkg-filter="discount">Discounted</button>
                     </div>
-                    <span class="tug-badge tug-badge-primary">${pkgRows.length} Packages</span>
+                    <div class="adm-toolbar-right">
+                        <span class="tug-badge tug-badge-primary">${pkgRows.length} Packages</span>
+                        ${AdminApp.bulkBarHtml('packages')}
+                    </div>
                 </div>
                 <div class="tug-card">
                     <div class="tug-table-wrap">
                         <table class="tug-table adm-table">
-                            <thead><tr><th>Package</th><th>Destination</th><th>Duration</th><th>Pricing (BDT / USD)</th><th>Live</th><th style="text-align:right;">Actions</th></tr></thead>
+                            <thead><tr><th style="width:32px;"><input type="checkbox" class="adm-bulk-master" data-bulk-res="packages" aria-label="Select all"></th><th>Package</th><th>Destination</th><th>Duration</th><th>Pricing (BDT / USD)</th><th>Live</th><th style="text-align:right;">Actions</th></tr></thead>
                             <tbody>
                                 ${pkgRows.map(p => `
                                     <tr>
+                                        <td><input type="checkbox" class="adm-bulk-row" data-bulk-res="packages" value="${p.id}" aria-label="Select"></td>
                                         <td>
                                             <div style="display:flex;align-items:center;gap:10px;">
                                                 <img src="${AdminApp.esc(p.image_url || p.destination_image)}" class="adm-thumb" onerror="this.src='images/logo.png'">
@@ -237,6 +241,7 @@
                 state.filter = btn.dataset.pkgFilter;
                 this.paintTab();
             }));
+            AdminApp.attachBulkTable({ container: body, resource: 'packages', onDone: () => this.loadData() });
             body.querySelectorAll('[data-toggle-pkg]').forEach(chk => chk.addEventListener('change', async () => {
                 await API.toggleAdminPackage(chk.dataset.togglePkg);
                 PortalShell.toast('Package status updated.', 'success');
@@ -271,7 +276,7 @@
                     <div class="adm-field"><label class="adm-label">Discount %</label><input type="number" id="pk-disc" class="tug-input" value="${(row && row.discount_percent) || 0}"></div>
                     <div class="adm-field"><label class="adm-label">Category</label><input type="text" id="pk-cat" class="tug-input" value="${AdminApp.esc((row && row.category) || 'Beach & Adventure')}"></div>
                     <div class="adm-field adm-span-2"><label class="adm-label">Inclusions</label><input type="text" id="pk-svc" class="tug-input" value="${AdminApp.esc((row && row.included_services) || 'AC Coach, 4-Star Resort, Breakfast, Guide')}"></div>
-                    <div class="adm-field adm-span-2"><label class="adm-label">Image</label><input type="text" id="pk-img" class="tug-input" value="${AdminApp.esc((row && row.image_url) || '')}"></div>
+                    <div class="adm-field adm-span-2"><label class="adm-label">Image</label>${AdminApp.uploadFieldHtml('pk-img', (row && row.image_url) || '')}</div>
                 </div>
                 <div class="adm-toolbar" style="margin-top:14px;">
                     <span class="adm-label">Itinerary (${days.length} Days)</span>
@@ -298,6 +303,7 @@
             });
 
             const bindDays = () => {
+                AdminApp.bindUploadFields(document.getElementById('adm-drawer-body'));
                 document.getElementById('pk-add-day').addEventListener('click', () => {
                     days.push({ day: days.length + 1, title: '', detail: '' });
                     document.getElementById('adm-drawer-body').innerHTML = renderForm();

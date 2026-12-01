@@ -179,6 +179,100 @@
             if (bd) bd.classList.remove('open');
         },
 
+        bulkBarHtml(resource) {
+            const canPurge = this.role === 'super_admin';
+            return `
+                <button type="button" class="tug-btn tug-btn-danger tug-btn-sm" data-bulk-del="${this.esc(resource)}" style="display:none;">
+                    <i class="material-icons" style="font-size:15px;">delete_sweep</i> <span>Delete (0)</span>
+                </button>
+                ${canPurge ? `<button type="button" class="tug-btn tug-btn-sm" data-bulk-purge="${this.esc(resource)}"><i class="material-icons" style="font-size:15px;">cleaning_services</i> Purge Demo</button>` : ''}
+            `;
+        },
+
+        attachBulkTable({ container, resource, onDone }) {
+            if (!container) return;
+            const master = container.querySelector(`.adm-bulk-master[data-bulk-res="${resource}"]`);
+            const rows = () => Array.from(container.querySelectorAll(`.adm-bulk-row[data-bulk-res="${resource}"]`));
+            const delBtn = container.querySelector(`[data-bulk-del="${resource}"]`);
+            const purgeBtn = container.querySelector(`[data-bulk-purge="${resource}"]`);
+
+            const refreshBtn = () => {
+                const picked = rows().filter(c => c.checked);
+                if (delBtn) {
+                    delBtn.style.display = picked.length > 0 ? 'inline-flex' : 'none';
+                    const sp = delBtn.querySelector('span');
+                    if (sp) sp.textContent = `Delete (${picked.length})`;
+                }
+                if (master) {
+                    const all = rows();
+                    master.checked = all.length > 0 && picked.length === all.length;
+                }
+            };
+
+            if (master) {
+                master.addEventListener('change', () => {
+                    rows().forEach(c => { c.checked = master.checked; });
+                    refreshBtn();
+                });
+            }
+            rows().forEach(c => c.addEventListener('change', refreshBtn));
+
+            if (delBtn) {
+                delBtn.addEventListener('click', async () => {
+                    const ids = rows().filter(c => c.checked).map(c => c.value);
+                    if (!ids.length || !confirm(`Delete ${ids.length} selected item(s)?`)) return;
+                    try {
+                        const res = await API.bulkDelete(resource, ids);
+                        PortalShell.toast(res.message, 'success');
+                        if (onDone) await onDone();
+                    } catch (err) { PortalShell.toast(err.message, 'error'); }
+                });
+            }
+
+            if (purgeBtn) {
+                purgeBtn.addEventListener('click', async () => {
+                    if (!confirm(`Delete all demo records in ${resource}?`)) return;
+                    try {
+                        const res = await API.purgeDemoData(resource);
+                        PortalShell.toast(res.message, res.total_removed > 0 ? 'success' : 'info');
+                        if (onDone) await onDone();
+                    } catch (err) { PortalShell.toast(err.message, 'error'); }
+                });
+            }
+        },
+
+        uploadFieldHtml(inputId, value = '') {
+            return `
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <input type="text" id="${this.esc(inputId)}" class="tug-input" value="${this.esc(value)}" style="flex:1;">
+                    <label class="tug-btn tug-btn-sm" style="cursor:pointer;white-space:nowrap;margin:0;">
+                        <i class="material-icons" style="font-size:15px;">upload</i>
+                        <input type="file" accept="image/*" data-upload-target="${this.esc(inputId)}" style="display:none;">
+                    </label>
+                </div>
+            `;
+        },
+
+        bindUploadFields(rootEl = document) {
+            rootEl.querySelectorAll('[data-upload-target]').forEach(inp => {
+                inp.addEventListener('change', async () => {
+                    const file = inp.files && inp.files[0];
+                    if (!file) return;
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    try {
+                        const res = await API.uploadImage(fd, 'admin');
+                        const target = document.getElementById(inp.dataset.uploadTarget);
+                        if (target) {
+                            target.value = res.url;
+                            target.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                        PortalShell.toast('Image uploaded.', 'success');
+                    } catch (err) { PortalShell.toast(err.message, 'error'); }
+                });
+            });
+        },
+
         async boot() {
             const guard = await Auth.requirePortalGuard('admin');
             if (!guard) return;
